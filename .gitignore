@@ -36,6 +36,10 @@ data/*
 # Exceptions: shared dashboard and overview figure
 !data/enveloc_dashboard.html
 !data/catalog_overview.png
+# Label-rule experiment scripts (their data and outputs stay ignored)
+!data/label_rules/
+data/label_rules/*
+!data/label_rules/*.py
 
 # Credentials — never commit
 utils/service_account.json

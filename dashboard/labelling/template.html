@@ -1,0 +1,387 @@
+<title>QuakeXNet Event Labelling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; eight numbered stages follow the real processing order, each pairing short text with a live figure built from real data */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#76818c; --line:#d8dee3; --grid:#e8ecef; --trace:#26313b;
+  --accent:#2357a6; --accentbg:#e3ebf7;
+  --eq:#8a5cc7; --px:#e0602a; --su:#159b6c; --no:#b9c1c8;
+  --good:#1d7a4a; --goodbg:#e2f2e9; --warn:#9a5b00; --warnbg:#fbefd9;
+  --f-display:"Archivo",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#7f8a95; --line:#2a323a; --grid:#20272e; --trace:#cfd8df;
+  --accent:#86b1ec; --accentbg:#1b2a3f;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c; --no:#4a545e;
+  --good:#6fd39c; --goodbg:#16301f; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#7f8a95; --line:#2a323a; --grid:#20272e; --trace:#cfd8df;
+  --accent:#86b1ec; --accentbg:#1b2a3f;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c; --no:#4a545e;
+  --good:#6fd39c; --goodbg:#16301f; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);padding:0 16px;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding-block:44px 80px;display:grid;gap:72px}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(34px,5.4vw,60px);font-weight:800;font-stretch:118%;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,32px);font-weight:750;font-stretch:112%}
+h3{font-size:17px;font-weight:650;font-stretch:105%}
+p{margin:0;max-width:68ch}
+.eyebrow{font:500 12px var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.lead{font-size:19px;color:var(--ink2)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+section{display:grid;gap:22px}
+.hero{display:grid;gap:22px}
+.stagehead{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start}
+.num{font:800 15px var(--f-display);font-stretch:125%;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--accent);color:var(--accent)}
+.stagehead > div{display:grid;gap:8px;min-width:0}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px;min-width:0}
+.fig .cap{font-size:14px;color:var(--ink2)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.row3{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+@media (max-width:860px){.row2,.row3{grid-template-columns:1fr}}
+.controls{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+button{font:600 13px var(--f-body);padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=range]{accent-color:var(--accent);width:180px}
+label{font-size:13.5px;color:var(--ink2);display:inline-flex;gap:8px;align-items:center}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--ink2);font:11px var(--f-mono)}
+svg .gl{stroke:var(--grid);stroke-width:1}
+svg .ax{stroke:var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:10px;border-radius:2px;display:inline-block}
+.ln{width:16px;height:3px;border-radius:2px;display:inline-block}
+.formula{font:500 15px/1.7 var(--f-mono);background:var(--accentbg);color:var(--ink);border-radius:10px;padding:14px 18px;overflow-x:auto}
+.formula b{color:var(--accent)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px;align-items:baseline}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.pill{font:600 11.5px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;padding:4px 9px;border-radius:999px;white-space:nowrap;display:inline-block}
+.pill.eq{background:color-mix(in srgb,var(--eq) 18%,transparent);color:var(--ink)}
+.pill.px{background:color-mix(in srgb,var(--px) 18%,transparent);color:var(--ink)}
+.pill.su{background:color-mix(in srgb,var(--su) 18%,transparent);color:var(--ink)}
+.pill.n{background:var(--grid);color:var(--ink2)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:5px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font:500 11.5px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+td.num,th.num{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.scroll{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.scroll th{position:sticky;top:0;background:var(--panel);z-index:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border-radius:999px;padding:5px 12px;font-weight:500}
+.note{font-size:14px;color:var(--ink2);border-left:3px solid var(--accent);padding:4px 0 4px 12px}
+.bigstat{font:700 34px var(--f-display);font-stretch:115%;font-variant-numeric:tabular-nums}
+.statrow{display:flex;flex-wrap:wrap;gap:12px 28px}
+.statrow > div{display:grid;gap:2px}
+.statrow .k{font-size:13px;color:var(--muted)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font:500 13px var(--f-body);color:var(--ink2);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--panel)}
+nav.toc a span{font-family:var(--f-mono);color:var(--accent);margin-right:6px}
+a{color:var(--accent)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font:12px/1.45 var(--f-mono);padding:7px 10px;border-radius:6px;z-index:9;max-width:280px}
+.foot{font-size:13px;color:var(--muted)}
+code{font-family:var(--f-mono);font-size:.88em;background:var(--grid);padding:1px 5px;border-radius:4px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,11.5em) 1fr 3.6em;gap:10px;align-items:center;font-size:13.5px;color:var(--ink2)}
+.bt{height:14px;background:var(--grid);border-radius:3px;overflow:hidden}
+.bt i{display:block;height:100%;background:var(--muted)}
+.bar.hi .bt i{background:var(--accent)} .bar.hi{color:var(--ink);font-weight:600}
+.bv{text-align:right}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">Mount Rainier · QuakeXNet · 2010–2026 catalog</div>
+  <h1>How a seismic event gets its label</h1>
+  <p class="lead">Up to 30 seismometers around Rainier record ground motion around the clock. This page follows one real surface event, from 20 February 2015, through each step that turns those streams into a single label (<b>eq</b> earthquake, <b>px</b> explosion or <b>su</b> surface event), an uncertainty score, and a check of whether the catalog label itself might be wrong.</p>
+  <div class="row3">
+    <div class="fig">
+      <div id="heroStack"></div>
+      <div class="cap">Vertical ground motion (1–20 Hz) at the stations that detected the event. Time is seconds from the PNSN catalog time.</div>
+    </div>
+    <div class="fig">
+      <div id="heroMap"></div>
+      <div class="cap">Stations in the Rainier box. Filled dots detected this event; the star is the summit.</div>
+    </div>
+  </div>
+  <nav class="toc" aria-label="Stages">
+    <a href="#s1"><span>1</span>Streams</a><a href="#s2"><span>2</span>Sliding window</a><a href="#s3"><span>3</span>Detections</a><a href="#s4"><span>4</span>Association</a><a href="#s4b"><span>4b</span>Peak grouping</a><a href="#s4c"><span>4c</span>SNR without the origin</a><a href="#s5"><span>5</span>Label</a><a href="#s6"><span>6</span>Uncertainty</a><a href="#s7"><span>7</span>Ties</a><a href="#s8"><span>8</span>Mislabels</a>
+  </nav>
+</header>
+
+<section id="s1">
+  <div class="stagehead"><div class="num">1</div><div>
+    <h2>Each station sends a continuous stream</h2>
+    <p>The pipeline takes the three components (east, north, vertical) of every active seismic station in the box, merges gaps with zeros, resamples to 100 samples per second, and processes one day at a time. The model then works at 50 samples per second and filters to <b>1–20 Hz</b>.</p>
+  </div></div>
+  <div class="fig">
+    <div class="controls"><button class="primary" id="s1play">Play the streams</button><span class="cap" id="s1clock"></span></div>
+    <div id="s1stack"></div>
+    <div class="cap">Each row is one station’s vertical component, scaled to its own peak. Rows are ordered by when the strongest shaking arrives, so the stations closest to the source sit at the top.</div>
+  </div>
+</section>
+
+<section id="s2">
+  <div class="stagehead"><div class="num">2</div><div>
+    <h2>A 100-second window slides along, 10 seconds at a time</h2>
+    <p>QuakeXNet looks at <b>100 s</b> of three-component data at once (5,000 samples), turns it into a spectrogram, and outputs four probabilities that add up to 1: <b>eq</b>, <b>px</b>, <b>su</b> and <b>no</b> (noise). The window then moves on by <b>10 s</b>, so every moment is seen by 10 overlapping windows. Each output is stamped at the window’s centre.</p>
+  </div></div>
+  <div class="fig">
+    <div class="controls">
+      <span class="cap">Station</span><div class="chips" id="s2sta" role="group" aria-label="Station"></div>
+    </div>
+    <div class="controls"><button class="primary" id="s2play">Slide the window</button><label for="s2step">Step <input type="range" id="s2step" min="0" max="10" value="0"></label><span class="mono cap" id="s2clock"></span></div>
+    <div id="s2trace"></div>
+    <div class="row3">
+      <div id="s2probs"></div>
+      <div id="s2bars"></div>
+    </div>
+    <div class="legend"><span><i class="ln" style="background:var(--eq)"></i>eq</span><span><i class="ln" style="background:var(--px)"></i>px</span><span><i class="ln" style="background:var(--su)"></i>su</span><span><i class="ln" style="background:var(--no)"></i>no (noise)</span></div>
+  </div>
+</section>
+
+<section id="s3">
+  <div class="stagehead"><div class="num">3</div><div>
+    <h2>Smooth, then cut out detections</h2>
+    <p>Each class curve is smoothed with a 5-step moving average (50 s). A detection <b>opens</b> when the smoothed curve rises to <b>0.15</b> and <b>closes</b> when it falls below 0.15. It is kept only if its peak reaches <b>0.5</b>. Each detection stores its class, start, end, peak (<code>max_prob</code>), mean and area. Noise never makes a detection.</p>
+  </div></div>
+  <div class="fig">
+    <div class="controls"><span class="cap">Station</span><div class="chips" id="s3sta" role="group" aria-label="Station"></div><button class="primary" id="s3play">Smooth and detect</button></div>
+    <div id="s3chart"></div>
+    <div class="legend"><span><i class="ln" style="background:var(--muted)"></i>raw (thin)</span><span><i class="ln" style="background:var(--ink)"></i>smoothed (thick)</span><span><i class="sw" style="background:var(--accentbg);border:1px dashed var(--accent)"></i>detection</span></div>
+    <div class="tablewrap"><table id="s3tab"><thead><tr><th>Class</th><th class="num">Start (s)</th><th class="num">End (s)</th><th class="num">Peak</th><th class="num">Mean</th><th class="num">Area</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section id="s4">
+  <div class="stagehead"><div class="num">4</div><div>
+    <h2>Detections at different stations are grouped into one event</h2>
+    <p>All detections from all stations are sorted by start time. The earliest unassigned one becomes the <b>anchor</b>. Every detection that starts between <b>20 s before</b> and <b>120 s after</b> the anchor (100 s window plus 20 s slack) joins the event. The window is fixed to the anchor and never stretches, so separate events cannot chain together. Each station keeps only its strongest detection, and an event needs <b>3 or more stations</b>.</p>
+  </div></div>
+  <div class="fig">
+    <div class="controls"><button class="primary" id="s4play">Group the detections</button><span class="cap" id="s4msg"></span></div>
+    <div id="s4chart"></div>
+    <div class="cap">Bars are detections, coloured by class and labelled with their peak probability. Bars outside the window, and weaker duplicates at the same station, fade out.</div>
+  </div>
+  <p class="note">This is the rule the catalog uses today. Grouping by peak time instead works better; see <a href="#s4b">4b</a>.</p>
+</section>
+
+<section id="s4b">
+  <div class="stagehead"><div class="num">4b</div><div>
+    <h2>A better grouping: by peak time, not start time</h2>
+    <p>Stage 4 groups detections by when they <b>start</b>. That has a weak spot. Some stations, especially near the summit, carry low-level surface-event chatter that starts before the real event. Those early detections fall inside the window, and they can also become the anchor. The fix is to group detections by when they <b>peak</b> (their strongest moment) and use a shorter window, 60 s instead of 120 s. Each station's label still comes from its peak probability, exactly as before. Only the choice of which detections belong to the event changes.</p>
+  </div></div>
+  <div class="fig">
+    <h3>A real blast: PNSN uw evid 30148, 30 Nov 2018, 12:39 local (a Friday)</h3>
+    <div class="cap">PNSN labels this event <span class="pill px">px</span>. Each row is a station and each bar is one detection. Time is seconds from the PNSN origin. Switch between the rules to see which detections join the event.</div>
+    <div class="controls" role="group" aria-label="Grouping rule">
+      <button id="s4b-start" data-mode="start" aria-pressed="true">Old: group by start, 120 s</button>
+      <button id="s4b-peak" data-mode="peak" aria-pressed="false">New: group by peak, 60 s</button>
+      <button id="s4b-snr" data-mode="snr" aria-pressed="false">New + SNR weight</button>
+      <label for="s4bcurves"><input type="checkbox" id="s4bcurves"> show probability curves</label>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--eq)"></i>eq</span><span><i class="sw" style="background:var(--px)"></i>px</span><span><i class="sw" style="background:var(--su)"></i>su</span>
+      <span><svg width="14" height="14" style="width:14px" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/></svg>start</span>
+      <span><svg width="14" height="14" style="width:14px" aria-hidden="true"><path d="M7 1 L13 7 L7 13 L1 7Z" fill="var(--ink)"/></svg>peak</span>
+      <span><i class="sw" style="background:var(--accentbg);border:1px dashed var(--accent)"></i>grouping window</span>
+      <span>outlined bar = the detection that casts this station's vote</span>
+    </div>
+    <div class="tablewrap"><div id="s4bchart" style="min-width:760px"></div></div>
+    <div class="row2">
+      <div><h3 id="s4bnt"></h3><ol id="s4bnl" style="margin:8px 0 0;padding-left:20px;max-width:68ch"></ol></div>
+      <div style="display:grid;gap:10px;align-content:start"><h3>Class totals (sum_prob)</h3><div id="s4btally"></div><div id="s4bverdict"></div></div>
+    </div>
+  </div>
+  <div class="row2">
+    <div class="fig">
+      <h3>All 1,659 test events, 2018–2022</h3>
+      <div class="tablewrap"><table><thead><tr><th>Rule</th><th class="num">Macro-F1</th><th>True px called su (of 406)</th></tr></thead><tbody>
+        <tr><td>Old: start, 120 s</td><td class="num">0.862</td><td><span class="mono">26.4% (107)</span></td></tr>
+        <tr><td>New: peak, 60 s</td><td class="num">0.879</td><td><span class="mono">24.4% (99)</span></td></tr>
+        <tr><td>New + SNR weight</td><td class="num"><b>0.884</b></td><td><span class="mono">20.7% (84)</span></td></tr>
+      </tbody></table></div>
+      <div class="cap">The grouping runs without the PNSN origin. The origin is used only to decide which group is "the" event when scoring. Old → new + SNR: +0.022 F1, 95% CI [+0.009, +0.037]. Window length chosen on 2010–2017. Script: <code>data/label_rules/phase2_assoc_blind.py</code>.</div>
+    </div>
+    <div class="fig">
+      <h3>Checked: SNR without the origin</h3>
+      <p>The SNR weight trusts stations with a clean signal more. A station with SNR 10 or more counts fully, and SNR 1 counts zero. In this test, SNR was measured in windows placed around the <b>PNSN origin time</b>, which a new event does not have. Stage <a href="#s4c">4c</a> measures SNR around each detection instead. F1 goes up to 0.893, so the new rule no longer needs the origin anywhere.</p>
+    </div>
+  </div>
+</section>
+
+<section id="s4c">
+  <div class="stagehead"><div class="num">4c</div><div>
+    <h2>Measuring SNR from each detection, without the origin</h2>
+    <p>In 4b the SNR weight needed the PNSN origin time to know where the signal and the noise were. A new event has no origin yet. So here each station measures its own SNR from its own detection: the signal is the loudest 5 s of ground motion around the detection's peak, and the noise is the typical 5 s level just before the detection started. Everything else stays the same as 4b: group by peak, 60 s window, and sum the probabilities, each weighted by SNR.</p>
+  </div></div>
+  <div class="fig">
+    <h3>Where signal and noise are measured, for one station</h3>
+    <div class="tablewrap"><svg viewBox="0 0 760 150" style="min-width:560px" role="img" aria-label="Noise window from 200 to 20 seconds before the detection start; signal window from 30 seconds before to 30 seconds after the peak">
+      <line class="ax" x1="20" x2="740" y1="96" y2="96"/>
+      <rect x="40" y="58" width="300" height="38" fill="var(--grid)" stroke="var(--muted)" stroke-dasharray="4 3"/>
+      <text x="190" y="50" text-anchor="middle">noise: median 5 s RMS</text>
+      <text x="190" y="80" text-anchor="middle" style="fill:var(--ink)">[start − 200 s, start − 20 s]</text>
+      <rect x="400" y="58" width="150" height="38" fill="var(--accentbg)" stroke="var(--accent)" stroke-dasharray="4 3"/>
+      <text x="475" y="50" text-anchor="middle">signal: max 5 s RMS</text>
+      <text x="475" y="80" text-anchor="middle" style="fill:var(--ink)">peak ± 30 s</text>
+      <rect x="370" y="106" width="300" height="12" rx="3" fill="var(--su)"/>
+      <circle cx="370" cy="112" r="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>
+      <path d="M475 104 L483 112 L475 120 L467 112Z" fill="var(--ink)"/>
+      <text x="370" y="138" text-anchor="middle">start</text><text x="475" y="138" text-anchor="middle">peak</text><text x="670" y="138" text-anchor="middle">end</text>
+      <text x="700" y="88" text-anchor="end">time →</text>
+    </svg></div>
+    <div class="formula">SNR = signal / noise &nbsp;·&nbsp; <b>weight</b> = clip(log<sub>10</sub> SNR, 0, 1) &nbsp;·&nbsp; class total = Σ weight × peak probability</div>
+    <div class="cap">The ground motion is the vertical component filtered to 1–20 Hz, stored as 1 s mean-square bins from 400 s before to 300 s after each event. The window sizes were chosen from 9 combinations on 2010–2017 events only. All nine score within 0.01 F1 of each other, so the exact choice matters little. Dropping stations with SNR below 1.5 or 2 adds nothing.</div>
+  </div>
+  <div class="row2">
+    <div class="fig">
+      <h3>Macro-F1, all 1,659 test events (2018–2022)</h3>
+      <div class="bars"><div class="bar"><span class="bl">Old: start, 120 s</span><span class="bt"><i style="width:62.0%"></i></span><span class="bv mono">0.862</span></div><div class="bar"><span class="bl">Peak, 60 s</span><span class="bt"><i style="width:79.0%"></i></span><span class="bv mono">0.879</span></div><div class="bar"><span class="bl">Peak + SNR at origin</span><span class="bt"><i style="width:84.0%"></i></span><span class="bv mono">0.884</span></div><div class="bar hi"><span class="bl">Peak + SNR at detection</span><span class="bt"><i style="width:93.0%"></i></span><span class="bv mono">0.893</span></div></div>
+      <div class="cap">Axis starts at 0.80. Detection SNR vs the old rule: +0.031 F1, 95% CI [+0.017, +0.045]. Against SNR at the origin: +0.009, CI [+0.003, +0.015].</div>
+    </div>
+    <div class="fig">
+      <h3>Macro-F1, test events QuakeXNet never saw in training</h3>
+      <div class="bars"><div class="bar"><span class="bl">Old: start, 120 s</span><span class="bt"><i style="width:27.0%"></i></span><span class="bv mono">0.827</span></div><div class="bar"><span class="bl">Peak, 60 s</span><span class="bt"><i style="width:49.0%"></i></span><span class="bv mono">0.849</span></div><div class="bar"><span class="bl">Peak + SNR at origin</span><span class="bt"><i style="width:51.0%"></i></span><span class="bv mono">0.851</span></div><div class="bar hi"><span class="bl">Peak + SNR at detection</span><span class="bt"><i style="width:52.0%"></i></span><span class="bv mono">0.852</span></div></div>
+      <div class="cap">Most PNSN su and px were in QuakeXNet's training data, so the left chart is partly in-sample. On unseen events the gain comes mainly from peak grouping. The SNR weight adds only 0.003 F1 here, though it still lowers px→su from 22% to 19% and eq→su from 14% to 13%.</div>
+    </div>
+  </div>
+  <div class="row2">
+    <div class="fig">
+      <h3>Which mistakes shrink</h3>
+      <div class="tablewrap"><table><thead><tr><th>Rule</th><th class="num">px → su</th><th class="num">eq → su</th><th class="num">su → px</th></tr></thead><tbody>
+        <tr><td>Old: start, 120 s</td><td class="num">26.4%</td><td class="num">13.3%</td><td class="num">3.5%</td></tr>
+        <tr><td>Peak, 60 s</td><td class="num">24.4%</td><td class="num">12.4%</td><td class="num">2.0%</td></tr>
+        <tr><td>Peak + SNR at origin</td><td class="num">20.7%</td><td class="num">12.6%</td><td class="num">2.4%</td></tr>
+        <tr><td><b>Peak + SNR at detection</b></td><td class="num"><b>17.2%</b></td><td class="num"><b>11.5%</b></td><td class="num">2.8%</td></tr>
+      </tbody></table></div>
+      <div class="cap">Share of each true PNSN class (406 px, 541 eq, 712 su in test) given the wrong label. All three mistakes are lower than with the old rule, and blasts called surface events fall the most. Compared with peak grouping alone, the SNR weight moves a few su to px. Script: <code>data/label_rules/phase3_analyze.py</code>.</div>
+    </div>
+    <div class="fig">
+      <h3>What it takes to relabel the catalog</h3>
+      <p>The production detection logs store each detection's start, end and peak probability, but not the <b>time of the peak</b>. Using the middle of the detection instead of the peak loses most of the gain (0.872 instead of 0.884). So the full 2010–2026 catalog needs QuakeXNet re-run with peak times saved, plus one pass over the continuous data for SNR, before this rule can replace stage 4.</p>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <div class="stagehead"><div class="num">5</div><div>
+    <h2>Turning station opinions into one label</h2>
+    <p>Each station has a peak probability for every class it detected. The old rule gave each station one <b>vote</b> for its strongest class. The rule we now use, <b>sum_prob</b>, adds up each class’s peak probabilities over all stations, so a confident station counts more than a hesitant one. On 9,470 analyst-labelled test events the two rules agree 99.3% of the time. sum_prob is preferred because the gap between the top two totals gives a natural confidence measure.</p>
+  </div></div>
+  <div class="fig">
+    <div class="controls"><button class="primary" id="s5play">Add up the stations</button></div>
+    <div class="row2">
+      <div><h3>Per-station peak probability</h3><div id="s5grid"></div></div>
+      <div style="display:grid;gap:14px;align-content:start"><h3>Class totals</h3><div id="s5sums"></div><div id="s5votes"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="s6">
+  <div class="stagehead"><div class="num">6</div><div>
+    <h2>A continuous uncertainty score</h2>
+    <p>We tested 14 location-free ways to measure confidence on 14,872 PNSN-labelled events. The best was simple: the gap between the top two class totals, divided by the square root of the number of stations. Dividing by √n works like a standard error, so the same per-station gap is more trustworthy when more stations agree. A logistic fit on 2010–18 events turns that score into a probability that the label is right. <b>Uncertainty is 1 minus that probability</b>, a number between 0 and about 0.57, with no hard cut-off.</p>
+  </div></div>
+  <div class="formula" id="s6formula"></div>
+  <div class="row2">
+    <div class="fig">
+      <h3>Try it</h3>
+      <div class="controls"><label for="s6n">Stations <input type="range" id="s6n" min="3" max="30" value="8"></label><span class="mono" id="s6nv"></span></div>
+      <div class="controls"><label for="s6m">Gap per station <input type="range" id="s6m" min="0" max="100" value="25"></label><span class="mono" id="s6mv"></span></div>
+      <div class="statrow"><div><span class="k">Score</span><span class="bigstat" id="s6score"></span></div><div><span class="k">P(label right)</span><span class="bigstat" id="s6p"></span></div><div><span class="k">Uncertainty</span><span class="bigstat" id="s6u"></span></div></div>
+      <div id="s6curve"></div>
+      <div class="cap">The dot is your setting; the diamond is the demo event. Uncertainty falls fast as the score rises: at a score of 1 it is already 0.12.</div>
+    </div>
+    <div class="fig">
+      <h3>Does the score mean what it says?</h3>
+      <div id="s6rel"></div>
+      <div class="cap">All labelled events split into ten equal groups by uncertainty. Points on the diagonal mean the predicted error rate matches the real one. Mean calibration error on 2019–26 is 3%. Mid-range scores are a few points over-confident on the newer, denser network.</div>
+      <div id="s6hist"></div>
+      <div class="cap">Uncertainty for labelled events, by number of stations. Sparse events spread out to high uncertainty; dense ones pile up near 0.</div>
+    </div>
+  </div>
+</section>
+
+<section id="s7">
+  <div class="stagehead"><div class="num">7</div><div>
+    <h2>Ties: when stations split evenly</h2>
+    <p>With votes, a tie (2 px against 2 su, say) needs a tie-break. The original code broke ties alphabetically, so <b>px always beat su</b>. That moved 3,513 located events to px by accident. The fix was to break ties by the highest single-station probability. With sum_prob, exact ties essentially never happen. A near-tie simply produces a small gap and therefore a high uncertainty. The label is still reported, but with a warning that it is close to a coin flip.</p>
+  </div></div>
+  <div class="row2">
+    <div class="fig">
+      <h3>A real tie: 16 Oct 2016, near the summit</h3>
+      <div id="s7real"></div>
+    </div>
+    <div class="fig">
+      <h3>Make your own tie</h3>
+      <div class="cap">Two stations vote px, two vote su. Move their peak probabilities.</div>
+      <div id="s7toy" style="display:grid;gap:8px"></div>
+      <div id="s7toyout"></div>
+    </div>
+  </div>
+</section>
+
+<section id="s8">
+  <div class="stagehead"><div class="num">8</div><div>
+    <h2>Using the classifier to find mislabelled events</h2>
+    <p>When the classifier disagrees with an analyst label, one of them is wrong. If the classifier is very sure of itself (low uncertainty), the catalog label is worth a second look. We define the <b>mislabel score</b> as the classifier’s probability of being right on the events where it disagrees with PNSN. It ranges from 0.43 (a coin flip, likely the classifier’s error) to 1.0 (almost certainly worth checking).</p>
+  </div></div>
+  <div class="row2">
+    <div class="fig">
+      <h3>Disagreements with PNSN labels</h3>
+      <div class="tablewrap"><table><thead><tr><th>PNSN → classifier</th><th class="num">Events</th><th class="num">Score ≥ 0.9</th><th>What the clues suggest</th></tr></thead><tbody id="s8sum"></tbody></table></div>
+    </div>
+    <div class="fig">
+      <h3>Mislabel score of all disagreements</h3>
+      <div id="s8hist"></div>
+      <div class="cap" id="s8histcap"></div>
+    </div>
+  </div>
+  <div class="fig">
+    <h3>Look at the waveforms</h3>
+    <div class="chips" id="s8pick" role="group" aria-label="Choose an event"></div>
+    <div id="s8head"></div>
+    <div id="s8wave"></div>
+    <div class="legend"><span><i class="sw" style="background:var(--eq)"></i>eq</span><span><i class="sw" style="background:var(--px)"></i>px</span><span><i class="sw" style="background:var(--su)"></i>su</span><span><i class="sw" style="background:var(--no)"></i>noise</span><span>Ribbon under each trace: QuakeXNet probabilities for each 100 s window, stacked to 100%</span></div>
+  </div>
+  <div class="fig">
+    <h3>All 1,410 disagreements, ranked</h3>
+    <div class="controls"><div class="chips" id="s8filter" role="group" aria-label="Filter by type"></div><label for="s8min">Min score <input type="range" id="s8min" min="43" max="100" value="90"></label><span class="mono" id="s8minv"></span><span class="cap" id="s8count"></span></div>
+    <div class="scroll"><table id="s8tab"><thead><tr><th>PNSN → model</th><th class="num">Mislabel score</th><th>Event</th><th>Local time</th><th class="num">Stations</th><th class="num">Dist km</th><th class="num">Depth km</th><th class="num">Mag</th><th>Votes</th><th>Clue</th></tr></thead><tbody></tbody></table></div>
+    <p class="foot">Depth is km below sea level; negative is above sea level (Rainier’s summit is at 4.4 km). Full list: <code>data/label_rules/mislabel_candidates.csv</code>.</p>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Summary</div>
+  <h2>What the pipeline now reports for every event</h2>
+  <div class="tablewrap"><table><thead><tr><th>Field</th><th>How it is made</th><th>Needs a location?</th></tr></thead><tbody>
+    <tr><td><b>Label</b></td><td>Class with the largest sum of station peak probabilities (sum_prob)</td><td>No</td></tr>
+    <tr><td><b>Uncertainty</b></td><td>1 − logistic(a + b · (top total − runner-up total) / √stations)</td><td>No</td></tr>
+    <tr><td><b>Mislabel score</b></td><td>For events with an analyst label that disagrees: 1 − uncertainty of the classifier’s label</td><td>No</td></tr>
+    <tr><td>Regional checks</td><td>Optional: e.g. px within 5 km of Rainier’s summit is implausible</td><td>Yes</td></tr>
+  </tbody></table></div>
+  <p class="foot">Scripts in <code>data/label_rules/</code>: run_uncertainty.py, build_mislabel.py, fetch_examples.py (waveforms re-fetched and QuakeXNet re-run for the examples shown). The examples use a fresh model run, so their numbers can differ slightly from the catalog values.</p>
+</section>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const SUM=/*__SUMMARY__*/;
+const EX=/*__EXAMPLES__*/;
+const ASSOC=/*__ASSOC__*/;
+</script>
+<script>
+/*__APP__*/
+</script>
