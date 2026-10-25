@@ -1,0 +1,555 @@
+<title>Rainier Event Association</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; the simulator breaks out wider, chart on top, story + votes side by side below.
+   Tokens follow the "QuakeXNet Event Labelling" page so the two read as one family. */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#6b7682; --line:#d8dee3; --grid:#e8ecef;
+  --accent:#2357a6; --accentbg:#e3ebf7; --band:#2357a61f; --bandold:#76818c14;
+  --eq:#8a5cc7; --px:#e0602a; --su:#159b6c;
+  --good:#1d7a4a; --goodbg:#e2f2e9; --bad:#b3261e; --badbg:#fbe4e2; --warn:#9a5b00; --warnbg:#fbefd9;
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --band:#86b1ec26; --bandold:#87929d14;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c;
+  --good:#6fd39c; --goodbg:#16301f; --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --band:#86b1ec26; --bandold:#87929d14;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c;
+  --good:#6fd39c; --goodbg:#16301f; --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:56px}
+.col{max-width:720px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;font-weight:800;font-stretch:112%}
+h2{font-size:clamp(22px,3vw,28px);line-height:1.2;font-weight:750;font-stretch:108%}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+.eyebrow{font:500 12px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:18px;color:var(--ink2);max-width:66ch}
+.stack{display:grid;gap:14px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.cap{font-size:13px;color:var(--muted)}
+code{font:13px var(--f-mono);background:var(--grid);padding:1px 5px;border-radius:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.k{font:500 11px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+/* hero verdict strip */
+.verdicts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.verdict{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:4px}
+.verdict .big{font:700 22px/1.2 var(--f-display);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-mono);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.ok{background:var(--goodbg);color:var(--good)} .tag.no{background:var(--badbg);color:var(--bad)} .tag.wa{background:var(--warnbg);color:var(--warn)}
+.cls{display:inline-flex;align-items:center;gap:5px;font:600 13px var(--f-mono)}
+.cls i{width:10px;height:10px;display:inline-block}
+.cls.eq i{background:var(--eq);border-radius:50%} .cls.px i{background:var(--px);transform:rotate(45deg) scale(.85)} .cls.su i{background:var(--su);border-radius:2px}
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;color:var(--ink2);font:500 14px var(--f-body);padding:8px 14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accentbg);color:var(--accent);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 14px var(--f-body);padding:8px 14px;border-radius:8px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink2);font:500 13px var(--f-mono);padding:4px 10px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accentbg)}
+.stepper{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dots{display:flex;gap:4px;flex-wrap:wrap}
+.dots span{width:18px;height:6px;border-radius:3px;background:var(--line);cursor:pointer}
+.dots span.on{background:var(--accent)} .dots span.past{background:var(--muted);opacity:.5}
+/* charts */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+svg text{fill:var(--ink2);font:12px var(--f-mono)}
+svg .ax line,svg .ax path{stroke:var(--line)}
+svg .gridl{stroke:var(--grid)}
+.sim-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media (max-width:820px){.sim-grid{grid-template-columns:minmax(0,1fr)}}
+.story h3{font-size:18px}
+.story .body{color:var(--ink2);display:grid;gap:10px}
+.story .body b{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:middle}
+td.num,th.num{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+tr.lose td{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--muted)}
+.tally{display:grid;gap:8px}
+.tally .row{display:grid;grid-template-columns:44px 1fr 56px;gap:10px;align-items:center}
+.tally .bar{height:14px;background:var(--grid);border-radius:4px;overflow:hidden}
+.tally .bar i{display:block;height:100%;border-radius:0 4px 4px 0}
+.tip{position:fixed;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 var(--f-mono);color:var(--ink);box-shadow:0 6px 20px #0002;z-index:20;max-width:260px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px;color:var(--ink2)}
+.legend .sw{display:inline-flex;align-items:center;gap:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.formula{font:500 15px/1.7 var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;overflow-x:auto}
+.steps{counter-reset:s;display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.steps li::before{content:counter(s);font:600 13px/26px var(--f-mono);text-align:center;width:26px;height:26px;border-radius:50%;background:var(--accentbg);color:var(--accent)}
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.compare .panel{display:grid;gap:8px;align-content:start}
+.status{display:grid;gap:10px}
+.status .it{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+
+<header class="stack col" style="max-width:820px">
+  <span class="eyebrow">Mt. Rainier · QuakeXNet catalog · association</span>
+  <h1>Alag-alag stations ki detections se ek event kaise banta hai</h1>
+  <p class="lede">Har station apni detections khud deta hai. <b>Association</b> woh step hai jo decide karta hai ki kaunsi detections ek hi ghatna ki hain. Phir unke votes se label banta hai. Neeche ek asli blast par poora process kadam-kadam chala kar dikhaya hai: pehle purane tareeke se, phir naye se.</p>
+  <div class="verdicts" id="heroVerdicts"></div>
+  <p class="cap" id="heroCap"></p>
+</header>
+
+<section class="stack col" id="a">
+  <span class="eyebrow">Shuruaat · ek station</span>
+  <h2>Pehle samjho ki ek detection kya hoti hai</h2>
+  <p>QuakeXNet har station ke data par 100 s ki khidki chalata hai, 10 s aage khisak kar. Har baar woh teen probabilities deta hai: <span class="cls eq"><i></i>eq</span> bhookamp, <span class="cls px"><i></i>px</span> blast, <span class="cls su"><i></i>su</span> surface event (barf, pathar). Jab kisi class ki line <b>0.15</b> se upar jaati hai aur kam se kam <b>0.5</b> chhooti hai, to woh ek detection hai. Har detection ke do khaas pal hain:</p>
+  <ul style="margin:0;padding-left:20px;display:grid;gap:4px">
+    <li><b>start time</b> (khali gola): jab line 0.15 ke upar gayi</li>
+    <li><b>peak time</b> (bhara nishaan): jab line sabse upar thi</li>
+  </ul>
+  <div class="panel stack" style="max-width:none">
+    <div class="controls"><span class="k">Station</span><div class="chips" id="aSta" role="group" aria-label="Station"></div></div>
+    <div class="scroll"><div id="aChart" style="min-width:520px"></div></div>
+    <p class="cap" id="aCap"></p>
+  </div>
+</section>
+
+<section class="stack" id="sim">
+  <div class="stack col">
+    <span class="eyebrow">Simulator · 13 stations, 23 detections</span>
+    <h2>Association, kadam-kadam</h2>
+    <p>Har line ek station hai. Har detection ek chhoti line hai jo start se peak tak jaati hai. <b>Bada nishaan</b> woh pal hai jis par association detection ko "pin" karta hai: purane tareeke mein start, naye mein peak. Tareeka chuno aur <b>Agla kadam</b> dabate jao.</p>
+  </div>
+  <div class="panel stack">
+    <div class="controls" style="justify-content:space-between">
+      <div class="seg" role="group" aria-label="Tareeka">
+        <button id="m-start" data-mode="start" aria-pressed="true">Purana: start, 120 s</button>
+        <button id="m-peak" data-mode="peak" aria-pressed="false">Naya: peak, 60 s</button>
+        <button id="m-snr" data-mode="snr" aria-pressed="false">Naya + SNR wazan</button>
+      </div>
+      <div class="stepper">
+        <button class="btn" id="bPrev">← Peeche</button>
+        <button class="btn primary" id="bNext">Agla kadam →</button>
+        <button class="btn" id="bPlay">▶ Chalao</button>
+        <button class="btn" id="bReset">Shuru se</button>
+      </div>
+    </div>
+    <div class="controls" style="justify-content:space-between">
+      <div class="dots" id="dots" aria-label="Kadam"></div>
+      <span class="cap mono" id="stepNo"></span>
+    </div>
+    <div class="scroll"><div id="simChart" style="min-width:680px"></div></div>
+    <div class="legend">
+      <span class="sw"><span class="cls eq"><i></i>eq</span></span><span class="sw"><span class="cls px"><i></i>px</span></span><span class="sw"><span class="cls su"><i></i>su</span></span>
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><rect x="0" y="0" width="34" height="12" rx="2" style="fill:var(--band)"/></svg>abhi ki khidki</span>
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><line x1="17" y1="0" x2="17" y2="12" style="stroke:var(--accent);stroke-width:2;stroke-dasharray:3 2"/></svg>anchor</span>
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><line x1="17" y1="0" x2="17" y2="12" style="stroke:var(--ink);stroke-width:1.5"/></svg>PNSN origin (0 s)</span>
+      <span class="sw"><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" style="fill:var(--warn)"/></svg>choti (summit) ke paas ka station</span>
+    </div>
+  </div>
+  <div class="sim-grid">
+    <div class="panel story stack" aria-live="polite"><span class="k" id="stTag"></span><h3 id="stTitle"></h3><div class="body" id="stBody"></div></div>
+    <div class="panel stack"><span class="k" id="vTag">Votes</span><div id="votes"></div></div>
+  </div>
+</section>
+
+<section class="stack" id="why">
+  <div class="stack col">
+    <span class="eyebrow">Farq kahan pada</span>
+    <h2>Teeno tareeke, ek nazar mein</h2>
+    <p>Saari detections wahi hain. Bas ye badla ki unhe time mein kahan pin kiya, khidki kitni lambi thi, aur vote ka wazan kya tha.</p>
+  </div>
+  <div class="compare" id="compare"></div>
+</section>
+
+<section class="stack" id="snrsec">
+  <div class="stack col">
+    <span class="eyebrow">SNR wazan</span>
+    <h2>Saaf signal wale station ki baat zyada maano</h2>
+    <p>SNR = signal ki taakat ÷ pehle ke shor ki taakat. Jis station par shor zyada hai, uski raay par bharosa kam. Har vote ko ek wazan <i>w</i> se guna karte hain:</p>
+  </div>
+  <div class="formula col">w = log<sub>10</sub>(SNR), 0 aur 1 ke beech clip<br>vote = max_prob × w&nbsp;&nbsp;&nbsp;→&nbsp;&nbsp;&nbsp;har class ke votes jodo, sabse bada jeeta</div>
+  <div class="two">
+    <div class="panel stack"><h3>SNR se wazan, is blast ke 8 stations</h3><div id="snrChart"></div><p class="cap">SNR 1 ya kam (sirf shor) → wazan 0. SNR 10 ya zyada → poora 1. Beech mein log scale par seedhi line.</p></div>
+    <div class="panel stack">
+      <h3>SNR kahan naapte hain</h3>
+      <ul style="margin:0;padding-left:20px;display:grid;gap:8px;color:var(--ink2)">
+        <li><b>Signal</b>: Z component, 1–20 Hz envelope. Peak ke ±30 s mein sabse bada 5 s RMS.</li>
+        <li><b>Shor</b>: detection shuru hone se 200 s pehle se 20 s pehle tak ka median 5 s RMS.</li>
+        <li>Ye sirf detection se naapa jaata hai. PNSN origin ki zaroorat nahi, isliye production mein chal sakta hai.</li>
+      </ul>
+      <p class="cap">Is example mein dikhaya gaya SNR Phase 2 ka hai, jo PNSN origin ke aas-paas naapa gaya tha. Formula wahi hai. Neeche ke numbers production wale detection-SNR (Phase 3) ke hain.</p>
+    </div>
+  </div>
+</section>
+
+<section class="stack" id="res">
+  <div class="stack col">
+    <span class="eyebrow">Nateeja · 1,659 PNSN-labelled test events, 2018–2022</span>
+    <h2>Ek event nahi, saare test events par kitna sudhaar</h2>
+    <p>Har tareeke ka label PNSN ke insaani label se milaya. Macro-F1 teeno classes (eq, px, su) ka average score hai: 1 matlab sab sahi. Training 2010–2017 par, test 2018–2022 par. PNSN origin sirf yeh pehchanne ke liye use hua ki kaunsa group "woh" event hai. Association khud origin ke bina chala.</p>
+  </div>
+  <div class="two">
+    <div class="panel stack"><h3>Macro-F1 (zyada = behtar)</h3><div id="f1Chart"></div>
+      <div class="legend"><span class="sw"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" style="fill:var(--accent)"/></svg>saare test events</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" style="fill:var(--panel);stroke:var(--accent);stroke-width:2"/></svg>sirf woh events jo QuakeXNet ne training mein nahi dekhe</span></div>
+      <p class="cap">Naya + SNR vs purana: ΔF1 ka 95% bootstrap CI [+0.017, +0.045], yaani sudhaar asli hai. Unseen events par zyada fayda peak key se aata hai. Wahan SNR thoda hi jodta hai.</p>
+    </div>
+    <div class="panel stack"><h3>Kaunsi galtiyan ghati (test events ka %)</h3><div id="errTab"></div>
+      <p class="cap">"px → su" matlab PNSN ne blast kaha, model ne surface event. Ye sabse badi galti thi.</p></div>
+  </div>
+</section>
+
+<section class="stack col" id="next">
+  <span class="eyebrow">Abhi kahan hain</span>
+  <h2>Naya tareeka abhi production mein nahi hai</h2>
+  <div class="status">
+    <div class="it"><span class="tag ok">ho gaya</span><p>Experiment: peak key + 60 s khidki + detection SNR. Code <code>data/label_rules/phase2_assoc_blind.py</code> aur <code>phase3_analyze.py</code>, branch <code>label-rules-phase3</code>.</p></div>
+    <div class="it"><span class="tag ok">ho gaya</span><p>GPU par poore catalog (2010 se Mar 2026) ka detection re-run, peak time aur SNR ke saath: 94,240 station-days, 10.56M detections, <code>data/detection_gpu</code>.</p></div>
+    <div class="it"><span class="tag wa">baaki</span><p>Production association <code>src/gen_com_events_v3.py</code> abhi bhi start time, 120 s aur simple vote use karta hai. Naya tareeka isme daalna hai, phir poora catalog dobara label karna hai.</p></div>
+    <div class="it"><span class="tag wa">khula sawaal</span><p>Peak key ek pehle wala group bhi alag banata hai (is blast mein 8 stations, su). Woh asli surface event hai ya blast ki shuruaat ka galat label, ye abhi check nahi hua.</p></div>
+  </div>
+</section>
+
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const DATA={"lid":30148,"etype":"px","t":"2018-11-30 20:39:02.420000+00:00","dets":[{"id":0,"sta":"OBSR","cls":"su","ts":-50.0,"tp":60.0,"mx":0.753,"snr":2.78},{"id":1,"sta":"PR01","cls":"px","ts":0.0,"tp":40.0,"mx":0.674,"snr":3.06},{"id":2,"sta":"PR01","cls":"su","ts":0.0,"tp":70.0,"mx":0.563,"snr":3.06},{"id":3,"sta":"PR02","cls":"su","ts":-20.0,"tp":60.0,"mx":0.709,"snr":2.96},{"id":4,"sta":"PR03","cls":"eq","ts":100.0,"tp":140.0,"mx":0.663,"snr":5.35},{"id":5,"sta":"PR04","cls":"su","ts":-30.0,"tp":10.0,"mx":0.795,"snr":6.74},{"id":6,"sta":"PR05","cls":"px","ts":10.0,"tp":40.0,"mx":0.667,"snr":7.42},{"id":7,"sta":"PR05","cls":"su","ts":-30.0,"tp":0.0,"mx":0.809,"snr":7.42},{"id":8,"sta":"FMW","cls":"px","ts":10.0,"tp":50.0,"mx":0.843,"snr":5.87},{"id":9,"sta":"FMW","cls":"su","ts":-30.0,"tp":0.0,"mx":0.771,"snr":5.87},{"id":10,"sta":"FMW","cls":"su","ts":60.0,"tp":90.0,"mx":0.705,"snr":5.87},{"id":11,"sta":"LO2","cls":"su","ts":-350.0,"tp":20.0,"mx":0.848,"snr":2.22},{"id":12,"sta":"LON","cls":"eq","ts":-250.0,"tp":-220.0,"mx":0.732,"snr":8.65},{"id":13,"sta":"LON","cls":"px","ts":0.0,"tp":40.0,"mx":0.919,"snr":8.65},{"id":14,"sta":"LON","cls":"su","ts":-30.0,"tp":0.0,"mx":0.584,"snr":8.65},{"id":15,"sta":"LON","cls":"su","ts":50.0,"tp":80.0,"mx":0.682,"snr":8.65},{"id":16,"sta":"RCM","cls":"eq","ts":-230.0,"tp":-190.0,"mx":0.869,"snr":2.8},{"id":17,"sta":"RCM","cls":"eq","ts":-90.0,"tp":-50.0,"mx":0.94,"snr":2.8},{"id":18,"sta":"RCM","cls":"px","ts":0.0,"tp":40.0,"mx":0.703,"snr":2.8},{"id":19,"sta":"RCS","cls":"eq","ts":-60.0,"tp":-20.0,"mx":0.638,"snr":14.66},{"id":20,"sta":"RCS","cls":"px","ts":10.0,"tp":60.0,"mx":0.604,"snr":14.66},{"id":21,"sta":"RER","cls":"su","ts":-350.0,"tp":10.0,"mx":0.819,"snr":8.88},{"id":22,"sta":"RVC","cls":"su","ts":160.0,"tp":220.0,"mx":0.75,"snr":1.23}],"recs":[{"sta":"OBSR","snr":2.78,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.039,0.087,0.098,0.109,0.104,0.076,0.027,0.018,0.006,0.006,0.007,0.012,0.013,0.019,0.024,0.027,0.022,0.02,0.014,0.01,0.006,0.006,0.004,0.004,0.003,0.002,0.006,0.011,0.018,0.032,0.035,0.036,0.032,0.025,0.012,0.009,0.006,0.017,0.029,0.042,0.054,0.063],"px":[0.059,0.089,0.112,0.122,0.109,0.074,0.042,0.021,0.009,0.01,0.02,0.048,0.054,0.138,0.185,0.207,0.22,0.313,0.3,0.324,0.331,0.295,0.2,0.127,0.055,0.018,0.027,0.035,0.046,0.062,0.06,0.045,0.031,0.018,0.003,0.006,0.027,0.077,0.156,0.255,0.351,0.429],"su":[0.147,0.197,0.341,0.408,0.401,0.323,0.265,0.124,0.045,0.061,0.108,0.2,0.369,0.453,0.547,0.566,0.604,0.521,0.545,0.547,0.631,0.685,0.753,0.729,0.613,0.465,0.308,0.176,0.11,0.133,0.13,0.104,0.076,0.047,0.02,0.03,0.057,0.123,0.171,0.204,0.229,0.237]},{"sta":"PR01","snr":3.06,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.001,0.003,0.004,0.011,0.012,0.012,0.011,0.01,0.003,0.003,0.005,0.004,0.004,0.006,0.008,0.009,0.011,0.012,0.011,0.01,0.008,0.006,0.004,0.004,0.003,0.003,0.004,0.004,0.004,0.004,0.004,0.003,0.002,0.002,0.002,0.003,0.002,0.002,0.002,0.002,0.001,0.001],"px":[0.0,0.0,0.001,0.001,0.001,0.001,0.001,0.001,0.0,0.0,0.0,0.001,0.001,0.024,0.048,0.085,0.192,0.323,0.471,0.614,0.674,0.572,0.443,0.277,0.111,0.014,0.009,0.005,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"su":[0.006,0.008,0.009,0.011,0.011,0.011,0.009,0.008,0.006,0.006,0.007,0.009,0.015,0.034,0.052,0.094,0.17,0.229,0.236,0.248,0.305,0.397,0.494,0.563,0.533,0.434,0.266,0.104,0.009,0.008,0.007,0.006,0.006,0.006,0.006,0.006,0.006,0.006,0.006,0.006,0.005,0.005]},{"sta":"PR02","snr":2.96,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.001,0.001,0.002,0.002,0.003,0.003,0.003,0.004,0.004,0.004,0.004,0.003,0.002,0.001,0.001,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001],"px":[0.0,0.0,0.0,0.0,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.003,0.009,0.013,0.039,0.086,0.192,0.28,0.32,0.296,0.251,0.143,0.049,0.004,0.002,0.001,0.001,0.0,0.0,0.0,0.0,0.0,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001],"su":[0.007,0.007,0.007,0.007,0.008,0.008,0.009,0.01,0.01,0.011,0.012,0.012,0.012,0.04,0.16,0.197,0.355,0.501,0.558,0.539,0.651,0.671,0.709,0.625,0.524,0.374,0.195,0.01,0.007,0.007,0.007,0.006,0.007,0.007,0.007,0.007,0.007,0.007,0.007,0.008,0.009,0.009]},{"sta":"PR03","snr":5.35,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.001,0.001,0.001,0.006,0.012,0.022,0.029,0.029,0.024,0.018,0.009,0.002,0.002,0.002,0.002,0.002,0.007,0.012,0.014,0.02,0.023,0.019,0.019,0.024,0.103,0.138,0.285,0.373,0.527,0.595,0.663,0.515,0.422,0.26,0.109,0.002,0.001,0.001,0.001,0.001,0.001,0.001],"px":[0.001,0.001,0.001,0.001,0.001,0.002,0.002,0.002,0.002,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.024,0.079,0.105,0.189,0.302,0.34,0.31,0.303,0.248,0.147,0.094,0.082,0.067,0.046,0.039,0.032,0.019,0.014,0.006,0.001,0.001,0.001,0.001,0.001,0.001,0.001],"su":[0.008,0.008,0.008,0.009,0.012,0.013,0.015,0.015,0.013,0.011,0.009,0.007,0.007,0.008,0.009,0.01,0.052,0.167,0.329,0.419,0.466,0.494,0.42,0.295,0.231,0.255,0.197,0.174,0.151,0.132,0.067,0.056,0.039,0.025,0.016,0.009,0.009,0.009,0.008,0.008,0.008,0.008]},{"sta":"PR04","snr":6.74,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.001,0.002,0.002,0.002,0.002,0.002,0.001,0.001,0.0,0.0,0.0,0.0,0.001,0.001,0.001,0.002,0.002,0.002,0.003,0.004,0.004,0.004,0.003,0.003,0.001,0.001,0.001,0.001,0.001,0.001,0.0,0.0,0.0,0.0,0.0,0.001,0.002,0.004,0.005,0.005,0.005,0.004],"px":[0.001,0.001,0.001,0.001,0.001,0.001,0.0,0.0,0.0,0.0,0.0,0.001,0.003,0.007,0.012,0.014,0.031,0.119,0.226,0.38,0.46,0.466,0.379,0.27,0.112,0.03,0.006,0.003,0.0,0.0,0.0,0.0,0.0,0.001,0.001,0.001,0.002,0.002,0.003,0.003,0.002,0.001],"su":[0.013,0.013,0.012,0.012,0.012,0.011,0.008,0.008,0.007,0.008,0.008,0.01,0.021,0.18,0.356,0.524,0.7,0.795,0.723,0.584,0.531,0.526,0.611,0.713,0.676,0.561,0.388,0.196,0.009,0.008,0.009,0.009,0.01,0.011,0.012,0.013,0.017,0.019,0.021,0.02,0.018,0.014]},{"sta":"PR05","snr":7.42,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.0,0.0,0.0,0.0,0.001,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.001,0.002,0.002,0.002,0.004,0.005,0.006,0.006,0.006,0.004,0.003,0.002,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.0,0.0,0.0,0.0,0.0,0.0],"px":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.002,0.006,0.013,0.016,0.024,0.063,0.226,0.389,0.56,0.667,0.649,0.485,0.318,0.145,0.03,0.008,0.005,0.002,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"su":[0.007,0.007,0.007,0.007,0.007,0.007,0.007,0.007,0.007,0.007,0.008,0.017,0.144,0.312,0.49,0.663,0.809,0.711,0.569,0.414,0.323,0.34,0.502,0.664,0.664,0.583,0.411,0.219,0.031,0.009,0.008,0.008,0.009,0.008,0.007,0.006,0.006,0.005,0.005,0.005,0.005,0.005]},{"sta":"FMW","snr":5.87,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.001,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.002,0.002,0.002,0.003,0.005,0.005,0.007,0.009,0.009,0.007,0.005,0.003,0.002,0.001,0.001,0.001,0.001,0.0,0.0,0.0,0.0,0.0,0.001,0.001,0.001,0.001,0.001,0.001,0.001],"px":[0.003,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.006,0.014,0.019,0.026,0.056,0.211,0.373,0.558,0.72,0.843,0.684,0.516,0.328,0.161,0.009,0.006,0.004,0.002,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"su":[0.043,0.022,0.018,0.008,0.007,0.007,0.006,0.006,0.007,0.007,0.007,0.007,0.107,0.259,0.436,0.605,0.771,0.706,0.58,0.409,0.268,0.147,0.305,0.47,0.626,0.705,0.666,0.473,0.28,0.119,0.011,0.006,0.006,0.006,0.007,0.008,0.009,0.012,0.013,0.015,0.016,0.018]},{"sta":"LO2","snr":2.22,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.016,0.031,0.04,0.061,0.06,0.057,0.041,0.039,0.027,0.03,0.031,0.029,0.023,0.014,0.009,0.009,0.009,0.009,0.009,0.01,0.009,0.008,0.006,0.007,0.005,0.006,0.007,0.01,0.012,0.016,0.016,0.025,0.023,0.02,0.023,0.032,0.029,0.033,0.035,0.032,0.028,0.024],"px":[0.047,0.056,0.062,0.067,0.066,0.05,0.042,0.048,0.045,0.052,0.056,0.072,0.073,0.072,0.069,0.07,0.07,0.076,0.091,0.094,0.087,0.067,0.047,0.027,0.014,0.018,0.02,0.027,0.037,0.046,0.046,0.061,0.056,0.044,0.046,0.071,0.062,0.073,0.079,0.082,0.071,0.078],"su":[0.291,0.333,0.361,0.427,0.43,0.366,0.317,0.352,0.37,0.386,0.402,0.421,0.418,0.387,0.426,0.584,0.674,0.767,0.848,0.799,0.627,0.515,0.37,0.298,0.322,0.403,0.452,0.478,0.448,0.429,0.353,0.327,0.315,0.272,0.246,0.277,0.305,0.335,0.416,0.432,0.468,0.443]},{"sta":"LON","snr":8.65,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.002,0.002,0.003,0.005,0.006,0.007,0.009,0.009,0.007,0.005,0.004,0.002,0.002,0.001,0.001,0.001,0.001,0.001,0.001,0.002,0.003,0.003,0.005,0.005,0.004,0.003,0.002,0.001,0.001],"px":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.013,0.028,0.033,0.045,0.217,0.399,0.58,0.769,0.919,0.777,0.59,0.397,0.205,0.043,0.013,0.005,0.003,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"su":[0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.007,0.116,0.25,0.41,0.563,0.584,0.477,0.345,0.187,0.071,0.211,0.393,0.567,0.682,0.645,0.482,0.297,0.122,0.006,0.006,0.007,0.007,0.008,0.007,0.008,0.007,0.007,0.005,0.005,0.004,0.004]},{"sta":"RCM","snr":2.8,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.371,0.189,0.005,0.004,0.029,0.059,0.102,0.265,0.458,0.627,0.793,0.94,0.836,0.643,0.451,0.26,0.074,0.019,0.021,0.022,0.019,0.016,0.013,0.015,0.023,0.071,0.074,0.074,0.069,0.058,0.043,0.081,0.128,0.193,0.196,0.162,0.126,0.078,0.012,0.008,0.008,0.002],"px":[0.019,0.008,0.003,0.013,0.033,0.054,0.086,0.095,0.086,0.068,0.049,0.019,0.018,0.028,0.056,0.094,0.219,0.372,0.534,0.668,0.703,0.587,0.441,0.317,0.298,0.304,0.302,0.288,0.24,0.098,0.034,0.046,0.066,0.079,0.077,0.06,0.063,0.043,0.03,0.031,0.032,0.01],"su":[0.017,0.016,0.013,0.017,0.024,0.037,0.045,0.05,0.044,0.035,0.023,0.018,0.024,0.048,0.074,0.12,0.167,0.186,0.18,0.181,0.243,0.324,0.4,0.415,0.396,0.305,0.19,0.109,0.081,0.078,0.076,0.068,0.051,0.059,0.056,0.042,0.043,0.036,0.026,0.027,0.03,0.023]},{"sta":"RCS","snr":14.66,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.116,0.158,0.219,0.276,0.249,0.205,0.138,0.096,0.047,0.082,0.174,0.301,0.454,0.604,0.638,0.542,0.416,0.246,0.156,0.094,0.144,0.179,0.227,0.17,0.301,0.316,0.318,0.289,0.322,0.184,0.117,0.083,0.065,0.018,0.019,0.022,0.079,0.122,0.15,0.159,0.167,0.119],"px":[0.192,0.131,0.191,0.201,0.197,0.167,0.144,0.114,0.122,0.146,0.146,0.196,0.171,0.167,0.188,0.178,0.132,0.173,0.179,0.303,0.421,0.56,0.604,0.591,0.419,0.308,0.186,0.126,0.142,0.14,0.125,0.107,0.09,0.064,0.074,0.087,0.132,0.169,0.23,0.252,0.276,0.261],"su":[0.243,0.291,0.322,0.322,0.305,0.256,0.206,0.173,0.187,0.182,0.187,0.163,0.143,0.079,0.091,0.084,0.095,0.124,0.143,0.111,0.098,0.086,0.064,0.107,0.126,0.177,0.198,0.227,0.23,0.248,0.238,0.227,0.199,0.155,0.136,0.154,0.161,0.18,0.186,0.197,0.165,0.171]},{"sta":"RER","snr":8.88,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.009,0.009,0.011,0.012,0.013,0.01,0.008,0.004,0.006,0.007,0.009,0.01,0.01,0.007,0.006,0.004,0.003,0.003,0.003,0.004,0.004,0.004,0.005,0.004,0.003,0.003,0.003,0.003,0.003,0.004,0.004,0.005,0.006,0.006,0.007,0.006,0.005,0.005,0.004,0.004,0.005,0.006],"px":[0.025,0.017,0.018,0.022,0.024,0.021,0.018,0.013,0.015,0.017,0.021,0.026,0.035,0.033,0.034,0.034,0.035,0.046,0.095,0.167,0.214,0.212,0.215,0.164,0.094,0.048,0.059,0.045,0.049,0.055,0.099,0.163,0.222,0.25,0.312,0.277,0.198,0.134,0.107,0.047,0.043,0.055],"su":[0.539,0.543,0.538,0.617,0.667,0.561,0.494,0.357,0.274,0.224,0.239,0.198,0.292,0.39,0.504,0.599,0.756,0.819,0.815,0.77,0.764,0.773,0.753,0.77,0.697,0.669,0.606,0.546,0.474,0.539,0.563,0.553,0.586,0.651,0.659,0.637,0.545,0.481,0.45,0.49,0.53,0.667]},{"sta":"RVC","snr":1.23,"t":[-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,-70.0,-60.0,-50.0,-40.0,-30.0,-20.0,-10.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,210.0,220.0,230.0,240.0,250.0],"eq":[0.003,0.003,0.003,0.004,0.004,0.005,0.005,0.005,0.006,0.006,0.005,0.005,0.005,0.004,0.004,0.004,0.004,0.004,0.003,0.003,0.003,0.003,0.003,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.001,0.002,0.002,0.003,0.004,0.005,0.005,0.007,0.021,0.06,0.1,0.139],"px":[0.009,0.009,0.01,0.01,0.012,0.012,0.012,0.012,0.013,0.013,0.011,0.012,0.011,0.009,0.008,0.009,0.009,0.01,0.011,0.011,0.011,0.012,0.011,0.011,0.01,0.009,0.007,0.006,0.005,0.005,0.004,0.006,0.016,0.027,0.031,0.035,0.041,0.037,0.069,0.169,0.269,0.367],"su":[0.339,0.37,0.422,0.456,0.471,0.472,0.425,0.384,0.398,0.409,0.372,0.389,0.378,0.362,0.333,0.361,0.322,0.306,0.25,0.24,0.21,0.255,0.274,0.287,0.277,0.276,0.211,0.168,0.134,0.125,0.089,0.122,0.173,0.266,0.37,0.482,0.609,0.721,0.75,0.676,0.596,0.472]}],"check":{"start":{"label":"su","sums":[1.579,2.436,3.066],"chosen":[0,1,3,5,7,8,13,17,19]},"peak":{"label":"px","sums":[0.0,4.411,1.462],"chosen":[0,1,3,6,8,13,18,20]},"snr":{"label":"px","sums":[0.0,3.335,0.669],"chosen":[0,1,3,6,8,13,18,20]}}};
+const CL=['eq','px','su'];
+const MODES={
+  start:{key:'ts',W:120,snr:false,name:'Purana',desc:'start time, 120 s khidki, har vote barabar'},
+  peak:{key:'tp',W:60,snr:false,name:'Naya',desc:'peak time, 60 s khidki, har vote barabar'},
+  snr:{key:'tp',W:60,snr:true,name:'Naya + SNR',desc:'peak time, 60 s khidki, vote × SNR wazan'}};
+const GAP=20, SUMMIT=new Set(['RCM','RCS','OBSR','FMW']);
+const ORDER=['RCM','RCS','OBSR','FMW','PR01','PR02','PR03','PR04','PR05','LO2','LON','RER','RVC'];
+const STAS=ORDER.filter(s=>DATA.dets.some(d=>d.sta===s));
+const KEYNAME={ts:'start time',tp:'peak time'};
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const cssv=n=>`var(--${n})`;
+const fmt=(x,n=0)=>(x>0&&n===0?'+':'')+x.toFixed(n);
+const sgn=x=>(x>0?'+':x<0?'−':'')+Math.abs(x);
+
+function el(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(const k in attrs){if(k==='text')e.textContent=attrs[k];else e.setAttribute(k,attrs[k]);}if(parent)parent.appendChild(e);return e;}
+function weight(s){if(s==null||isNaN(s))s=3;return Math.min(1,Math.max(0,Math.log10(Math.max(s,1))));}
+function shape(g,cls,x,y,r,style){
+  if(cls==='eq')return el('circle',{cx:x,cy:y,r:r,style},g);
+  if(cls==='px')return el('rect',{x:x-r*.8,y:y-r*.8,width:r*1.6,height:r*1.6,transform:`rotate(45 ${x} ${y})`,style},g);
+  return el('rect',{x:x-r*.85,y:y-r*.85,width:r*1.7,height:r*1.7,rx:1.5,style},g);
+}
+function clsTag(c){return `<span class="cls ${c}"><i></i>${c}</span>`;}
+
+/* ---------- the association, exactly as phase2_assoc_blind.py does it ---------- */
+function assoc(modeName){
+  const m=MODES[modeName], key=m.key;
+  const d=DATA.dets.slice().sort((a,b)=>a[key]-b[key]||a.id-b.id);
+  const k=d.map(x=>x[key]); const lab=new Array(d.length).fill(-1);
+  const lb=v=>{let i=0;while(i<k.length&&k[i]<v)i++;return i;}, ub=v=>{let i=0;while(i<k.length&&k[i]<=v)i++;return i;};
+  const C=[]; let i=0;
+  while(i<d.length){
+    const lo=k[i]-GAP, hi=k[i]+m.W+GAP, j0=lb(lo), j1=ub(hi), mem=[];
+    for(let j=j0;j<j1;j++) if(lab[j]<0){lab[j]=C.length;mem.push(d[j]);}
+    const by={}; mem.slice().sort((a,b)=>b.mx-a.mx).forEach(x=>{(by[x.sta]=by[x.sta]||[]).push(x);});
+    const winners=Object.values(by).map(a=>a[0]), losers=Object.values(by).flatMap(a=>a.slice(1));
+    const w=winners.map(x=>m.snr?weight(x.snr):1);
+    const sums=CL.map(c=>winners.reduce((s,x,ii)=>s+(x.cls===c?x.mx*w[ii]:0),0));
+    const label=CL[sums.indexOf(Math.max(...sums))];
+    const hits=winners.filter(x=>x.tp>=-30&&x.tp<=120).length;
+    C.push({idx:C.length,anchor:d[i],lo,hi,members:mem,by,winners,losers,w,sums,label,nsta:winners.length,isEvent:winners.length>=3,hits});
+    i=j1;
+  }
+  const ev=C.filter(c=>c.isEvent); let best=null;
+  ev.forEach(c=>{if(!best||c.hits>best.hits||(c.hits===best.hits&&c.nsta>best.nsta))best=c;});
+  return {m,C,best,sorted:d};
+}
+const RUN={start:assoc('start'),peak:assoc('peak'),snr:assoc('snr')};
+// sanity: the page's simulation must reproduce the exported Python result
+for(const k in RUN){const b=RUN[k].best, ch=DATA.check[k];const ids=b.winners.map(x=>x.id).sort((a,b)=>a-b);
+  if(b.label!==ch.label||ids.join()!==ch.chosen.join())console.warn('mismatch with python export',k,b.label,ch.label,ids,ch.chosen);}
+
+/* ---------- steps ---------- */
+function buildSteps(modeName){
+  const R=RUN[modeName], m=R.m, S=[];
+  S.push({ph:'sort',c:null});
+  R.C.forEach(c=>{
+    S.push({ph:'window',c});
+    if(c.losers.length)S.push({ph:'dedup',c});
+    S.push({ph:'check',c});
+  });
+  S.push({ph:'final',c:R.best});
+  return S;
+}
+let mode='start', steps=buildSteps(mode), si=0, timer=null;
+
+function storyFor(st){
+  const R=RUN[mode], m=R.m, key=m.key, c=st.c, kn=KEYNAME[key];
+  const gi=c?c.idx+1:0;
+  if(st.ph==='sort') return {tag:'Kadam 1 · line lagao',title:`Saari ${DATA.dets.length} detections ko ${kn} se line mein lagao`,
+    body:`<p>Har detection ko uske <b>${kn}</b> par pin karo (bada nishaan), aur sabko time ke hisaab se sort karo. Abhi koi bhi detection kisi group mein nahi hai.</p>
+    <p>${mode==='start'?'Dhyan do: kai detections blast (0 s) se kaafi pehle <b>shuru</b> ho gayi thi, kyunki choti ke stations par halki su awaaz hamesha chalti rehti hai.':'Ab nishaan wahan hai jahan har detection sabse zor par thi. Pehle se chal rahi awaaz ka peak blast ke peak se alag jagah aata hai.'}</p>`};
+  if(st.ph==='window'){const a=c.anchor;
+    return {tag:`Group ${gi} · anchor aur khidki`,title:`Anchor: ${a.sta} ki ${a.cls} detection, ${kn} ${sgn(a[key])} s`,
+    body:`<p>Line mein jo sabse pehli bachi hui detection hai, woh <b>anchor</b> banti hai. Uske ${kn} se khidki kholo:</p>
+    <p class="mono">[anchor − 20, anchor + ${m.W} + 20] = [${sgn(c.lo)}, ${sgn(c.hi)}] s</p>
+    <p>Jin detections ka ${kn} is khidki mein hai, woh sab is group mein: <b>${c.members.length} detections</b>, ${Object.keys(c.by).length} stations se. Khidki fixed hai. Naye members aane se ye lambi nahi hoti.</p>
+    ${mode==='start'&&c===R.best?`<p>Anchor <b>${a.sta}</b> choti ka station hai. Iski detection blast se ${Math.abs(a.ts)} s pehle shuru ho gayi thi, isliye khidki itni jaldi khul gayi.</p>`:''}`};}
+  if(st.ph==='dedup'){const multi=Object.entries(c.by).filter(([s,a])=>a.length>1);
+    return {tag:`Group ${gi} · ek station, ek vote`,title:`${multi.length} station${multi.length>1?'s':''} ki ek se zyada detection hai`,
+    body:`<p>Har station sirf ek vote deta hai: uski sabse oonchi <code>max_prob</code> wali detection. Baaki kat jaati hain.</p>
+    <p>${multi.map(([s,a])=>`<b>${s}</b>: ${a.map(x=>`${x.cls} ${x.mx.toFixed(2)}`).join(' vs ')} → ${a[0].cls}`).join('<br>')}</p>
+    ${mode==='start'&&c===R.best?'<p><b>Yahi asli galti hai.</b> RCM, RCS aur PR05 par blast ki px detection bhi hai, lekin blast se pehle shuru hui eq/su detection ka max_prob zyada tha, to vote usko mila.</p>':''}`};}
+  if(st.ph==='check'){
+    if(!c.isEvent) return {tag:`Group ${gi} · ≥3 stations?`,title:`Sirf ${c.nsta} station${c.nsta>1?'s':''}: event nahi`,
+      body:`<p>Event banne ke liye kam se kam <b>3 alag stations</b> chahiye. Ye group chhod diya, aur agli bachi detection naya anchor banegi.</p>`};
+    return {tag:`Group ${gi} · ≥3 stations? → label`,title:`${c.nsta} stations: event bana, label ${c.label}`,
+      body:`<p>${c.nsta} ≥ 3, to ye event hai. Ab har class ke votes jodo${m.snr?' (har vote × SNR wazan)':''}. Sabse bada jod jeetta hai: <b>${c.label}</b>.</p>
+      ${c===R.best?'':`<p class="cap">Ye group PNSN blast wala event nahi hai. ${c.anchor[key]<0?'Ye blast se pehle ki detections ka group hai.':'Ye blast ke baad ka group hai.'}</p>`}`};}
+  // final
+  const b=c, ok=b.label===DATA.etype;
+  let extra='';
+  if(mode==='start') extra=`<p>Blast se pehle chal rahi detections (RCM, RCS ki eq; PR04, PR05 ki su) isi group mein aa gayi aur unhone us station ka vote le liya. Isliye su jeet gaya.</p>`;
+  else if(mode==='peak') extra=`<p>Peak key ne pehle wali detections (peaks −50 se +20 s) ko alag group mein daal diya. Blast group mein ab ${b.nsta} stations bache, jinme ${b.winners.filter(x=>x.cls==='px').length} ka vote px hai.</p>`;
+  else extra=`<p>Wahi group, lekin ab saaf signal wale stations (jaise RCS, LON, FMW) ka vote bhaari hai aur shor wale (OBSR, PR02) ka halka. px aur su ka farq aur bada ho gaya.</p>`;
+  return {tag:'Aakhri · PNSN se milao',title:`Is tareeke ka label: ${b.label}. PNSN: ${DATA.etype}. ${ok?'Sahi ✓':'Galat ✗'}`,
+    body:`<p>Score karte waqt us event ko chuna jisme PNSN time ke aas-paas ([−30, +120] s) sabse zyada peaks hain. Woh hai <b>Group ${b.idx+1}</b> (${b.nsta} stations).</p>${extra}`};
+}
+
+/* ---------- simulator chart ---------- */
+const X0=-370,X1=250;
+function lanes(){ // stack overlapping detections of one station in sub-lanes
+  const L={};
+  STAS.forEach(s=>{const ds=DATA.dets.filter(d=>d.sta===s).sort((a,b)=>a.ts-b.ts);const ends=[];
+    ds.forEach(d=>{let l=ends.findIndex(e=>d.ts>e+4);if(l<0){l=ends.length;ends.push(d.tp);}else ends[l]=d.tp;L[d.id]=l;});
+    L[s]=ends.length;});
+  return L;
+}
+const LANE=lanes();
+function drawSim(){
+  const host=$('simChart'), Wd=Math.max(680,host.clientWidth||680);
+  const ml=78,mr=14,mt=34,mb=34,rh=30,H=mt+mb+rh*STAS.length;
+  host.innerHTML='';
+  const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Stations aur unki detections time par'},host);
+  const x=t=>ml+(t-X0)/(X1-X0)*(Wd-ml-mr);
+  const R=RUN[mode], key=R.m.key, st=steps[si], c=st.c;
+  const yRow=i=>mt+rh*i+rh/2;
+  // grid + axis
+  const ax=el('g',{class:'ax'},svg);
+  for(let t=-350;t<=250;t+=50){el('line',{x1:x(t),x2:x(t),y1:mt-4,y2:H-mb,class:'gridl'},ax);el('text',{x:x(t),y:H-mb+18,'text-anchor':'middle',text:t===0?'0':sgn(t)},ax);}
+  el('text',{x:Wd-mr,y:H-4,'text-anchor':'end',text:'seconds, PNSN origin se'},ax);
+  STAS.forEach((s,i)=>{if(i%2===0)el('rect',{x:ml,y:mt+rh*i,width:Wd-ml-mr,height:rh,style:'fill:var(--grid);opacity:.35'},svg);
+    const t=el('text',{x:ml-10,y:yRow(i)+4,'text-anchor':'end',text:s,style:'fill:var(--ink);font-weight:500'},svg);
+    if(SUMMIT.has(s))el('circle',{cx:10,cy:yRow(i),r:3.5,style:'fill:var(--warn)'},svg);});
+  // which groups are finished, which is current
+  const stepIdx=si, doneG=new Set();
+  steps.slice(0,stepIdx).forEach(s=>{if(s.ph==='check')doneG.add(s.c.idx);});
+  if(st.ph==='final')R.C.forEach(g=>doneG.add(g.idx));
+  // finished bands
+  R.C.forEach(g=>{if(!doneG.has(g.idx)||(c&&g.idx===c.idx&&st.ph!=='final'))return;
+    const isBest=st.ph==='final'&&g===R.best;
+    el('rect',{x:x(g.lo),y:mt-2,width:x(g.hi)-x(g.lo),height:rh*STAS.length+4,rx:4,style:`fill:${isBest?'var(--band)':'var(--bandold)'};stroke:${isBest?'var(--accent)':'var(--line)'};stroke-width:${isBest?1.5:1}`},svg);
+    el('text',{x:(x(g.lo)+x(g.hi))/2,y:mt-10,'text-anchor':'middle',text:g.isEvent?`G${g.idx+1}: ${g.label} (${g.nsta} st.)`:`G${g.idx+1}: chhoda`,style:`fill:${g.isEvent?'var(--ink)':'var(--muted)'};font-weight:${isBest?600:400}`},svg);});
+  // current band + anchor
+  if(c&&st.ph!=='final'){
+    el('rect',{x:x(c.lo),y:mt-2,width:x(c.hi)-x(c.lo),height:rh*STAS.length+4,rx:4,style:'fill:var(--band);stroke:var(--accent);stroke-width:1.5'},svg);
+    const ak=c.anchor[key];
+    el('line',{x1:x(ak),x2:x(ak),y1:mt-6,y2:H-mb,style:'stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3'},svg);
+    el('text',{x:x(ak)+4,y:mt-10,text:st.ph==='check'?(c.isEvent?`${c.nsta} stations ✓ event`:`${c.nsta} station ✗`):'anchor',style:'fill:var(--accent);font-weight:600'},svg);
+  }
+  // PNSN origin
+  el('line',{x1:x(0),x2:x(0),y1:mt-2,y2:H-mb+4,style:'stroke:var(--ink);stroke-width:1.5'},svg);
+  // detections
+  const mem=c?new Set(c.members.map(d=>d.id)):null, win=c?new Set(c.winners.map(d=>d.id)):null;
+  const gOf={}; R.C.forEach(g=>g.members.forEach(d=>gOf[d.id]=g));
+  const showDedup=st.ph==='dedup'||st.ph==='check'||st.ph==='final';
+  DATA.dets.forEach(d=>{
+    const i=STAS.indexOf(d.sta), nl=LANE[d.sta], y=yRow(i)+(nl>1?(LANE[d.id]-(nl-1)/2)*11:0);
+    let op=1, state='idle', g=gOf[d.id];
+    if(st.ph==='final'){const inBest=R.best.members.some(z=>z.id===d.id);const w=R.best.winners.some(z=>z.id===d.id);
+      op=inBest?(w?1:.22):.28; state=inBest?(w?'win':'lose'):'dim';}
+    else if(c){
+      if(mem.has(d.id)){if(showDedup&&!win.has(d.id)){op=.22;state='lose';}else{state=showDedup?'win':'mem';}}
+      else if(doneG.has(g.idx)){op=.32;state='done';} else op=.5;
+    }
+    const col=cssv(d.cls), kx=x(d[key]), ox=x(key==='ts'?d.tp:d.ts);
+    const gg=el('g',{style:`opacity:${op}`,tabindex:0,'data-id':d.id},svg);
+    el('line',{x1:x(d.ts),x2:x(d.tp),y1:y,y2:y,style:`stroke:${col};stroke-width:2`},gg);
+    el('circle',{cx:ox,cy:y,r:2.6,style:`fill:var(--panel);stroke:${col};stroke-width:1.5`},gg);
+    if(state==='win'||state==='mem')shape(gg,d.cls,kx,y,7.5,`fill:none;stroke:${state==='win'?'var(--ink)':col};stroke-width:${state==='win'?2:1.2}`);
+    shape(gg,d.cls,kx,y,5,`fill:${col};stroke:var(--panel);stroke-width:1.5`);
+    if(state==='lose'){el('line',{x1:kx-7,y1:y-7,x2:kx+7,y2:y+7,style:'stroke:var(--ink);stroke-width:1.5'},gg);}
+    el('rect',{x:Math.min(x(d.ts),x(d.tp))-8,y:y-9,width:Math.abs(x(d.tp)-x(d.ts))+16,height:18,style:'fill:transparent'},gg);
+    const tipHtml=`<b>${d.sta}</b> · ${d.cls}<br>start ${sgn(d.ts)} s · peak ${sgn(d.tp)} s<br>max_prob ${d.mx.toFixed(3)}<br>SNR ${d.snr??'–'} → w ${weight(d.snr).toFixed(2)}`;
+    gg.addEventListener('mouseenter',e=>showTip(e,tipHtml));gg.addEventListener('mousemove',moveTip);gg.addEventListener('mouseleave',hideTip);
+    gg.addEventListener('focus',e=>{const r=gg.getBoundingClientRect();showTip({clientX:r.right,clientY:r.top},tipHtml);});gg.addEventListener('blur',hideTip);
+  });
+  el('text',{x:x(0)+4,y:H-mb+30,text:'',style:'fill:var(--ink)'},svg);
+}
+
+/* ---------- votes panel ---------- */
+function drawVotes(){
+  const st=steps[si], c=st.c, R=RUN[mode], m=R.m, key=m.key, box=$('votes');
+  if(st.ph==='sort'){
+    $('vTag').textContent=`Line · ${KEYNAME[key]} ke hisaab se`;
+    const d=R.sorted;
+    box.innerHTML=`<div class="scroll" style="max-height:330px;overflow-y:auto"><table><thead><tr><th class="num">#</th><th>Station</th><th>Class</th><th class="num">${key==='ts'?'Start':'Peak'} (s)</th><th class="num">max_prob</th></tr></thead><tbody>${
+      d.map((x,i)=>`<tr><td class="num">${i+1}</td><td class="mono">${x.sta}</td><td>${clsTag(x.cls)}</td><td class="num">${sgn(x[key])}</td><td class="num">${x.mx.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
+    return;}
+  if(st.ph==='window'){
+    $('vTag').textContent=`Group ${c.idx+1} · khidki ke andar`;
+    box.innerHTML=`<table><thead><tr><th>Station</th><th>Detections</th></tr></thead><tbody>${
+      Object.entries(c.by).map(([s,a])=>`<tr><td class="mono">${s}</td><td>${a.map(x=>`${clsTag(x.cls)} <span class="mono cap">${x.mx.toFixed(2)}</span>`).join(' &nbsp; ')}</td></tr>`).join('')}</tbody></table>`;
+    return;}
+  const g=st.c, showW=m.snr;
+  $('vTag').textContent=st.ph==='final'?`Group ${g.idx+1} · PNSN blast wala event`:`Group ${g.idx+1} · ${st.ph==='dedup'?'ek station, ek vote':'votes'}`;
+  const rows=Object.entries(g.by).flatMap(([s,a])=>a.map((x,j)=>({x,lose:j>0,w:showW?weight(x.snr):1})));
+  let html=`<table><thead><tr><th>Station</th><th>Class</th><th class="num">max_prob</th>${showW?'<th class="num">SNR</th><th class="num">w</th>':''}<th class="num">Vote</th></tr></thead><tbody>${
+    rows.map(r=>`<tr class="${r.lose?'lose':''}"><td class="mono">${r.x.sta}</td><td>${clsTag(r.x.cls)}</td><td class="num">${r.x.mx.toFixed(2)}</td>${showW?`<td class="num">${r.x.snr??'–'}</td><td class="num">${r.w.toFixed(2)}</td>`:''}<td class="num">${r.lose?'kata':(r.x.mx*r.w).toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
+  if(st.ph!=='dedup'&&g.isEvent){
+    const mx=Math.max(...RUN.start.C.concat(RUN.peak.C).map(z=>Math.max(...z.sums)),1);
+    html+=`<div class="tally" style="margin-top:14px">${CL.map((cl,i)=>`<div class="row"><span>${clsTag(cl)}</span><div class="bar"><i style="width:${g.sums[i]/mx*100}%;background:var(--${cl})"></i></div><span class="mono" style="text-align:right">${g.sums[i].toFixed(2)}</span></div>`).join('')}</div>`;
+    if(st.ph==='final'){const ok=g.label===DATA.etype;html+=`<p style="margin-top:12px">Label <b>${g.label}</b> · PNSN <b>${DATA.etype}</b> <span class="tag ${ok?'ok':'no'}">${ok?'sahi':'galat'}</span></p>`;}
+  }
+  box.innerHTML=html;
+}
+
+function render(){
+  const st=storyFor(steps[si]);
+  $('stTag').textContent=st.tag;$('stTitle').textContent=st.title;$('stBody').innerHTML=st.body;
+  $('stepNo').textContent=`Kadam ${si+1} / ${steps.length} · ${MODES[mode].desc}`;
+  $('bPrev').disabled=si===0;$('bNext').disabled=si===steps.length-1;
+  $('dots').innerHTML=steps.map((s,i)=>`<span class="${i===si?'on':i<si?'past':''}" data-i="${i}" title="Kadam ${i+1}"></span>`).join('');
+  drawSim();drawVotes();
+}
+$('dots').addEventListener('click',e=>{const i=e.target.dataset.i;if(i!=null){stop();si=+i;render();}});
+function stop(){if(timer){clearInterval(timer);timer=null;$('bPlay').textContent='▶ Chalao';}}
+$('bNext').onclick=()=>{stop();if(si<steps.length-1){si++;render();}};
+$('bPrev').onclick=()=>{stop();if(si>0){si--;render();}};
+$('bReset').onclick=()=>{stop();si=0;render();};
+$('bPlay').onclick=()=>{if(timer){stop();return;}if(si===steps.length-1)si=0;render();$('bPlay').textContent='❚❚ Roko';
+  timer=setInterval(()=>{if(si>=steps.length-1){stop();return;}si++;render();},2600);};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{stop();
+  const prev=steps[si].ph;mode=b.dataset.mode;steps=buildSteps(mode);si=prev==='final'?steps.length-1:0;
+  document.querySelectorAll('.seg button').forEach(z=>z.setAttribute('aria-pressed',z===b));render();});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')$('bNext').click();if(e.key==='ArrowLeft')$('bPrev').click();});
+
+/* ---------- tooltip ---------- */
+const tip=$('tip');
+function showTip(e,h){tip.innerHTML=h;tip.hidden=false;moveTip(e);}
+function moveTip(e){const w=tip.offsetWidth,h=tip.offsetHeight;let l=e.clientX+14,t=e.clientY+14;if(l+w>innerWidth-8)l=e.clientX-w-14;if(t+h>innerHeight-8)t=e.clientY-h-14;tip.style.left=l+'px';tip.style.top=t+'px';}
+function hideTip(){tip.hidden=true;}
+
+/* ---------- hero ---------- */
+(function(){
+  const t=new Date(DATA.t.replace(' ','T'));
+  const loc=t.toLocaleString('en-US',{timeZone:'America/Los_Angeles',weekday:'long',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const pn=`<div class="verdict"><span class="k">PNSN analyst ka label</span><span class="big">${clsTag(DATA.etype)} blast</span><span class="cap">uw evid ${DATA.lid}</span></div>`;
+  $('heroVerdicts').innerHTML=pn+['start','snr'].map(k=>{const b=RUN[k].best,ok=b.label===DATA.etype;
+    return `<div class="verdict"><span class="k">${MODES[k].name} tareeka</span><span class="big">${clsTag(b.label)} <span class="tag ${ok?'ok':'no'}">${ok?'sahi':'galat'}</span></span><span class="cap">${MODES[k].desc}</span></div>`;}).join('');
+  $('heroCap').textContent=`Example: PNSN ka blast, ${loc} (local time). Mt. Rainier ke ${STAS.length} stations ne ${DATA.dets.length} detections di.`;
+})();
+
+/* ---------- section A: one station's probability curves ---------- */
+let aSta='LON';
+$('aSta').innerHTML=DATA.recs.filter(r=>DATA.dets.some(d=>d.sta===r.sta)).map(r=>`<button class="chip" data-s="${r.sta}" aria-pressed="${r.sta===aSta}">${r.sta}</button>`).join('');
+$('aSta').onclick=e=>{const s=e.target.dataset.s;if(!s)return;aSta=s;$('aSta').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===s));drawA();};
+function drawA(){
+  const host=$('aChart'), Wd=Math.max(520,host.clientWidth||520), H=250, ml=40, mr=40, mt=14, mb=34;
+  const r=DATA.recs.find(z=>z.sta===aSta), t0=r.t[0], t1=r.t[r.t.length-1];
+  const x=t=>ml+(t-t0)/(t1-t0)*(Wd-ml-mr), y=p=>mt+(1-p)*(H-mt-mb);
+  host.innerHTML='';
+  const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':`${aSta} ki probability curves`},host);
+  const ax=el('g',{class:'ax'},svg);
+  [0,.5,1].forEach(p=>{el('line',{x1:ml,x2:Wd-mr,y1:y(p),y2:y(p),class:'gridl'},ax);el('text',{x:ml-8,y:y(p)+4,'text-anchor':'end',text:p},ax);});
+  for(let t=-150;t<=250;t+=50){el('text',{x:x(t),y:H-mb+18,'text-anchor':'middle',text:t===0?'0':sgn(t)},ax);}
+  el('text',{x:Wd-mr,y:H-2,'text-anchor':'end',text:'seconds, PNSN origin se'},ax);
+  [[.15,'0.15 shuru'],[.5,'0.5 zaroori peak']].forEach(([p,l])=>{el('line',{x1:ml,x2:Wd-mr,y1:y(p),y2:y(p),style:'stroke:var(--muted);stroke-dasharray:4 4'},svg);el('text',{x:ml+4,y:y(p)-5,text:l,style:'fill:var(--muted);font-size:11px'},svg);});
+  el('line',{x1:x(0),x2:x(0),y1:mt,y2:H-mb,style:'stroke:var(--ink);stroke-width:1.5'},svg);
+  CL.forEach(c=>{const pts=r.t.map((t,i)=>`${x(t)},${y(r[c][i])}`).join(' ');el('polyline',{points:pts,style:`fill:none;stroke:var(--${c});stroke-width:2;stroke-linejoin:round`},svg);
+    const last=r[c][r[c].length-1];});
+  const ds=DATA.dets.filter(d=>d.sta===aSta);
+  ds.forEach(d=>{const idx=t=>r.t.indexOf(t);
+    if(d.ts>=t0&&d.ts<=t1){const i=idx(d.ts);el('circle',{cx:x(d.ts),cy:y(i>=0?r[d.cls][i]:.15),r:4,style:`fill:var(--panel);stroke:var(--${d.cls});stroke-width:2`},svg);}
+    if(d.tp>=t0&&d.tp<=t1){shape(svg,d.cls,x(d.tp),y(d.mx),5.5,`fill:var(--${d.cls});stroke:var(--panel);stroke-width:1.5`);}});
+  // crosshair
+  const hl=el('line',{y1:mt,y2:H-mb,style:'stroke:var(--muted);opacity:0'},svg);
+  const ov=el('rect',{x:ml,y:mt,width:Wd-ml-mr,height:H-mt-mb,style:'fill:transparent'},svg);
+  ov.addEventListener('mousemove',e=>{const b=svg.getBoundingClientRect(),px=e.clientX-b.left;let i=Math.round((px-ml)/(Wd-ml-mr)*(r.t.length-1));i=Math.max(0,Math.min(r.t.length-1,i));
+    hl.setAttribute('x1',x(r.t[i]));hl.setAttribute('x2',x(r.t[i]));hl.style.opacity=1;
+    showTip(e,`<b>${aSta}</b> · ${sgn(r.t[i])} s<br>${CL.map(c=>`${c} ${r[c][i].toFixed(2)}`).join('<br>')}`);});
+  ov.addEventListener('mouseleave',()=>{hl.style.opacity=0;hideTip();});
+  const inR=ds.filter(d=>d.tp>=t0&&d.tp<=t1), out=ds.length-inR.length;
+  $('aCap').innerHTML=`<b>${aSta}</b> ki ${ds.length} detection${ds.length>1?'s':''}: `+ds.map(d=>`${clsTag(d.cls)} start ${sgn(d.ts)} s, peak ${sgn(d.tp)} s, max ${d.mx.toFixed(2)}`).join(' · ')+(out?` <span class="cap">(${out} is chart ki range se bahar)</span>`:'')+`. Curves 5-step moving average ke baad ki hain.`;
+}
+
+/* ---------- comparison cards ---------- */
+function drawCompare(){
+  $('compare').innerHTML=['start','peak','snr'].map(k=>{const b=RUN[k].best,ok=b.label===DATA.etype,m=MODES[k];
+    const ev=RUN[k].C.filter(c=>c.isEvent).length;
+    return `<div class="panel"><span class="k">${m.name}</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font:700 20px var(--f-display)">${clsTag(b.label)}</span><span class="tag ${ok?'ok':'no'}">${ok?'sahi':'galat'}</span></div>
+    <p class="cap">${m.desc}</p>
+    <div class="tally">${CL.map((cl,i)=>`<div class="row"><span>${clsTag(cl)}</span><div class="bar"><i style="width:${b.sums[i]/4.6*100}%;background:var(--${cl})"></i></div><span class="mono" style="text-align:right">${b.sums[i].toFixed(2)}</span></div>`).join('')}</div>
+    <p class="cap">Blast group: ${b.nsta} stations, khidki [${sgn(b.lo)}, ${sgn(b.hi)}] s. Is time-range mein kul ${ev} event${ev>1?'s':''} bane.</p></div>`;}).join('');
+}
+
+/* ---------- SNR weight chart ---------- */
+function drawSnr(){
+  const host=$('snrChart'), Wd=Math.max(300,host.clientWidth||300), H=220, ml=40, mr=16, mt=14, mb=36;
+  const lx=v=>ml+(Math.log10(v)-Math.log10(.8))/(Math.log10(20)-Math.log10(.8))*(Wd-ml-mr), y=w=>mt+(1-w)*(H-mt-mb);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'SNR se wazan'},host);
+  const ax=el('g',{class:'ax'},svg);
+  [0,.5,1].forEach(w=>{el('line',{x1:ml,x2:Wd-mr,y1:y(w),y2:y(w),class:'gridl'},ax);el('text',{x:ml-8,y:y(w)+4,'text-anchor':'end',text:w},ax);});
+  [1,2,5,10,20].forEach(v=>el('text',{x:lx(v),y:H-mb+18,'text-anchor':'middle',text:v},ax));
+  el('text',{x:Wd-mr,y:H-2,'text-anchor':'end',text:'SNR (log scale)'},ax);
+  const pts=[];for(let v=.8;v<=20;v*=1.05)pts.push(`${lx(v)},${y(weight(v))}`);
+  el('polyline',{points:pts.join(' '),style:'fill:none;stroke:var(--accent);stroke-width:2'},svg);
+  const b=RUN.snr.best; const placed=[];
+  b.winners.slice().sort((p,q)=>p.snr-q.snr).forEach(d=>{const cx=lx(d.snr),cy=y(weight(d.snr));
+    shape(svg,d.cls,cx,cy,5.5,`fill:var(--${d.cls});stroke:var(--panel);stroke-width:1.5`);
+    let ly=cy-10; while(placed.some(p=>Math.abs(p.x-cx)<36&&Math.abs(p.y-ly)<12))ly-=12; placed.push({x:cx,y:ly});
+    el('text',{x:cx,y:ly,'text-anchor':'middle',text:d.sta,style:'font-size:11px;fill:var(--ink2)'},svg);});
+}
+
+/* ---------- results ---------- */
+// phase2/results_assoc_blind.csv (production, test) and phase3/results.csv (peak W60, best detection-SNR window s[-30,+30] n[ts-200,ts-20])
+const RES=[
+  {n:'Purana',d:'start, 120 s',all:.8615,uns:.827,pxsu:.2635,eqsu:.1330,supx:.0351},
+  {n:'Naya',d:'peak, 60 s',all:.8791,uns:.8493,pxsu:.2438,eqsu:.1238,supx:.0197},
+  {n:'Naya + SNR',d:'peak, 60 s, detection SNR',all:.8929,uns:.8519,pxsu:.1724,eqsu:.1146,supx:.0281}];
+function drawF1(){
+  const host=$('f1Chart'), Wd=Math.max(300,host.clientWidth||300), rh=46, ml=110, mr=24, mt=8, mb=34, H=mt+mb+rh*RES.length;
+  const x0=.80,x1=.90, x=v=>ml+(v-x0)/(x1-x0)*(Wd-ml-mr);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Macro-F1 har tareeke ka'},host);
+  const ax=el('g',{class:'ax'},svg);
+  for(let v=.80;v<=.9001;v+=.02){el('line',{x1:x(v),x2:x(v),y1:mt,y2:H-mb,class:'gridl'},ax);el('text',{x:x(v),y:H-mb+18,'text-anchor':'middle',text:v.toFixed(2)},ax);}
+  RES.forEach((r,i)=>{const cy=mt+rh*i+rh/2;
+    el('text',{x:ml-10,y:cy-2,'text-anchor':'end',text:r.n,style:'fill:var(--ink);font-weight:600'},svg);
+    el('text',{x:ml-10,y:cy+13,'text-anchor':'end',text:r.d.length>14?r.d.slice(0,14)+'…':r.d,style:'font-size:10px;fill:var(--muted)'},svg);
+    el('line',{x1:x(r.uns),x2:x(r.all),y1:cy,y2:cy,style:'stroke:var(--line);stroke-width:2'},svg);
+    const g1=el('g',{},svg);el('circle',{cx:x(r.uns),cy,r:6,style:'fill:var(--panel);stroke:var(--accent);stroke-width:2'},g1);
+    const g2=el('g',{},svg);el('circle',{cx:x(r.all),cy,r:6.5,style:'fill:var(--accent);stroke:var(--panel);stroke-width:2'},g2);
+    el('text',{x:x(r.all),y:cy-12,'text-anchor':'middle',text:r.all.toFixed(3),style:'fill:var(--ink);font-weight:600'},svg);
+    el('text',{x:x(r.uns),y:cy+22,'text-anchor':'middle',text:r.uns.toFixed(3),style:'font-size:11px'},svg);
+    [[g1,`<b>${r.n}</b><br>unseen events: ${r.uns.toFixed(3)}`],[g2,`<b>${r.n}</b><br>saare test events: ${r.all.toFixed(3)}`]].forEach(([g,h])=>{g.addEventListener('mouseenter',e=>showTip(e,h));g.addEventListener('mousemove',moveTip);g.addEventListener('mouseleave',hideTip);});
+  });
+}
+function drawErr(){
+  const rows=[['px → su','pxsu','PNSN blast, model surface'],['eq → su','eqsu','PNSN bhookamp, model surface'],['su → px','supx','PNSN surface, model blast']];
+  const mx=.30;
+  $('errTab').innerHTML=`<div class="scroll"><table><thead><tr><th>Galti</th>${RES.map(r=>`<th class="num">${r.n}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(([l,k,d])=>`<tr><td><b class="mono">${l}</b><div class="cap">${d}</div></td>${RES.map((r,i)=>`<td class="num"><div>${(r[k]*100).toFixed(1)}%</div><div style="height:6px;background:var(--grid);border-radius:3px;margin-top:4px;min-width:60px"><div style="height:6px;width:${r[k]/mx*100}%;background:${i===0?'var(--muted)':'var(--accent)'};border-radius:3px;margin-left:auto"></div></div></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+function drawAll(){render();drawA();drawCompare();drawSnr();drawF1();drawErr();}
+drawAll();
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{drawSim();drawA();drawSnr();drawF1();},150);});
+</script>
