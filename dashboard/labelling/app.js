@@ -421,3 +421,175 @@ setS2(s2sta);onFirstView('s3',()=>drawS3(true));
   document.getElementById('s4bcurves').addEventListener('change',draw);
   draw();
 })();
+
+// ---------- 4d: GPU re-run of detection (data/label_rules/export_gpu_rerun.py)
+(function(){
+  const fmt=n=>n.toLocaleString('en-US'), hm=s=>{s=Math.round(s);return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0')};
+  const hms=s=>hm(s)+':'+String(Math.round(s)%60).padStart(2,'0');
+  // progress
+  const R=GPU.run, fr=R.done/R.total, etaH=(R.total-R.done)*R.rate/3600;
+  document.getElementById('s4dsnap').textContent='as of '+R.snapshot;
+  const bar=document.getElementById('s4dbar'); bar.firstElementChild.style.width=Math.max(fr*100,.6)+'%';
+  bar.setAttribute('aria-valuenow',(fr*100).toFixed(1)); bar.setAttribute('aria-valuemin',0); bar.setAttribute('aria-valuemax',100);
+  const ld=R.last_day, done=R.done>=R.total, nf=Object.values(R.failed||{}).reduce((a,b)=>a+b,0);
+  document.getElementById('s4dstats').innerHTML=(done?[
+    [fmt(R.ok),'station-days with data'],
+    [fmt(R.detections),'detections'],
+    [fmt(nf),'station-days without usable data'],
+    [R.rate.toFixed(2)+' s','per station-day, wall clock'],
+    ['2010-01-01 – '+ld.slice(0,4)+'-'+ld.slice(4,6)+'-'+ld.slice(6),'covered (started '+R.started+')']
+  ]:[
+    [fmt(R.done)+' / '+fmt(R.total),'station-days done ('+(fr*100).toFixed(1)+'%)'],
+    [fmt(R.detections),'detections so far'],
+    [R.rate.toFixed(2)+' s','per station-day'],
+    ['~'+Math.round(etaH)+' h','left at this pace'],
+    [ld.slice(0,4)+'-'+ld.slice(4,6)+'-'+ld.slice(6),'reached so far (started '+R.started+')']
+  ]).map(([v,k])=>`<div><span class="bigstat" style="font-size:24px">${v}</span><span class="k">${k}</span></div>`).join('');
+  if(done){document.getElementById('s4dsnap').textContent='finished '+R.snapshot;
+    const F=R.failed||{};
+    document.getElementById('s4druncap').innerHTML=`All ${fmt(R.total)} station-days are done. ${fmt(F.fetch_error||0)} could not be read from the archive and ${fmt(F.insufficient||0)} had too little data, so they have no detections. Output is in <code>data/detection_gpu/&lt;year&gt;/</code>, one file per station-day, plus the 10 s probability curves.`}
+
+  // check 1: curves
+  const C=GPU.curves; let cls='su';
+  document.getElementById('s4dcurvecap').innerHTML=`${C.sta}, ${C.day}, the busiest 3 hours of the day. The two lines lie on top of each other. Over the whole day and all four classes the largest gap is <b class="mono">${C.maxdiff.toExponential(1)}</b>, far below anything that could change a detection. The table times one station-day of model work only; reading the data adds about 0.5 to 9 s.`;
+  function drawCurve(){
+    chips('s4dcls',CL,cls,v=>{cls=v;drawCurve()});
+    const W=760,H=210,L=40,Rr=12,T=10,B=26, n=C.cpu[cls].length;
+    const s=svg('s4dcurve',W,H,`QuakeXNet ${cls} probability, CPU and GPU, ${C.sta}`);
+    const X=i=>L+i/(n-1)*(W-L-Rr), Y=p=>T+(1-p)*(H-T-B);
+    [0,.5,1].forEach(p=>{el('line',{x1:L,x2:W-Rr,y1:Y(p),y2:Y(p),class:'gl'},s);txt(s,L-6,Y(p)+4,p,{'text-anchor':'end'})});
+    for(let h=Math.ceil(C.t0_s/3600);h*3600<=C.t0_s+(n-1)*C.dt;h++){const i=(h*3600-C.t0_s)/C.dt;txt(s,X(i),H-8,hm(h*3600)+' UTC',{'text-anchor':'middle'})}
+    const path=a=>'M'+a.map((p,i)=>X(i).toFixed(1)+','+Y(p).toFixed(1)).join('L');
+    el('path',{d:path(C.cpu[cls]),fill:'none',stroke:'var(--ink2)','stroke-opacity':.35,'stroke-width':7,'stroke-linejoin':'round'},s);
+    el('path',{d:path(C.gpu[cls]),fill:'none',stroke:'var(--ink)','stroke-width':1.5,'stroke-linejoin':'round'},s);
+    const cur=el('line',{y1:T,y2:H-B,stroke:'var(--muted)','stroke-dasharray':'3 3',visibility:'hidden'},s);
+    const hit=el('rect',{x:L,y:T,width:W-L-Rr,height:H-T-B,fill:'transparent'},s);
+    hit.addEventListener('mousemove',e=>{const b=s.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W,i=Math.max(0,Math.min(n-1,Math.round((x-L)/(W-L-Rr)*(n-1))));
+      cur.setAttribute('x1',X(i));cur.setAttribute('x2',X(i));cur.setAttribute('visibility','visible');
+      showTip(e,`<b>${hms(C.t0_s+i*C.dt)} UTC · ${cls}</b><br>CPU ${C.cpu[cls][i].toFixed(4)}<br>GPU ${C.gpu[cls][i].toFixed(4)}`)});
+    hit.addEventListener('mouseleave',()=>{cur.setAttribute('visibility','hidden');hideTip()});
+  }
+  drawCurve();
+
+  // match table
+  const M=GPU.match, m1=M['2026-04-07'], m2=M['2026-04-19'];
+  document.getElementById('s4dm1').textContent=(m1.n_match/m1.n_old*100).toFixed(0)+'% of '+fmt(m1.n_old);
+  document.getElementById('s4dm2').textContent=(m2.n_match/m2.n_old*100).toFixed(1)+'% of '+fmt(m2.n_old);
+  const all=Object.values(M).reduce((a,v)=>[a[0]+v.n_match,a[1]+v.n_new],[0,0]);
+  document.getElementById('s4dall').textContent=(all[0]/all[1]*100).toFixed(0)+'%';
+
+  // check 2: strips
+  const ST=GPU.strips, DEF={'CC.OBSR':0,'UW.RER':6.5}; let sta=ST[0].sta, w0=0;
+  const winIn=document.getElementById('s4dwin');
+  const key=r=>r[0]+'|'+r[1]+'|'+r[2];
+  function drawStrip(){
+    chips('s4dsta',ST.map(d=>d.sta),sta,v=>{sta=v;w0=DEF[v];winIn.value=w0;drawStrip()});
+    const D=ST.find(d=>d.sta===sta), so=new Set(D.old.map(key)), sn=new Set(D.new.map(key));
+    document.getElementById('s4dwinv').textContent=hm(w0*3600)+'–'+hm((w0+2)*3600)+' UTC';
+    const W=760,L=92,Rr=12,ovH=14,laneH=26,gap=8,T=4, H=T+2*(ovH+4)+18+2*(laneH+gap)+24;
+    const s=svg('s4dstrip',W,H,`Old-log and GPU detections at ${D.sta} on 1 July 2019`);
+    // 24 h overview
+    const Xo=t=>L+t/86400*(W-L-Rr);
+    [['old log',D.old],['GPU',D.new]].forEach(([lab,rows],j)=>{const y=T+j*(ovH+4);
+      txt(s,L-8,y+ovH-3,lab,{'text-anchor':'end'});
+      el('rect',{x:L,y,width:W-L-Rr,height:ovH,fill:'var(--grid)'},s);
+      rows.forEach(r=>el('rect',{x:Xo(r[1]),y,width:Math.max(Xo(r[2])-Xo(r[1]),1),height:ovH,fill:`var(--${r[0]})`},s))});
+    const yo=T+2*(ovH+4);
+    [0,6,12,18,24].forEach(h=>txt(s,Xo(h*3600),yo+11,h===24?'24 h':h,{'text-anchor':'middle'}));
+    el('rect',{x:Xo(w0*3600),y:T-2,width:Xo((w0+2)*3600)-Xo(w0*3600),height:2*(ovH+4),fill:'none',stroke:'var(--ink)','stroke-width':1.5,rx:2},s);
+    // zoom
+    const a=w0*3600,b=a+7200, X=t=>L+(t-a)/7200*(W-L-Rr), y0=yo+18;
+    for(let t=a;t<=b;t+=1200){el('line',{x1:X(t),x2:X(t),y1:y0,y2:y0+2*(laneH+gap),class:'gl'},s);txt(s,X(t),y0+2*(laneH+gap)+14,hm(t),{'text-anchor':'middle'})}
+    [['old log',D.old,sn],['GPU re-run',D.new,so]].forEach(([lab,rows,other],j)=>{const y=y0+j*(laneH+gap);
+      txt(s,L-8,y+laneH/2+4,lab,{'text-anchor':'end',style:'fill:var(--ink)'});
+      rows.filter(r=>r[2]>=a&&r[1]<=b).forEach(r=>{const same=other.has(key(r)), x0=Math.max(X(r[1]),L), x1=Math.min(Math.max(X(r[2]),x0+3),W-Rr);
+        const g=el('g',{tabindex:0},s);
+        el('rect',{x:x0,y:y+2,width:x1-x0,height:laneH-4,rx:3,fill:`var(--${r[0]})`,stroke:same?'var(--ink)':'var(--panel)','stroke-width':same?1.5:1},g);
+        const h=`<b>${lab} · ${r[0]}</b><br>${hms(r[1])}–${hms(r[2])} UTC<br>peak prob ${r[3].toFixed(2)}<br>${same?'identical in the other row':'no identical detection in the other row'}`;
+        hover(g,h); g.addEventListener('focus',()=>{const bb=g.getBoundingClientRect();showTip({clientX:bb.right,clientY:bb.top},h)}); g.addEventListener('blur',hideTip)})});
+    const lastOld=Math.max(...D.old.map(r=>r[2]));
+    document.getElementById('s4dstripcap').innerHTML = D.sta==='CC.OBSR'
+      ? `Old log written ${D.old_date}, by the code from before 8 April. Both runs find the same events, but the start and end times often sit 10 to 30 s apart and the probabilities differ a little. Only <b>${D.exact} of ${D.old.length}</b> old detections are identical. Hover a box for its times.`
+      : `Old log written ${D.old_date}, by the code with the first-segment bug. The station's data has a gap, so the old log <b>stops at ${hm(lastOld)} UTC</b> and the rest of the day was never looked at. Everything it did find is identical (<b>${D.exact} of ${D.old.length}</b>); the GPU run adds <b>${D.new.length-D.exact}</b> detections from the part that was skipped. Move the window past ${hm(lastOld)} to see it.`;
+  }
+  winIn.addEventListener('input',()=>{w0=+winIn.value;drawStrip()});
+  drawStrip();
+
+  // years
+  (function(){
+    const Y=Object.entries(GPU.years), W=760,H=240,L=52,Rr=10,T=12,B=28, mx=Math.max(...Y.map(([,v])=>v[0]+v[1]+v[2]));
+    const s=svg('s4dyears',W,H,'Production log files per year, by the code version that wrote them');
+    const top=ticks(0,mx,4).at(-1)<mx?mx:ticks(0,mx,4).at(-1), Yp=v=>T+(1-v/top)*(H-T-B), bw=(W-L-Rr)/Y.length;
+    ticks(0,top,4).forEach(v=>{el('line',{x1:L,x2:W-Rr,y1:Yp(v),y2:Yp(v),class:'gl'},s);txt(s,L-6,Yp(v)+4,v>=1000?v/1000+'k':v,{'text-anchor':'end'})});
+    const V=['v1','v2','v3'], NM=['before 8 Apr','8–23 Apr (first-segment bug)','current code'];
+    Y.forEach(([yr,v],i)=>{const x=L+i*bw+bw*.18,w=bw*.64; let acc=0; const g=el('g',{tabindex:0},s);
+      v.forEach((c,k)=>{if(!c)return; const y1=Yp(acc),y2=Yp(acc+c); el('rect',{x,y:y2,width:w,height:Math.max(y1-y2-2,1),fill:`var(--${V[k]})`,rx:k===2||!v.slice(k+1).some(Boolean)?3:0},g); acc+=c});
+      txt(s,x+w/2,H-10,"'"+yr.slice(2),{'text-anchor':'middle'});
+      const tot=v[0]+v[1]+v[2], h=`<b>${yr}</b> · ${fmt(tot)} station-day files<br>`+v.map((c,k)=>`${NM[k]}: ${fmt(c)} (${(c/tot*100).toFixed(0)}%)`).join('<br>');
+      el('rect',{x:L+i*bw,y:T,width:bw,height:H-T-B,fill:'transparent'},g);
+      hover(g,h); g.addEventListener('focus',()=>{const bb=g.getBoundingClientRect();showTip({clientX:bb.right,clientY:bb.top},h)}); g.addEventListener('blur',hideTip)});
+    const S=Y.reduce((a,[,v])=>a.map((x,k)=>x+v[k]),[0,0,0]), tot=S[0]+S[1]+S[2];
+    document.getElementById('s4dyearcap').innerHTML=`Files in <code>logs/mt_rainier_detections</code>, grouped by the date each file was last written. Of ${fmt(tot)} station-day files, <b>${fmt(S[0])}</b> (${(S[0]/tot*100).toFixed(0)}%) come from the code before 8 April and <b>${fmt(S[1])}</b> (${(S[1]/tot*100).toFixed(0)}%) from the code with the first-segment bug. That bug only matters on days with a data gap. Only ${fmt(S[2])} files (${(S[2]/tot*100).toFixed(0)}%) were written by today's code. The GPU re-run replaces all of them with one consistent version.`;
+  })();
+})();
+
+// ---------- 9: the new catalog (data/label_rules/export_catalog_v2.py)
+(function(){
+  const fmt=n=>n.toLocaleString('en-US'), V=CAT.val, G=CAT.ghost;
+  const tot=CL.map((c,k)=>Object.values(CAT.years).reduce((a,v)=>a+v[k],0));
+  document.getElementById('s9built').textContent='built '+CAT.built;
+  document.getElementById('s9stats').innerHTML=[
+    [fmt(CAT.n),'events, 2010 to 1 Jan 2026'],
+    ...CL.map((c,k)=>[fmt(tot[k]),`<span class="dot" style="background:var(--${c})"></span>${NAME[c]}s (${c}, ${pc(tot[k]/CAT.n)})`]),
+    [fmt(CAT.n_merged),`events that absorbed at least one ghost group (${fmt(CAT.n_merges)} joins)`]
+  ].map(([v,k])=>`<div><span class="bigstat" style="font-size:24px">${v}</span><span class="k">${k}</span></div>`).join('');
+
+  // events per year, stacked by label, with station-days as a line
+  (function(){
+    const Y=Object.entries(CAT.years).filter(([y])=>+y<=2025), W=760,H=260,L=52,Rr=52,T=12,B=28;
+    const mx=Math.max(...Y.map(([,v])=>v[0]+v[1]+v[2])), sd=Y.map(([y])=>CAT.sta_days[y]||0), mxs=Math.max(...sd);
+    const tk=ticks(0,mx,4), top=tk.at(-1)<mx?mx:tk.at(-1), Yp=v=>T+(1-v/top)*(H-T-B), bw=(W-L-Rr)/Y.length;
+    const tks=ticks(0,mxs,4), tops=tks.at(-1)<mxs?mxs:tks.at(-1), Ys=v=>T+(1-v/tops)*(H-T-B);
+    const s=svg('s9years',W,H,'Catalog events per year by label, and station-days with data');
+    ticks(0,top,4).forEach(v=>{el('line',{x1:L,x2:W-Rr,y1:Yp(v),y2:Yp(v),class:'gl'},s);txt(s,L-6,Yp(v)+4,v>=1000?v/1000+'k':v,{'text-anchor':'end'})});
+    ticks(0,tops,4).forEach(v=>txt(s,W-Rr+6,Ys(v)+4,v>=1000?v/1000+'k':v));
+    Y.forEach(([yr,v],i)=>{const x=L+i*bw+bw*.18,w=bw*.64; let acc=0; const g=el('g',{tabindex:0},s);
+      v.forEach((c,k)=>{const y1=Yp(acc),y2=Yp(acc+c); el('rect',{x,y:y2,width:w,height:Math.max(y1-y2-2,1),fill:`var(--${CL[k]})`,rx:k===2?3:0},g); acc+=c});
+      txt(s,x+w/2,H-10,"'"+yr.slice(2),{'text-anchor':'middle'});
+      const t=v[0]+v[1]+v[2], h=`<b>${yr}</b> · ${fmt(t)} events · ${fmt(sd[i])} station-days<br>`+CL.map((c,k)=>`${c}: ${fmt(v[k])} (${pc(v[k]/t)})`).join('<br>');
+      el('rect',{x:L+i*bw,y:T,width:bw,height:H-T-B,fill:'transparent'},g);
+      hover(g,h); g.addEventListener('focus',()=>{const bb=g.getBoundingClientRect();showTip({clientX:bb.right,clientY:bb.top},h)}); g.addEventListener('blur',hideTip)});
+    el('path',{d:'M'+sd.map((v,i)=>(L+(i+.5)*bw).toFixed(1)+','+Ys(v).toFixed(1)).join('L'),fill:'none',stroke:'var(--ink)','stroke-width':2,'pointer-events':'none'},s);
+    sd.forEach((v,i)=>el('circle',{cx:L+(i+.5)*bw,cy:Ys(v),r:3,fill:'var(--ink)','pointer-events':'none'},s));
+    const ev=y=>CAT.years[y].reduce((a,b)=>a+b,0);
+    document.getElementById('s9yearcap').innerHTML=`Events per year follow the number of stations running: from about ${fmt(CAT.sta_days['2012'])} station-days a year before 2018 to ${fmt(CAT.sta_days['2025'])} in 2025, while events went from ${fmt(ev('2012'))} to ${fmt(ev('2025'))}. More stations means more small events reach the 3-station minimum, so the counts are not a measure of activity. The run ends on 1 Jan 2026 (${fmt(ev('2026'))} events, not shown).`;
+  })();
+
+  // validation
+  const rows=[['phase2_test','Phase 2 test set, 2018–22'],['usable_2018_25','All usable, 2018–25'],['usable_2010_17','All usable, 2010–17']];
+  document.getElementById('s9val').innerHTML=rows.map(([k,n])=>{const r=V[k];return `<tr><td>${n}</td><td class="num">${fmt(r.n)}</td><td class="num"><b>${f2(r.f1)}</b></td>${CL.map(c=>`<td class="num">${pc(r.recall[c])}</td>`).join('')}<td class="num">${pc(r.none)}</td></tr>`}).join('');
+
+  // merge check
+  const ci=k=>V[k].dF1_vs_base_ci.map(v=>(v>=0?'+':'')+v.toFixed(4)).join(' to ');
+  document.getElementById('s9merge').innerHTML=[
+    ['Events',`${fmt(CAT.n_base)} → ${fmt(CAT.n)}`],
+    ['F1 gain, usable 2018–25',ci('usable_2018_25')],
+    ['F1 gain, Phase 2 test',ci('phase2_test')],
+    ['Extra events near a PNSN event',`${G.near_base.toFixed(3)} → ${G.near.toFixed(3)}`],
+    ['Same, in a control window',`${G.ctrl_base.toFixed(3)} → ${G.ctrl.toFixed(3)}`],
+    ['Real events wrongly joined',`${G.collapsed} of ${G.pairs} close pairs`]
+  ].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+  document.getElementById('s9mergecap').innerHTML=`F1 gains are 95% bootstrap intervals against the same catalog without the join. On all usable 2018–25 events the gain is small and above zero; on the smaller Phase 2 test set the interval includes zero. Near ${fmt(G.n_pnsn)} PNSN events (−100 to +200 s), the extra events per PNSN event fall by ${pc((G.near_base-G.near)/G.near_base)}, against ${pc((G.ctrl_base-G.ctrl)/G.ctrl_base)} in a quiet window before them (−340 to −140 s, scaled to the same length). Of ${G.pairs} pairs of real PNSN events less than 150 s apart, the join merged ${G.collapsed} into one event.`;
+
+  // confusion 2018-25 (outer key = catalog label, inner = PNSN class)
+  const C=V.confusion_usable_2018_25, cols=['eq','px','su','none'];
+  document.getElementById('s9conf').innerHTML=CL.map(p=>{const n=cols.reduce((a,c)=>a+((C[c]||{})[p]||0),0);
+    return `<tr><td><span class="pill ${p}">${p}</span></td>${cols.map(c=>{const v=(C[c]||{})[p]||0;return `<td class="num"${c===p?' style="font-weight:700"':''}>${fmt(v)} <span class="cap">${pc(v/n)}</span></td>`}).join('')}</tr>`}).join('');
+  const pxsu=(C.su||{}).px||0, pxn=cols.reduce((a,c)=>a+((C[c]||{}).px||0),0), eqmiss=(C.none||{}).eq||0, eqn=cols.reduce((a,c)=>a+((C[c]||{}).eq||0),0);
+  document.getElementById('s9confcap').innerHTML=`Rows are the PNSN class and columns the catalog label. The biggest errors are earthquakes that the catalog misses (${fmt(eqmiss)}, ${pc(eqmiss/eqn)}) or calls su, and blasts called su (${fmt(pxsu)} of ${fmt(pxn)}, ${pc(pxsu/pxn)}), the same blast-to-surface confusion as in <a href="#s4c">4c</a>.`;
+
+  // calibration
+  const K=V.calibration;
+  document.getElementById('s9cal').innerHTML=`P(correct) = logistic(<b>${K.a.toFixed(3)}</b> + <b>${K.b.toFixed(3)}</b> · score)`;
+  document.getElementById('s9calcap').innerHTML=`Score = (top total − runner-up total) / √stations, as in <a href="#s6">6</a>, refitted on matched 2010–17 events of this catalog. On 2018+ events the expected calibration error is <b>${f2(K.test_ece)}</b>: when the model says 80% sure, it is right about 80% of the time. The 2010–17 rows in the table are weaker. Fewer stations were running then, so more events miss the 3-station minimum, and even detected events get the right label less often (F1 on detected events only: ${f2(V.usable_2010_17.f1_detected)} against ${f2(V.usable_2018_25.f1_detected)} for 2018–25).`;
+})();

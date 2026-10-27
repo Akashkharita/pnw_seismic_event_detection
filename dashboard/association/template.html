@@ -7,19 +7,19 @@
    Tokens follow the "QuakeXNet Event Labelling" page so the two read as one family. */
 :root{
   --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#6b7682; --line:#d8dee3; --grid:#e8ecef;
-  --accent:#2357a6; --accentbg:#e3ebf7; --band:#2357a61f; --bandold:#76818c14;
+  --accent:#2357a6; --accentbg:#e3ebf7; --band:#2357a61f; --bandold:#76818c14; --bandA:#c4780026;
   --eq:#8a5cc7; --px:#e0602a; --su:#159b6c;
   --good:#1d7a4a; --goodbg:#e2f2e9; --bad:#b3261e; --badbg:#fbe4e2; --warn:#9a5b00; --warnbg:#fbefd9;
   --f-display:"Archivo",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
-  --accent:#86b1ec; --accentbg:#1b2a3f; --band:#86b1ec26; --bandold:#87929d14;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --band:#86b1ec26; --bandold:#87929d14; --bandA:#f0b65a24;
   --eq:#9d75d8; --px:#e2683a; --su:#21ad7c;
   --good:#6fd39c; --goodbg:#16301f; --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
-  --accent:#86b1ec; --accentbg:#1b2a3f; --band:#86b1ec26; --bandold:#87929d14;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --band:#86b1ec26; --bandold:#87929d14; --bandA:#f0b65a24;
   --eq:#9d75d8; --px:#e2683a; --su:#21ad7c;
   --good:#6fd39c; --goodbg:#16301f; --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}
 *{box-sizing:border-box}
@@ -95,7 +95,46 @@ tr.lose td{color:var(--muted);text-decoration:line-through;text-decoration-color
 .compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .compare .panel{display:grid;gap:8px;align-content:start}
 .status{display:grid;gap:10px}
-.status .it{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+.status .it{display:grid;grid-template-columns:auto minmax(0,1fr);overflow-wrap:anywhere;gap:12px;align-items:start}
+/* story timeline */
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:500 12px var(--f-mono);color:var(--ink2)}
+.chain span{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.chain i{font-style:normal;color:var(--muted)}
+.tl{list-style:none;margin:0;padding:0 0 0 22px;display:grid;gap:14px;border-left:2px solid var(--line);margin-left:12px;max-width:820px}
+.tl li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;display:grid;gap:8px;position:relative}
+.tl-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tl-n{position:absolute;left:-37px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--accentbg);color:var(--accent);font:600 13px/28px var(--f-mono);text-align:center;border:2px solid var(--bg)}
+.tl-l{margin-left:auto;font:500 12px var(--f-mono);color:var(--accent);text-decoration:none}
+.tl h3{font-size:18px}
+.tl dl{margin:0;display:grid;grid-template-columns:92px 1fr;gap:6px 12px;font-size:15px}
+.tl dt{font:500 11px/1.9 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tl dd{margin:0;color:var(--ink2)}
+.tl dd b{color:var(--ink)}
+.tl-next{border-style:dashed!important}
+.tl-next .tl-n{background:var(--warnbg);color:var(--warn)}
+@media (max-width:560px){.tl dl{grid-template-columns:1fr}.tl dt{line-height:1.4}}
+/* phone width: let grid items shrink, scale fixed-width charts down (charts inside .scroll keep their width and scroll) */
+.wrap>*,.stack>*,.two>*,.sim-grid>*,.compare>*{min-width:0}
+.two>.panel,.sim-grid>.panel{align-content:start}
+svg{max-width:100%;height:auto} .scroll svg{max-width:none}
+/* story figures */
+.tl .fig .stack{align-content:start}
+.tl li,.tl .fig,.tl .fig>*{min-width:0}
+.tl .fig svg{max-width:100%;height:auto}
+.vgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:560px){.vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tl .fig .scroll svg{max-width:none}
+.tl .two{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+@media (max-width:560px){.tl{padding-left:14px;margin-left:4px}.tl li{padding:12px}.tl-n{left:-29px;width:24px;height:24px;line-height:24px}}
+.tl .fig{margin-top:6px;border-top:1px dashed var(--line);padding-top:12px}
+.tl{max-width:1080px}
+.bm-d{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bm-l{display:none}:root:not([data-theme="light"]) .bm-d{display:inline}}
+:root[data-theme="dark"] .bm-l{display:none} :root[data-theme="dark"] .bm-d{display:inline}
+.vcard{display:grid;gap:2px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel);transition:opacity .4s,transform .4s,box-shadow .3s}
+.vcard.off{opacity:0;transform:translateY(-10px)}
+.vcard.win{box-shadow:0 0 0 2px var(--accent)}
+.tline{transition:opacity .4s;color:var(--ink2)} .tline.off{opacity:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -108,6 +147,123 @@ tr.lose td{color:var(--muted);text-decoration:line-through;text-decoration-color
   <div class="verdicts" id="heroVerdicts"></div>
   <p class="cap" id="heroCap"></p>
 </header>
+
+<!-- The investigation in order. Numbers: located catalog = data/catalog_output/enveloc_located_all_relabeled.csv
+     (dist_from_summit_km <= 5, most_common_class vs final_class); the rest from data/label_rules/* and src/review/px_waveform_comparison. -->
+<section class="stack" id="story">
+  <div class="stack col">
+    <span class="eyebrow">Kahani · hum yahan kaise pahunche</span>
+    <h2>Ek ajeeb nateeje se association tak, kadam-kadam</h2>
+    <p>Ye kaam association se shuru nahi hua. Shuruaat ek sawaal se hui: Rainier ki choti par itne "blast" kyun hain? Har kadam ne agla sawaal khada kiya. Yahan sab tareekh ke hisaab se hai: kya dekha, kya socha, kya test kiya, kya mila.</p>
+  </div>
+  <div class="chain col" aria-label="Saar">
+    <span>choti par bahut px</span><i>→</i><span>waveforms su jaisi</span><i>→</i><span>tie bug</span><i>→</i><span>voting rules sab barabar</span><i>→</i><span>galat detections window mein</span><i>→</i><span>peak key + SNR</span><i>→</i><span>bhoot groups</span><i>→</i><span>merge fixes</span>
+  </div>
+  <ol class="tl">
+    <li><div class="tl-h"><span class="tl-n">1</span><span class="k">May–Jun 2026 · catalog locate</span></div>
+      <h3>Choti ke paas bahut saare px</h3>
+      <dl>
+        <dt>Kiya</dt><dd>QuakeXNet catalog ke su/px events ko amplitude envelope locator (amploc/enveloc) se locate kiya: 128,541 events, <code>enveloc_located_all.csv</code>.</dd>
+        <dt>Dekha</dt><dd>101,497 events summit ke 5 km ke andar the, aur unme se <b>8,486 (8.4%) ka label px</b> tha.</dd>
+        <dt>Kyun ajeeb</dt><dd>px matlab blast. Choti par koi quarry nahi hai. PNSN ke blasts 35–50 km door quarries par hote hain, aur weekday ke kaam ke ghanton mein.</dd>
+        <dt>Sawaal</dt><dd>Choti ke ye px asal mein kya hain?</dd>
+      </dl>
+      <div class="fig two"><div class="stack"><span class="k">Har 1 km khaane mein px events (tie fix se pehle)</span><div id="sf1map"></div></div><div class="stack"><span class="k">px events, summit se doori ke hisaab se</span><div id="sf1hist"></div><p class="cap" id="sf1cap"></p></div></div>
+      <p class="cap">Dhyan: ye locations hamare apne amplitude-based hain, PNSN ke hypocentres nahi. Unki galti "5 km ke andar" waale chunav mein bhi aati hai.</p></li>
+
+    <li><div class="tl-h"><span class="tl-n">2</span><span class="k">~2 Oct · waveforms</span></div>
+      <h3>Inki waveforms blast jaisi nahi, chhote su jaisi hain</h3>
+      <dl>
+        <dt>Hypothesis</dt><dd>Agar ye asli blast hain to PNSN ke blasts jaise dikhenge. Agar su hain to chhote su events jaise.</dd>
+        <dt>Test</dt><dd>200-200 events ke groups: <b>A</b> choti ke paas px, <b>B</b> PNSN blasts, <b>C</b> bade PNSN su, <b>D</b> chhote catalog su, <b>E</b> vote-tie wale events. Duration, rise time aur frequency index compare kiye (Holm-corrected tests), saath mein mahina aur din ka samay.</dd>
+        <dt>Mila</dt><dd>A, D aur E ko alag nahi kiya ja sakta (p<sub>holm</sub> ≈ 1). A blasts (B) se alag hai: chhota aur kam frequency wala. Weekday working-hours ka koi signal nahi.</dd>
+        <dt>Nateeja</dt><dd>Choti ke zyadatar px waveform ke hisaab se su hain. Galti label banane mein kahin hai.</dd>
+      </dl>
+      <div class="fig stack"><div class="controls"><span class="k">Group</span><div class="chips" id="sf2g" role="group" aria-label="Group"></div></div><div class="two"><div class="stack"><span class="k">4 udaaharan waveforms (Z, peak par aligned)</span><div id="sf2ex"></div></div><div class="stack"><span class="k">Median envelope, peak = 1 (patti = 25–75%)</span><div id="sf2env"></div></div></div><div class="two"><div class="stack"><span class="k">Duration aur frequency index, har nishaan ek station-trace</span><div id="sf2m"></div></div><div class="stack"><span class="k">Kitne events weekday kaam ke ghanton mein</span><div id="sf2w"></div><span class="k" style="margin-top:6px">Mahine ke hisaab se hissa</span><div id="sf2mo"></div></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">3</span><span class="k">2 Oct · label ka code</span></div>
+      <h3>Barabar votes par px jeet jaata tha</h3>
+      <dl>
+        <dt>Kiya</dt><dd><code>gen_com_events_v3.py</code> padha. Event ka label stations ke votes ka majority hai (<code>mode()</code>).</dd>
+        <dt>Mila</dt><dd>Tie par <code>mode().iloc[0]</code> alphabet mein pehli class leta hai (eq &lt; px &lt; su). To 2 px + 2 su hamesha <b>px</b>. 3.5% events tie the.</dd>
+        <dt>Fix</dt><dd>Tie par woh class jiska kisi ek station par <code>max_prob</code> sabse zyada ho (<code>src/relabel_ties.py</code> → <code>final_class</code>). 3,513 / 13,766 px su bane. Choti ke 5 km mein px <b>8.4% → 5.7%</b>.</dd>
+        <dt>Par</dt><dd>px phir bhi bache, aur naya tie-break bhi ek ad hoc chunav tha. Sahi niyam kya hai?</dd>
+      </dl>
+      <div class="fig two"><div class="stack"><div class="controls" style="justify-content:space-between"><span class="k">Udaaharan: 4 stations, 2 px + 2 su (kalpanik numbers)</span><button class="btn" id="sf3play">▶ Dobara chalao</button></div><div id="sf3anim"></div></div><div class="stack"><div class="controls"><span class="k">px events, doori ke hisaab se</span><div class="seg" role="group" aria-label="Tie fix"><button id="sf3b0" aria-pressed="true">Fix se pehle</button><button id="sf3b1" aria-pressed="false">Fix ke baad</button></div></div><div id="sf3hist"></div><div class="verdicts" id="sf3tiles"></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">4</span><span class="k">3 Oct · voting rules</span></div>
+      <h3>Votes kaise gino, isse farak nahi padta</h3>
+      <dl>
+        <dt>Sawaal</dt><dd>Kaunsa station → event niyam PNSN ke labels se sabse zyada milta hai?</dd>
+        <dt>Test</dt><dd>PNSN-labelled eq/px/su events par 8 niyam: vote ginti, sum/mean prob, log-prob, weighted votes. Test 2019–26.</dd>
+        <dt>Mila</dt><dd>Sab niyam macro-F1 <b>0.872–0.874</b>. Har niyam mein choti ke px ka sirf 23–25% kaam ke ghanton mein aata hai, jitna chance se aata. Is test se <code>sum_prob</code> label aur ek uncertainty score bhi nikla.</dd>
+        <dt>Nateeja</dt><dd>Agar har niyam ek hi galti karta hai, to galti <b>votes mein</b> hai, ginti mein nahi. Agla sawaal ye bana ki votes kahan se aate hain.</dd>
+      </dl>
+      <div class="fig two"><div class="stack"><span class="k">Har voting niyam ka macro-F1 (test)</span><div id="sf4f1"></div></div><div class="stack"><span class="k">Har niyam mein choti ke px: kitne kaam ke ghanton mein</span><div id="sf4w"></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">5</span><span class="k">3 Oct · Phase 1</span></div>
+      <h3>Event ki khidki mein galat detections ghus rahi hain</h3>
+      <dl>
+        <dt>Dekha</dt><dd>Event ke votes mein kai aisi detections thi jo event se <b>pehle</b> shuru ho chuki thi. Ye zyadatar choti ke stations (RCM, RCS, FMW, OBSR) ki lambi su awaaz thi. Sachche eq ke liye bhi in pehle-se-chal-rahi detections mein se 54% su thi.</dd>
+        <dt>Test</dt><dd>Agar aisi aur detections andar aane do (start ki jagah "overlap" se), to label behtar hota hai ya kharab?</dd>
+        <dt>Mila</dt><dd>F1 0.874 → 0.864 (≤400 s waali) → 0.844 (koi bhi). Jitni zyada pehle-se-chal-rahi detections aayi, label utne kharab hue.</dd>
+        <dt>Nateeja</dt><dd>Kaunsi detections event mein jaati hain, yahi asli masla hai. Ye <b>association</b> ki problem hai, voting ki nahi.</dd>
+      </dl>
+      <div class="fig two"><div class="stack"><div class="controls"><span class="k">Kaunsi detections andar aati hain</span><div class="seg" role="group" aria-label="Niyam" id="sf5seg"></div></div><div id="sf5anim"></div><p class="cap">Cartoon: ek blast, 5 stations. Patti = detection (start se end), nishaan = peak. Neeli patti event ki khidki [t0 − 65, t0 + 15] s.</p></div><div class="stack"><span class="k">Test F1 aur px → su galti</span><div id="sf5f1"></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">6</span><span class="k">4 Oct · Phase 2</span><a class="tl-l" href="#sim">simulator ↓</a></div>
+      <h3>QuakeXNet dobara chalaya: peak time jeet gaya</h3>
+      <dl>
+        <dt>Rukawat</dt><dd>Production logs mein sirf start/end time hai. Peak time aur SNR nahi hai.</dd>
+        <dt>Kiya</dt><dd>3,205 PNSN events (805 px, 1,200 su, 1,200 eq, 2010–22) par QuakeXNet dobara chalaya aur poori probability curves rakhi. Train 2010–17, test 2018–22 (1,659 events).</dd>
+        <dt>Mila</dt><dd>Origin ke bina, production jaisa: purana start-key W120 <b>0.862</b>, peak-key W60 <b>0.879</b>, + SNR <b>0.884</b>. Origin ke saath upar ki seema 0.913 thi. Wahan tak ka aadha fayda sirf origin jaanne se tha.</dd>
+        <dt>Jaanch</dt><dd>Kai test events QuakeXNet ki training mein the. Training mein na dekhe gaye events par bhi peak key jeeta: 0.827 → 0.849.</dd>
+      </dl>
+      <div class="fig stack"><span class="k">Macro-F1, test 2018–22 (1,659 events). Hollow = training mein na dekhe gaye events</span><div class="scroll"><div id="sf6"></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">7</span><span class="k">7 Oct · Phase 3</span><a class="tl-l" href="#snrsec">SNR ↓</a></div>
+      <h3>SNR bhi bina origin ke</h3>
+      <dl>
+        <dt>Kiya</dt><dd>Har detection ke aas-paas envelope se SNR naapa: signal = peak ke ±30 s mein, shor = [start − 200, start − 20] s.</dd>
+        <dt>Mila</dt><dd>Peak W60 + detection SNR: <b>0.893</b>. Purane tareeke se ΔF1 CI [+0.017, +0.045]. px → su 26% → 17%.</dd>
+        <dt>Rukawat</dt><dd>Catalog ke logs mein peak time nahi hai. Start aur end ka beech (midpoint) proxy ke taur par sirf 0.872 deta hai. Ye kaafi nahi.</dd>
+      </dl>
+      <div class="fig two"><div class="stack"><span class="k">LON par SNR kaise naapte hain (blast 30148)</span><div id="sf7env"></div></div><div class="stack"><span class="k">px → su galti, test</span><div id="sf7err"></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">8</span><span class="k">7–8 Oct · GPU re-run</span></div>
+      <h3>Poora catalog dobara, peak time ke saath</h3>
+      <dl>
+        <dt>Kiya</dt><dd>Detection code ko GPU par likha, CPU se match karwaya, aur 2010 se Mar 2026 tak dobara chalaya: 94,240 station-days, <b>10.56M detections</b>, peak time aur SNR ke saath (<code>data/detection_gpu</code>).</dd>
+        <dt>Bonus</dt><dd>Pata chala ki purane logs teen alag code versions se bane the. Naya run sab ek jaisa kar deta hai.</dd>
+      </dl>
+      <div class="fig two"><div class="stack"><span class="k">Station-days har saal</span><div id="sf8days"></div></div><div class="stack"><span class="k">Detections har saal (millions)</span><div id="sf8det"></div><span class="k" style="margin-top:6px">Purane logs kis code se bane the</span><div id="sf8old"></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">9</span><span class="k">25 Oct · bhoot groups</span><a class="tl-l" href="#ghost">bhoot ↓</a></div>
+      <h3>Peak key ka side effect: event se pehle nakli group</h3>
+      <dl>
+        <dt>Dekha</dt><dd>Blast 30148 par peak key blast se theek pehle ek 8-station su group bhi banata hai.</dd>
+        <dt>Test</dt><dd>Envelope dekha: zameen sirf ek baar hili. Phir 3,205 events par energy test se ginti ki.</dd>
+        <dt>Mila</dt><dd>Peak key ~8 bhoot per 100 events banata hai, purana tareeka ~6. Zyadatar blasts ke paas, aur label su.</dd>
+      </dl>
+      <div class="fig stack"><span class="k">Andazan bhoot per 100 PNSN events, asli event ke class ke hisaab se</span><div id="sf9"></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">10</span><span class="k">25–26 Oct · merge</span><a class="tl-l" href="#fix1">Fix 1 ↓</a></div>
+      <h3>Bhoot ko agle group mein milao</h3>
+      <dl>
+        <dt>Fix 1</dt><dd>Sirf station overlap se merge. F1 nahi badla (CI [−0.012, +0.003]). Asli groups bhi utni hi tezi se gaye. Merge bhoot ke votes ko event mein mila deta hai. Blast 30148 isse px se su ban jaata hai.</dd>
+        <dt>Fix 2</dt><dd>Overlap + energy check: pehla group tabhi milao jab woh khud shaant ho. F1 0.893 → <b>0.899</b>, bhoot 10.4 → 1.1 per 100, ~95% asli groups bache. Lekin 30148 ka bhoot ek station ke farq se nahi hata.</dd>
+      </dl>
+      <div class="fig stack"><span class="k">Bhoot vs asli groups, har merge rule (test)</span><div id="sf10"></div><div class="legend"><span class="sw"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" style="fill:var(--ink2)"/></svg>Fix 1: sirf overlap</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><path d="M6 1 L11 11 L1 11 Z" style="fill:var(--accent)"/></svg>Fix 2: overlap + energy</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" style="fill:none;stroke:var(--ink);stroke-width:2"/></svg>koi merge nahi</span><span class="cap">Achha rule seedha neeche jaata hai: bhoot ghate, asli bache.</span></div></div></li>
+
+    <li class="tl-next"><div class="tl-h"><span class="tl-n">→</span><span class="k">Aage</span><a class="tl-l" href="#next">status ↓</a></div>
+      <h3>Loop band karna</h3>
+      <dl>
+        <dt>1</dt><dd>Bhoot ko merge karne ki jagah <b>drop</b> karke test karna, taaki uske votes event mein na ghusein.</dd>
+        <dt>2</dt><dd>Naya association production (<code>gen_com_events_v3.py</code>) mein daalna aur <code>data/detection_gpu</code> se poora catalog dobara label karna.</dd>
+        <dt>3</dt><dd>Phir pehla sawaal dobara poochna: naye labels ke saath choti ke 5 km mein kitne px bache? Baaki px → su galti classifier ki hai (kam SNR par single-station accuracy sirf 65%), association ki nahi.</dd>
+      </dl></li>
+  </ol>
+</section>
 
 <section class="stack col" id="a">
   <span class="eyebrow">Shuruaat · ek station</span>
@@ -163,6 +319,56 @@ tr.lose td{color:var(--muted);text-decoration:line-through;text-decoration-color
   </div>
 </section>
 
+<section class="stack" id="recipe">
+  <div class="stack col">
+    <span class="eyebrow">Recipe · peak key, 60 s</span>
+    <h2>Peak-key W60 association: poori recipe, phir ek hisaab</h2>
+    <p>Upar ka simulator ek-ek kadam chalata hai. Yahan naya tareeka ek jagah likha hai. Pehle niyam aur code, phir isi blast (uw <span class="lidv"></span>) ki saari detections par poora hisaab, group by group.</p>
+  </div>
+  <div class="two">
+    <div class="panel stack"><h3>Niyam</h3>
+      <ol class="steps">
+        <li><div><b>Peak par pin karo.</b> Har detection ko ek hi time milta hai: <code>tp</code>, jab uski probability sabse upar thi. Start time ka koi role nahi.</div></li>
+        <li><div><b>Sort karo.</b> Saare stations ki saari detections ko <code>tp</code> ke hisaab se ek line mein lagao.</div></li>
+        <li><div><b>Anchor aur khidki.</b> Line ki pehli bachi hui detection anchor hai. Khidki hai <span class="mono">[tp<sub>a</sub> − 20, tp<sub>a</sub> + 60 + 20]</span> s. "W60" yahi 60 s hai. Dono taraf 20 s ki gunjaish hai, to kul khidki 100 s ki hai.</div></li>
+        <li><div><b>Group lo.</b> Jin bachi hui detections ka <code>tp</code> khidki mein hai, woh sab is group mein jaati hain. Khidki fixed hai, naye member aane se lambi nahi hoti. Khidki ke baad wali pehli detection agla anchor banti hai.</div></li>
+        <li><div><b>Ek station, ek vote.</b> Group mein ek station ki kai detections hon to sirf sabse oonchi <code>max_prob</code> wali rakho.</div></li>
+        <li><div><b>3 ya zyada stations = event.</b> Isse kam ho to group chhod do.</div></li>
+        <li><div><b>Label.</b> Har class ke <code>max_prob</code> jodo (SNR version mein har vote × SNR wazan). Sabse bada jod label hai. Confidence = (pehla jod − doosra jod) / √stations.</div></li>
+      </ol>
+    </div>
+    <div class="panel stack"><h3>Code, <code>phase2_assoc_blind.py</code> se</h3>
+<pre class="formula" style="margin:0;font-size:12.5px;line-height:1.6">d = d.sort_values('tp'); k = d.tp.values
+lab = full(len(d), -1); cid = 0; i = 0
+while i &lt; len(d):
+    lo, hi = k[i] - 20, k[i] + 60 + 20
+    j0 = searchsorted(k, lo)
+    j1 = searchsorted(k, hi, side='right')
+    # sirf bachi hui detections lo
+    lab[j0:j1] = where(lab[j0:j1] == -1, cid, lab[j0:j1])
+    cid += 1; i = j1      # agla anchor: khidki ke baad
+
+d['cid'] = lab
+g = (d.sort_values('mx', ascending=False)
+      .drop_duplicates(['cid', 'sta']))   # ek station, ek vote
+ev = g.groupby('cid').filter(lambda x: x.sta.nunique() &gt;= 3)
+s  = {c: ev[ev.cls == c].mx.sum() for c in ('eq','px','su')}
+label = max(s, key=s.get)</pre>
+      <p class="cap">Origin ki zaroorat nahi. Code sirf detections dekhta hai, isliye production mein bhi chalega. PNSN time sirf score karte waqt sahi group chunne ke liye use hota hai.</p>
+    </div>
+  </div>
+  <div class="stack col">
+    <h3 style="font-size:20px">Kadam 1–2: line lagao</h3>
+    <p>Blast ki saari detections, peak time se sorted. Aakhri column batata hai ki kadam 3–4 ke baad har detection kis group mein gayi. Kati hui line ka matlab hai ki kadam 5 mein us station ki doosri detection ne vote le liya.</p>
+  </div>
+  <div class="panel scroll" style="max-height:460px;overflow-y:auto"><div id="rSort"></div></div>
+  <div class="stack col">
+    <h3 style="font-size:20px">Kadam 3–7: group by group</h3>
+  </div>
+  <div class="compare" id="rGroups"></div>
+  <div class="panel stack col" style="max-width:none"><p id="rTake"></p></div>
+</section>
+
 <section class="stack" id="why">
   <div class="stack col">
     <span class="eyebrow">Farq kahan pada</span>
@@ -170,6 +376,181 @@ tr.lose td{color:var(--muted);text-decoration:line-through;text-decoration-color
     <p>Saari detections wahi hain. Bas ye badla ki unhe time mein kahan pin kiya, khidki kitni lambi thi, aur vote ka wazan kya tha.</p>
   </div>
   <div class="compare" id="compare"></div>
+</section>
+
+<section class="stack" id="totals">
+  <div class="stack col">
+    <span class="eyebrow">Class totals · sum_prob</span>
+    <h2>Ye totals (<span id="wHead"></span>) kaise bante hain</h2>
+    <p>Purane tareeke mein blast wale event ke teen totals hain. Har total un stations ke votes ka jod hai jinhone us class ko vote diya. Ise <code>sum_prob</code> rule kehte hain: har vote utna gina jaata hai jitna station ko bharosa hai, sirf haath ginne jaisa nahi.</p>
+  </div>
+  <ol class="steps col">
+    <li><div><b>Har station ka number <code>max_prob</code> hai.</b> Har detection ke liye QuakeXNet us class ki ek probability line deta hai, jo 5-step moving average se smooth ki jaati hai. <code>max_prob</code> us detection ke dauraan line ki sabse oonchi value hai. Jaise LON ki px detection 0.919 tak jaati hai.</div></li>
+    <li><div><b>Har station ka ek vote.</b> <span id="wWin"></span> Jis station ki ek se zyada detection hai, uski sirf sabse oonchi <code>max_prob</code> wali detection rakhi jaati hai.</div></li>
+    <li><div><b>Class ke hisaab se jodo.</b> Sabse bada total jeetta hai.</div></li>
+  </ol>
+  <div class="two">
+    <div class="panel stack"><h3>Purana tareeka: har station ka vote</h3><div class="scroll" id="wTab"></div></div>
+    <div class="panel stack"><h3>Jod</h3><div id="wSum" class="stack"></div></div>
+  </div>
+  <div class="compare" id="wOther"></div>
+</section>
+
+<section class="stack" id="ghost">
+  <div class="stack col">
+    <span class="eyebrow">Khula sawaal · Group A</span>
+    <h2>Blast se pehle wala group: asli ghatna ya blast ka bhoot?</h2>
+    <p>Naya tareeka (peak, 60 s) is blast ki detections ko do groups mein baantta hai. <b>Group B</b> blast hai aur sahi label px paata hai. Lekin uske theek pehle ek <b>Group A</b> bhi banta hai: 8 stations, label su. Catalog mein ye ek alag event ki tarah jayega. Sawaal ye hai ki Group A ke time par sach mein kuch hua tha ya nahi.</p>
+  </div>
+  <div class="panel stack"><h3>Naye tareeke ke do groups</h3><div class="scroll"><div id="gGroups" style="min-width:560px"></div></div></div>
+  <div class="two">
+    <div class="panel stack"><span class="k">Possibility 1</span><h3>Do alag ghatnayein</h3><div id="gH1"></div><p>Blast se theek pehle pahaad par kuch aur hua, jaise barf ya pathar gira. Tab zameen <b>do baar</b> hilegi, aur Group A ek asli su event hai.</p></div>
+    <div class="panel stack"><span class="k">Possibility 2</span><h3>Ek blast, ek bhoot</h3><div id="gH2"></div><p>Zameen sirf <b>ek baar</b> hili. Robot ki 100 s ki khidki blast ko pehle kinaare par dekhti hai aur use su bol deti hai. Tab Group A ek <b>nakli</b> event hai, blast ki parchhai.</p></div>
+  </div>
+  <div class="stack col">
+    <h3 style="font-size:20px">Saboot 1: zameen asal mein kab hili?</h3>
+    <p>Har station ka asli seismogram envelope (Z, 1–20 Hz, 1 s RMS), pehle ke shor ke mukable. Line jitni oonchi, zameen utni zyada hili. Upar nishaan woh pal hain jahan har group ki detection ka peak tha.</p>
+  </div>
+  <div class="panel stack">
+    <div class="scroll"><div id="gEnv" style="min-width:640px"></div></div>
+    <div class="legend">
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><rect width="34" height="12" rx="2" style="fill:var(--bandA)"/></svg>Group A ki khidki</span>
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><rect width="34" height="12" rx="2" style="fill:var(--band)"/></svg>Group B (blast) ki khidki</span>
+      <span class="sw"><span class="cls su"><i></i></span><span class="cls px"><i></i></span><span class="cls eq"><i></i></span>&nbsp;detection ka peak (class ke shape mein)</span>
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><path d="M0 11 L8 10 L12 3 L16 8 L22 2 L28 10 L34 11" style="fill:none;stroke:var(--ink2);stroke-width:1.5"/></svg>envelope, log<sub>10</sub>(RMS ÷ shor)</span>
+    </div>
+    <p class="cap">Grey dashed line = 10× shor. Envelope 1 s bins mein hai, PNSN origin se seconds.</p>
+  </div>
+  <p class="col" id="gEnvTake"></p>
+  <div class="stack col">
+    <h3 style="font-size:20px">Saboot 2: robot ki 100 s khidki</h3>
+    <p>QuakeXNet ek baar mein 100 s ka data dekhta hai aur jawab khidki ke <b>beech</b> wale pal par likhta hai. Slider khiskao aur dekho: jab blast khidki ke kinaare par hota hai to robot kya kehta hai, aur jab beech mein hota hai tab kya.</p>
+  </div>
+  <div class="panel stack">
+    <div class="controls"><span class="k">Station</span><div class="chips" id="gSta" role="group" aria-label="Station"></div></div>
+    <div class="controls"><label for="gC" class="k">Khidki ka beech</label><input type="range" id="gC" min="-60" max="100" step="10" value="0" style="flex:1;min-width:160px"><span class="mono" id="gCv" style="min-width:150px"></span></div>
+    <div class="scroll"><div id="gWin" style="min-width:560px"></div></div>
+    <div class="sim-grid" style="gap:14px"><div class="tally" id="gBars"></div><p id="gWinTxt" style="color:var(--ink2)"></p></div>
+  </div>
+  <div class="stack col"><h3 style="font-size:20px">Group A ke 8 votes, ek-ek karke</h3></div>
+  <div class="panel scroll"><div id="gTab"></div></div>
+  <div class="stack col">
+    <p id="gVerdict"></p>
+  </div>
+
+  <div class="stack col" id="ghostcat">
+    <span class="eyebrow">Poora data · 3,205 PNSN events, 2010–2022</span>
+    <h3 style="font-size:24px">Ek blast nahi, saare events: kitne bhoot?</h3>
+    <p>Yahi test har PNSN-labelled event par chalaya, dono tareekon se. Har event ke liye QuakeXNet curves −350 se +250 s tak, aur har station ka asli envelope.</p>
+  </div>
+  <div class="two">
+    <div class="panel stack"><h3>Test kaise kiya, ek station par</h3><div id="cTest"></div>
+      <ol class="steps" style="font-size:14px">
+        <li><div>Event se <b>theek pehle</b> (100 s ke andar) jo extra ≥3-station group bana, use lo.</div></li>
+        <li><div>Uske har station par dekho: event ki energy pahunchne <b>se pehle</b> (neeli patti), kya zameen 3× shor tak hili?</div></li>
+        <li><div>3 se kam stations par hili → group <b>"bhoot jaisa"</b>. Zameen tabhi hili jab event khud aaya.</div></li>
+      </ol></div>
+    <div class="panel stack"><h3>Seedhi ginti kyun kaam nahi karti</h3><div id="cProf"></div>
+      <div class="legend"><span class="sw"><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" style="stroke:var(--muted);stroke-width:2"/></svg>Purana</span><span class="sw"><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" style="stroke:var(--accent);stroke-width:2"/></svg>Naya</span></div>
+      <p class="cap">Extra groups event ke peak ke hisaab se, har 20 s mein, per 100 events. Background mein har jagah lagbhag 7 groups per 100 events per 20 s bante hain (har ~5 minute mein ek). Event ke theek aas-paas gaddha hai, kyunki event ki khidki woh detections khud le leti hai. Isliye "paas vs door" ginti se bhoot nahi dikhte, energy test chahiye. Kinaaron par girawat data window khatam hone ki wajah se hai.</p></div>
+  </div>
+  <div class="two">
+    <div class="panel stack"><h3>Calibration: background groups bhi kabhi-kabhi "bina energy" hote hain</h3><div id="cCal"></div>
+      <div class="legend"><span class="sw"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" style="fill:var(--ink2)"/></svg>event se theek pehle wale groups, bina energy</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" style="fill:var(--ink2);opacity:.4"/></svg>background groups, bina energy</span></div>
+      <p class="cap" id="cCalCap"></p></div>
+    <div class="panel stack"><h3>Andazan asli bhoot, har 100 PNSN events par</h3><div id="cEst"></div>
+      <div class="legend"><span class="sw"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" style="fill:var(--muted)"/></svg>Purana (start, 120 s)</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" style="fill:var(--accent)"/></svg>Naya (peak, 60 s)</span></div>
+      <p class="cap">Class = PNSN ka label us asli event ka jiske paas bhoot bana. Bhoot khud zyadatar su label paate hain.</p></div>
+  </div>
+  <div class="verdicts" id="cTiles"></div>
+  <div class="stack col">
+    <p id="cTake"></p>
+    <h3>Dhyan rakhna</h3>
+    <ul style="margin:0;padding-left:20px;display:grid;gap:6px;color:var(--ink2)">
+      <li>Ye <b>upper estimate</b> hai. Event se pehle wale groups ki test window chhoti hoti hai (event ki arrival par khatam), isliye unka test fail hona thoda aasaan hai.</li>
+      <li>PNSN events catalog ke typical events se bade hote hain. Chhote events ke paas bhoot ka rate alag ho sakta hai.</li>
+      <li>Fix mil gaya: <b>merge + energy check</b>. Group ko agle group mein tabhi milao jab dono ka kam se kam 1 station common ho, peaks 90 s ke andar hon, aur pehle group ke 3 se kam stations par energy shor ke 3× tak pahunche. Test par F1 0.893 → 0.899 (CI [+0.001, +0.012]), bhoot 10.4 → 1.1 per 100 events, aur ~95% asli groups bache. Sirf station overlap wala merge kaam nahi kiya, kyunki woh asli groups bhi kha jaata tha.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="stack" id="fix1">
+  <div class="stack col">
+    <span class="eyebrow">Fix 1 · sirf station overlap · <code>merge_rule.py</code></span>
+    <h2>Pehla ilaaj: jo group agle group ke stations share kare, use usme mila do</h2>
+    <p>Bhoot group asli event ke theek pehle banta hai aur zyadatar <b>wahi stations</b> use karta hai, kyunki woh unhi stations ki detections se bana hai. To ek seedha idea: agar do lagataar groups ke kaafi stations common hain aur dono paas-paas hain, to pehle wala alag event nahi, agle ka hissa hai. Isme envelope ki zaroorat nahi, sirf detections dekhni hain.</p>
+  </div>
+  <div class="two">
+    <div class="panel stack"><h3>Niyam</h3>
+      <ol class="steps">
+        <li><div>Peak-key W60 se groups banao (upar wali recipe). Har group mein ek station ka ek vote.</div></li>
+        <li><div>Groups ko time order mein chalo. Har <b>lagataar jodi</b> g → h dekho.</div></li>
+        <li><div><b>Overlap:</b> g aur h ke kam se kam <b>k</b> stations common hon.</div></li>
+        <li><div><b>Doori:</b> h ke peaks ka median, g ke median se <b>D</b> s ya kam baad ho.</div></li>
+        <li><div>Dono sach → g ki saari detections h mein daal do, phir dobara "ek station, ek vote" aur label.</div></li>
+      </ol>
+      <p class="cap">Ek group sirf ek pichhla group le sakta hai, aur jo group kisi ko le chuka hai woh khud aage merge nahi hota (chain nahi banti). k ∈ {1, 2, 3}, D ∈ {30, 45, 60, 90} s ka grid. Rule 2010–17 par chuna, 2018–22 par test kiya.</p>
+    </div>
+    <div class="panel stack"><h3>Jab merge hota hai to vote ka kya hota hai</h3>
+      <div id="m1Cartoon"></div>
+      <p class="cap">Merge ke baad har station ka vote phir se uski sabse oonchi <code>max_prob</code> wali detection ko milta hai, chahe woh bhoot group se aayi ho. Bhoot hat jaata hai, lekin uske votes asli event mein ghus jaate hain.</p>
+    </div>
+  </div>
+
+  <div class="stack col">
+    <h3 style="font-size:20px">Isi blast par chala ke dekho</h3>
+    <p>k aur D chuno. Chart par har group ek dabba hai aur har nishaan us group ka ek vote hai. Do lagataar groups mein jo station common hai, uske dono nishaan patli line se jude hain. Unke beech ka label batata hai ki merge ki dono shartein poori hui ya nahi.</p>
+  </div>
+  <div class="panel stack">
+    <div class="controls">
+      <span class="k">k (common stations ≥)</span><div class="chips" id="m1K" role="group" aria-label="k"></div>
+      <span class="k" style="margin-left:8px">D (median doori ≤)</span><div class="chips" id="m1D" role="group" aria-label="D"></div>
+    </div>
+    <div class="scroll"><div id="m1Chart" style="min-width:680px"></div></div>
+    <div class="legend">
+      <span class="sw"><span class="cls eq"><i></i>eq</span></span><span class="sw"><span class="cls px"><i></i>px</span></span><span class="sw"><span class="cls su"><i></i>su</span></span>
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><line x1="0" y1="6" x2="34" y2="6" style="stroke:var(--ink2);stroke-width:1;stroke-dasharray:2 2"/></svg>common station</span>
+      <span class="sw"><svg width="12" height="12" aria-hidden="true"><line x1="6" y1="0" x2="6" y2="12" style="stroke:var(--ink);stroke-width:2"/></svg>group ka median peak</span>
+    </div>
+  </div>
+  <div class="sim-grid">
+    <div class="panel stack"><span class="k">Faisla, har lagataar jodi</span><div id="m1Pairs"></div></div>
+    <div class="panel stack"><span class="k">Nateeja</span><div id="m1Out"></div></div>
+  </div>
+  <div class="panel stack">
+    <h3>G2 + G3 milane par blast ke votes</h3>
+    <div class="two" style="align-items:start">
+      <div class="scroll" id="m1Votes"></div>
+      <div class="stack"><div id="m1Sums"></div><p id="m1VoteTxt" style="color:var(--ink2)"></p></div>
+    </div>
+  </div>
+
+  <div class="stack col">
+    <h3 style="font-size:20px">Saare test events (1,659, 2018–22) par</h3>
+    <p>Ek event se rule ka faisla nahi hota. Har (k, D) ko test events par chalaya aur do cheezein gini, dono per 100 PNSN events: <b>bhoot</b> (event ke theek pehle wale bina-energy groups, background ke hisaab se sudhaar ke baad) aur <b>asli groups</b> (event se pehle wale groups jinke 3+ stations par apni energy thi). Achha rule bhoot ghatata hai aur asli groups chhod deta hai, yaani chart par seedha <b>neeche</b> jaata hai.</p>
+  </div>
+  <div class="two">
+    <div class="panel stack"><h3>Bhoot vs asli groups, har rule ek nishaan</h3><div id="m1Trade"></div>
+      <div class="legend"><span class="sw"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" style="fill:var(--ink2)"/></svg>Fix 1: sirf overlap</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><path d="M6 1 L11 11 L1 11 Z" style="fill:var(--accent)"/></svg>Fix 2: overlap + energy check</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" style="fill:none;stroke:var(--ink);stroke-width:2"/></svg>koi merge nahi</span></div>
+      <p class="cap">Ek hi k ke nishaan line se jude hain, D 30 se 90 tak. Nishaan par mouse le jao to F1 dikhega.</p></div>
+    <div class="panel stack"><h3>Macro-F1 mein badlaav (merge − no merge)</h3><div id="m1F1"></div>
+      <p class="cap">Hara = F1 badha, laal = ghata. No-merge test F1 0.893. Fix 2 mein k = 3 grid mein nahi tha.</p></div>
+  </div>
+  <div class="verdicts" id="m1Tiles"></div>
+  <div class="stack col">
+    <h3>Kyun kaam nahi kiya</h3>
+    <ol class="steps">
+      <li><div><b>Common stations har jagah hote hain.</b> Rainier ka network chhota hai (lagbhag 13 stations), to <i>koi bhi</i> do paas-paas ke events zyadatar wahi stations use karte hain. Asli su event jo blast ya eq se pehle hua, woh bhi overlap test paas kar leta hai. Overlap bhoot ko asli se alag nahi kar sakta.</div></li>
+      <li><div><b>Merge votes ko ganda karta hai.</b> Merge bhoot ke votes ko phenkta nahi, event mein jod deta hai. Is blast par k = 2, D = 90 bhoot to hata deta hai, lekin px label su ban jaata hai. Ek galti hati, ek nayi aayi.</div></li>
+      <li><div><b>D badhao to asli groups jaldi marte hain.</b> D = 90 par bhoot 10.4 se 4.3 hote hain, lekin asli groups bhi 8.7 se 3.6 per 100 rah jaate hain. Sabse achha balance k = 1, D = 45 tha (bhoot 4.6, asli 7.1, F1 0.895). Train par chunne ka niyam tha "bhoot aadhe karo", aur ye usse zara sa chook gaya.</div></li>
+    </ol>
+    <p id="m1Bridge"></p>
+  </div>
+  <div class="panel stack">
+    <h3>Fix 2 is blast par: energy check ne G2 ko kyun nahi milaya</h3>
+    <div class="scroll"><div id="m1Energy" style="min-width:520px"></div></div>
+    <p class="cap" id="m1EnergyCap"></p>
+  </div>
 </section>
 
 <section class="stack" id="snrsec">
@@ -216,7 +597,7 @@ tr.lose td{color:var(--muted);text-decoration:line-through;text-decoration-color
     <div class="it"><span class="tag ok">ho gaya</span><p>Experiment: peak key + 60 s khidki + detection SNR. Code <code>data/label_rules/phase2_assoc_blind.py</code> aur <code>phase3_analyze.py</code>, branch <code>label-rules-phase3</code>.</p></div>
     <div class="it"><span class="tag ok">ho gaya</span><p>GPU par poore catalog (2010 se Mar 2026) ka detection re-run, peak time aur SNR ke saath: 94,240 station-days, 10.56M detections, <code>data/detection_gpu</code>.</p></div>
     <div class="it"><span class="tag wa">baaki</span><p>Production association <code>src/gen_com_events_v3.py</code> abhi bhi start time, 120 s aur simple vote use karta hai. Naya tareeka isme daalna hai, phir poora catalog dobara label karna hai.</p></div>
-    <div class="it"><span class="tag wa">khula sawaal</span><p>Peak key ek pehle wala group bhi alag banata hai (is blast mein 8 stations, su). Woh asli surface event hai ya blast ki shuruaat ka galat label, ye abhi check nahi hua.</p></div>
+    <div class="it"><span class="tag wa">khula sawaal</span><p>Peak key blast se pehle ek alag group bhi banata hai (is blast mein 8 stations, su). Is blast ke liye envelope dikhata hai ki ye zyadatar blast ka bhoot hai (<a href="#ghost" style="color:var(--accent)">upar dekho</a>). Poore catalog par gina: ~8 bhoot per 100 events (purane tareeke mein ~6). Merge + energy check ise ~1 tak laata hai aur F1 badhata hai. Ise production mein daalna baaki hai.</p></div>
   </div>
 </section>
 
@@ -549,7 +930,625 @@ function drawErr(){
     rows.map(([l,k,d])=>`<tr><td><b class="mono">${l}</b><div class="cap">${d}</div></td>${RES.map((r,i)=>`<td class="num"><div>${(r[k]*100).toFixed(1)}%</div><div style="height:6px;background:var(--grid);border-radius:3px;margin-top:4px;min-width:60px"><div style="height:6px;width:${r[k]/mx*100}%;background:${i===0?'var(--muted)':'var(--accent)'};border-radius:3px;margin-left:auto"></div></div></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
-function drawAll(){render();drawA();drawCompare();drawSnr();drawF1();drawErr();}
+/* ---------- worked example of the class totals ---------- */
+function drawWorked(){
+  const b=RUN.start.best, f3=v=>v.toFixed(3);
+  $('wHead').textContent=CL.map((c,i)=>b.sums[i].toFixed(2)).join(', ');
+  $('wWin').textContent=`Event ki khidki (${sgn(b.lo)} se ${sgn(b.hi)} s) mein ${b.members.length} detections aati hain, ${b.nsta} stations se.`;
+  const ws=b.winners.slice().sort((p,q)=>CL.indexOf(p.cls)-CL.indexOf(q.cls)||q.mx-p.mx);
+  $('wTab').innerHTML=`<table><thead><tr><th>Station</th><th>Khidki mein detections</th><th>Rakha gaya vote</th></tr></thead><tbody>${
+    ws.map(w=>`<tr><td class="mono">${w.sta}</td><td>${b.by[w.sta].map(x=>`${clsTag(x.cls)} <span class="mono">${x.mx.toFixed(2)}</span>`).join(', ')}</td><td><b>${clsTag(w.cls)} <span class="mono">${w.mx.toFixed(2)}</span></b></td></tr>`).join('')}</tbody></table>`;
+  $('wSum').innerHTML=CL.map((c,i)=>{const v=ws.filter(w=>w.cls===c);
+    return `<div class="formula" style="padding:10px 14px;font-size:14px">${clsTag(c)} = ${v.length?v.map(w=>f3(w.mx)).join(' + '):'0'} = <b>${b.sums[i].toFixed(2)}</b> <span class="cap">(${v.length} station${v.length===1?'':'s'})</span></div>`;}).join('')+
+    `<p>Sabse bada total <b>${b.label}</b> ka hai, to label <b>${b.label}</b>. PNSN kehta hai <b>${DATA.etype}</b> (blast). <span class="tag ${b.label===DATA.etype?'ok':'no'}">${b.label===DATA.etype?'sahi':'galat'}</span></p>
+    <p class="cap">Yahan seedhi ginti bhi yahi jawab deti: ${CL.map(c=>`${c} ${ws.filter(w=>w.cls===c).length}`).join(', ')}.</p>`;
+  // what changes under the other two methods
+  const vs=r=>Object.fromEntries(r.winners.map(w=>[w.sta,w]));
+  const S0=vs(b), P=RUN.peak.best, S1=vs(P);
+  const changed=Object.keys(S1).filter(s=>S0[s]&&S0[s].cls!==S1[s].cls), dropped=Object.keys(S0).filter(s=>!S1[s]);
+  const tot=r=>CL.map((c,i)=>`${c} ${r.sums[i].toFixed(2)}`).join(', ');
+  const Q=RUN.snr.best, lon=Q.winners.find(w=>w.sta==='LON'), obs=Q.winners.find(w=>w.sta==='OBSR');
+  $('wOther').innerHTML=`<div class="panel"><span class="k">Naya · peak, 60 s</span>
+    <p>${changed.map(s=>`<b>${s}</b> (${S0[s].cls}→${S1[s].cls})`).join(', ')} ab apni px detection se vote dete hain. Unki pehle wali eq/su detections blast se pehle peak karti hain, isliye alag group mein chali gayi. ${dropped.map(s=>`<b>${s}</b>`).join(', ')} bahar ho gaya, kyunki uski koi px detection nahi hai.</p>
+    <p class="mono">${tot(P)} → <b>${P.label}</b> <span class="tag ${P.label===DATA.etype?'ok':'no'}">${P.label===DATA.etype?'sahi':'galat'}</span></p></div>
+    <div class="panel"><span class="k">Naya + SNR</span>
+    <p>Har vote ko w = log<sub>10</sub>(SNR) se guna karte hain, 0 aur 1 ke beech clip karke. Jaise LON: SNR ${lon.snr} → w = ${weight(lon.snr).toFixed(2)}, vote = ${lon.mx.toFixed(3)} × ${weight(lon.snr).toFixed(2)} = ${(lon.mx*weight(lon.snr)).toFixed(2)}. Shor wale stations, jaise OBSR (SNR ${obs.snr}, w = ${weight(obs.snr).toFixed(2)}), kam gine jaate hain.</p>
+    <p class="mono">${tot(Q)} → <b>${Q.label}</b> <span class="tag ${Q.label===DATA.etype?'ok':'no'}">${Q.label===DATA.etype?'sahi':'galat'}</span></p></div>
+    <div class="panel"><span class="k">Khud dekho</span><p>Upar simulator mein koi bhi tareeka chuno aur aakhri kadam par jao. Votes panel mein yahi table aa jaati hai: kati hui detections ke saath, aur SNR mode mein w column ke saath.</p></div>`;
+}
+
+/* ---------- Group A: real event or ghost of the blast? ---------- */
+const GB=RUN.peak.best, GA=RUN.peak.C.filter(c=>c.isEvent&&c!==GB)[0];
+const ENV=DATA.env, envAt=(s,t)=>{const a=ENV.env[s];if(!a)return null;const i=Math.round(t)-ENV.t0;return i>=0&&i<a.length?a[i]:null;};
+const L3=Math.log10(3);
+function envMax(s,t0,t1){let b=null;for(let t=t0;t<t1;t++){const v=envAt(s,t);if(v!=null&&(!b||v>b.v))b={t,v};}return b;}
+const xr=v=>{const r=Math.pow(10,v);return r<10?r.toFixed(1):r.toFixed(0);};
+function gClass(w){const pre=envMax(w.sta,GA.lo,0);
+  if(pre&&pre.v>=L3)return {k:'real',tag:'wa',name:'asli chhota jhatka',why:`origin se pehle ${sgn(pre.t)} s par zameen ${xr(pre.v)}× shor tak hili. Ye is station ka apna signal hai.`};
+  if(w.ts<GA.lo-50)return {k:'bg',tag:'',name:'pehle se chal rahi su',why:`ye su detection ${sgn(w.ts)} s se chal rahi thi. Origin se pehle zameen shaant thi, aur iska peak blast ke time par aaya.`};
+  return {k:'ghost',tag:'no',name:'bhoot',why:`origin se pehle zameen shaant thi (max ${xr(pre?pre.v:0)}× shor). su ka peak ${sgn(w.tp)} s par aaya, jab blast khidki ke daaye hisse mein tha.`};}
+function drawGroups(){
+  const host=$('gGroups'),Wd=Math.max(560,host.clientWidth||560),rows=STAS.filter(s=>GA.by[s]||GB.by[s]),rh=20,ml=60,mr=14,mt=26,mb=30,H=mt+mb+rh*rows.length,X0g=-120,X1g=160;
+  const x=t=>ml+(t-X0g)/(X1g-X0g)*(Wd-ml-mr);host.innerHTML='';
+  const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Group A aur Group B'},host);
+  const ax=el('g',{class:'ax'},svg);for(let t=-100;t<=150;t+=50){el('line',{x1:x(t),x2:x(t),y1:mt,y2:H-mb,class:'gridl'},ax);el('text',{x:x(t),y:H-mb+18,'text-anchor':'middle',text:t===0?'0':sgn(t)},ax);}
+  [[GA,'--bandA','Group A · su · '+GA.nsta+' stations'],[GB,'--band','Group B · px · '+GB.nsta+' stations (blast)']].forEach(([g,c,l])=>{
+    el('rect',{x:x(g.lo),y:mt-2,width:x(g.hi)-x(g.lo),height:rh*rows.length+4,rx:4,style:`fill:var(${c})`},svg);
+    el('text',{x:x(g.lo)+4,y:mt-8,text:l,style:'fill:var(--ink);font-weight:600'},svg);});
+  el('line',{x1:x(0),x2:x(0),y1:mt-2,y2:H-mb+4,style:'stroke:var(--ink);stroke-width:1.5'},svg);
+  rows.forEach((s,i)=>{const y=mt+rh*i+rh/2;el('text',{x:ml-8,y:y+4,'text-anchor':'end',text:s},svg);
+    [GA,GB].forEach(g=>{const w=g.winners.find(z=>z.sta===s);if(w)shape(svg,w.cls,x(w.tp),y,5,`fill:var(--${w.cls});stroke:var(--panel);stroke-width:1.5`);});});
+}
+function cartoon(id,two){
+  const host=$(id),Wd=Math.max(260,host.clientWidth||260),H=120,ml=8,mr=8,base=92,x=t=>ml+(t+120)/280*(Wd-ml-mr);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':two?'Do alag ghatnayein':'Ek blast aur 100 s khidki'},host);
+  const g=(t,c,w,a)=>a*Math.exp(-(((t-c)/w)**2));const pts=[];
+  for(let t=-120;t<=160;t+=2){const v=g(t,30,14,1)+(two?g(t,-40,10,.7):0)+.03*Math.sin(t*1.7);pts.push(`${x(t)},${base-v*60}`);}
+  if(!two){[[0,'--bandA','khidki @0 s → "su"'],[40,'--band','khidki @40 s → "px"']].forEach(([c,col,l],i)=>{
+    el('rect',{x:x(c-50),y:8+i*10,width:x(c+50)-x(c-50),height:base-8-i*10,rx:3,style:`fill:var(${col});stroke:var(--line)`},svg);
+    el('text',{x:i?x(c+50)-4:x(c-50)+4,y:20+i*10+(i?2:0),'text-anchor':i?'end':'start',text:l,style:'font-size:11px;fill:var(--ink)'},svg);});}
+  el('line',{x1:ml,x2:Wd-mr,y1:base,y2:base,style:'stroke:var(--line)'},svg);
+  el('polyline',{points:pts.join(' '),style:'fill:none;stroke:var(--ink);stroke-width:2'},svg);
+  el('text',{x:x(30),y:base+18,'text-anchor':'middle',text:'blast',style:'font-size:11px'},svg);
+  if(two)el('text',{x:x(-40),y:base+18,'text-anchor':'middle',text:'pehli ghatna?',style:'font-size:11px'},svg);
+  el('line',{x1:x(0),x2:x(0),y1:base-4,y2:base+4,style:'stroke:var(--ink)'},svg);el('text',{x:x(0),y:base+28,'text-anchor':'middle',text:'0 s',style:'font-size:10px;fill:var(--muted)'},svg);
+}
+function drawEnv(){
+  const host=$('gEnv'),Wd=Math.max(640,host.clientWidth||640),rh=40,ml=60,mr=14,mt=10,mb=30,H=mt+mb+rh*STAS.length,X0g=-120,X1g=160,VMAX=1.6;
+  const x=t=>ml+(t-X0g)/(X1g-X0g)*(Wd-ml-mr);host.innerHTML='';
+  const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Har station ka seismogram envelope'},host);
+  [[GA,'--bandA'],[GB,'--band']].forEach(([g,c])=>el('rect',{x:x(g.lo),y:mt,width:x(g.hi)-x(g.lo),height:rh*STAS.length,style:`fill:var(${c})`},svg));
+  const ax=el('g',{class:'ax'},svg);for(let t=-100;t<=150;t+=50){el('line',{x1:x(t),x2:x(t),y1:mt,y2:H-mb,class:'gridl'},ax);el('text',{x:x(t),y:H-mb+18,'text-anchor':'middle',text:t===0?'0':sgn(t)},ax);}
+  el('text',{x:Wd-mr,y:H-2,'text-anchor':'end',text:'seconds, PNSN origin se'},ax);
+  el('line',{x1:x(0),x2:x(0),y1:mt,y2:H-mb+4,style:'stroke:var(--ink);stroke-width:1.5'},svg);
+  STAS.forEach((s,i)=>{const yb=mt+rh*(i+1)-4,sc=v=>yb-Math.max(0,Math.min(VMAX,v))/VMAX*(rh-10);
+    el('text',{x:ml-8,y:yb-6,'text-anchor':'end',text:s,style:'fill:var(--ink)'},svg);
+    if(SUMMIT.has(s))el('circle',{cx:8,cy:yb-10,r:3.5,style:'fill:var(--warn)'},svg);
+    el('line',{x1:ml,x2:Wd-mr,y1:sc(1),y2:sc(1),style:'stroke:var(--muted);stroke-dasharray:2 4;opacity:.6'},svg);
+    let d='';for(let t=X0g;t<=X1g;t++){const v=envAt(s,t);d+=(d?'L':'M')+x(t).toFixed(1)+' '+sc(v==null?0:v).toFixed(1);}
+    el('path',{d:d+`L${x(X1g)} ${yb}L${x(X0g)} ${yb}Z`,style:'fill:var(--ink2);opacity:.18'},svg);
+    el('path',{d,style:'fill:none;stroke:var(--ink2);stroke-width:1.2'},svg);
+    [GA,GB].forEach(g=>{const w=g.winners.find(z=>z.sta===s);if(w)shape(svg,w.cls,x(w.tp),mt+rh*i+8,4.5,`fill:var(--${w.cls});stroke:var(--panel);stroke-width:1.5`);});});
+  const hl=el('line',{y1:mt,y2:H-mb,style:'stroke:var(--accent);opacity:0'},svg);
+  const ov=el('rect',{x:ml,y:mt,width:Wd-ml-mr,height:rh*STAS.length,style:'fill:transparent'},svg);
+  ov.addEventListener('mousemove',e=>{const b=svg.getBoundingClientRect(),sx=Wd/b.width,px=(e.clientX-b.left)*sx,py=(e.clientY-b.top)*sx;
+    const t=Math.round(X0g+(px-ml)/(Wd-ml-mr)*(X1g-X0g)),i=Math.floor((py-mt)/rh),s=STAS[i];if(!s)return;const v=envAt(s,t);
+    hl.setAttribute('x1',x(t));hl.setAttribute('x2',x(t));hl.style.opacity=1;showTip(e,`<b>${s}</b> · ${sgn(t)} s<br>${v==null?'data nahi':Math.pow(10,v).toFixed(1)+'× shor'}`);});
+  ov.addEventListener('mouseleave',()=>{hl.style.opacity=0;hideTip();});
+  const blast=STAS.filter(s=>{const m=envMax(s,5,60);return m&&m.v>=L3;}), pre=STAS.map(s=>[s,envMax(s,GA.lo,0)]).filter(([s,m])=>m&&m.v>=L3);
+  $('gEnvTake').innerHTML=`<b>Kya dikhta hai:</b> blast ke time (+5 se +60 s) ${blast.length} / ${STAS.length} stations par zameen 3× shor se zyada hili. Ye ek saath, ek hi baar hua. Group A ke time par, PNSN origin se pehle (${sgn(GA.lo)} se 0 s), lagbhag sab shaant hai. Sirf ${pre.map(([s,m])=>`<b>${s}</b> (${sgn(m.t)} s par ${xr(m.v)}×)`).join(' aur ')} par ek chhota, chhan-bhar ka jhatka hai. Dono choti ke stations hain.`;
+}
+let gSta='PR05';
+function drawWin(){
+  const c=+$('gC').value, s=gSta, r=DATA.recs.find(z=>z.sta===s);
+  const host=$('gWin'),Wd=Math.max(560,host.clientWidth||560),ml=44,mr=14,X0g=-120,X1g=160,h1=90,h2=130,gap=26,mt=8,mb=28,H=mt+h1+gap+h2+mb;
+  const x=t=>ml+(t-X0g)/(X1g-X0g)*(Wd-ml-mr);host.innerHTML='';
+  const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':`${s}: khidki aur probabilities`},host);
+  el('rect',{x:x(Math.max(X0g,c-50)),y:mt,width:x(Math.min(X1g,c+50))-x(Math.max(X0g,c-50)),height:h1,rx:3,style:'fill:var(--band);stroke:var(--accent)'},svg);
+  el('text',{x:x(c),y:mt+12,'text-anchor':'middle',text:`100 s khidki (${sgn(c-50)} se ${sgn(c+50)} s)`,style:'fill:var(--accent);font-size:11px;font-weight:600'},svg);
+  const yb=mt+h1-2,sc=v=>yb-Math.max(0,Math.min(1.6,v))/1.6*(h1-22);let d='';
+  for(let t=X0g;t<=X1g;t++){const v=envAt(s,t);d+=(d?'L':'M')+x(t).toFixed(1)+' '+sc(v==null?0:v).toFixed(1);}
+  el('path',{d,style:'fill:none;stroke:var(--ink);stroke-width:1.4'},svg);
+  el('text',{x:ml-6,y:mt+h1/2+4,'text-anchor':'end',text:'zameen',style:'font-size:10px'},svg);
+  const y2=p=>mt+h1+gap+(1-p)*h2, ax=el('g',{class:'ax'},svg);
+  [0,.5,1].forEach(p=>{el('line',{x1:ml,x2:Wd-mr,y1:y2(p),y2:y2(p),class:'gridl'},ax);el('text',{x:ml-6,y:y2(p)+4,'text-anchor':'end',text:p},ax);});
+  for(let t=-100;t<=150;t+=50)el('text',{x:x(t),y:H-mb+18,'text-anchor':'middle',text:t===0?'0':sgn(t)},ax);
+  CL.forEach(cl=>{const pts=r.t.map((t,i)=>[t,r[cl][i]]).filter(([t])=>t>=X0g&&t<=X1g).map(([t,p])=>`${x(t)},${y2(p)}`).join(' ');
+    el('polyline',{points:pts,style:`fill:none;stroke:var(--${cl});stroke-width:2`},svg);});
+  el('line',{x1:x(c),x2:x(c),y1:mt,y2:y2(0),style:'stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3'},svg);
+  el('line',{x1:x(0),x2:x(0),y1:mt,y2:y2(0)+4,style:'stroke:var(--ink);stroke-width:1'},svg);
+  const i=r.t.indexOf(c), P=CL.map(cl=>r[cl][i]), top=CL[P.indexOf(Math.max(...P))];
+  CL.forEach(cl=>{const ii=r.t.indexOf(c);shape(svg,cl,x(c),y2(r[cl][ii]),4.5,`fill:var(--${cl});stroke:var(--panel);stroke-width:1.5`);});
+  $('gCv').textContent=`${sgn(c)} s par jawab`;
+  $('gBars').innerHTML=CL.map((cl,k)=>`<div class="row"><span>${clsTag(cl)}</span><div class="bar"><i style="width:${P[k]*100}%;background:var(--${cl})"></i></div><span class="mono" style="text-align:right">${P[k].toFixed(2)}</span></div>`).join('');
+  let bs=null,be=null;for(let t=0;t<=80;t++){const v=envAt(s,t);if(v!=null&&v>=L3){if(bs==null)bs=t;be=t;}}
+  let pos;
+  if(bs==null)pos='Is station par blast ka signal kamzor hai (3× shor se neeche).';
+  else{const mb=(bs+be)/2,off=mb-c;
+    if(c+50<bs)pos=`Blast (${sgn(bs)} se ${sgn(be)} s) abhi khidki mein aaya hi nahi.`;
+    else if(c-50>be)pos=`Blast (${sgn(bs)} se ${sgn(be)} s) khidki se nikal chuka hai.`;
+    else if(Math.abs(off)<=20)pos=`Blast (${sgn(bs)} se ${sgn(be)} s) khidki ke <b>beech</b> mein hai.`;
+    else pos=`Blast (${sgn(bs)} se ${sgn(be)} s) khidki ke <b>${off>0?'daaye':'baaye'} hisse</b> mein hai, beech mein nahi. Khidki ka baaki hissa shaant zameen hai.`;}
+  $('gWinTxt').innerHTML=`${pos} Robot ka jawab: <b>${top}</b> (${Math.max(...P).toFixed(2)}).`+(c===0&&top==='su'?' Yahi Group A ka su hai.':'')+(top==='px'&&Math.abs(c-40)<=10?' Yahi Group B ka px hai.':'');
+}
+function drawGhostTab(){
+  const ws=GA.winners.slice().sort((a,b)=>{const o={ghost:0,bg:1,real:2};return o[gClass(a).k]-o[gClass(b).k]||STAS.indexOf(a.sta)-STAS.indexOf(b.sta);});
+  $('gTab').innerHTML=`<table><thead><tr><th>Station</th><th>Group A vote</th><th>Group B vote</th><th>Envelope kya kehta hai</th><th>Faisla</th></tr></thead><tbody>${
+    ws.map(w=>{const g=gClass(w),b=GB.winners.find(z=>z.sta===w.sta);
+      return `<tr><td class="mono">${w.sta}${SUMMIT.has(w.sta)?' <span class="cap">(choti)</span>':''}</td><td>${clsTag(w.cls)} <span class="mono cap">peak ${sgn(w.tp)} s</span></td><td>${b?`${clsTag(b.cls)} <span class="mono cap">peak ${sgn(b.tp)} s</span>`:'<span class="cap">—</span>'}</td><td style="min-width:240px;color:var(--ink2)">${g.why}</td><td><span class="tag ${g.tag}" style="${g.tag?'':'background:var(--grid);color:var(--ink2)'}">${g.name}</span></td></tr>`;}).join('')}</tbody></table>`;
+  const n=k=>GA.winners.filter(w=>gClass(w).k===k), real=n('real');
+  $('gVerdict').innerHTML=`<b>Is blast ke liye jawab: Possibility 2.</b> Group A ke ${GA.nsta} votes mein se ${n('ghost').length} blast ke bhoot hain, aur ${n('bg').length} pehle se chal rahi su detections hain jinka peak blast ne upar dhakela. Sirf ${real.map(w=>w.sta).join(' aur ')} par apna asli jhatka hai. Woh sirf ${real.length} stations hain, aur event ke liye kam se kam 3 chahiye. To Group A catalog mein ek <b>nakli su event</b> banega.`;
+}
+$('gSta').innerHTML=GA.winners.map(w=>w.sta).sort((a,b)=>STAS.indexOf(a)-STAS.indexOf(b)).map(s=>`<button class="chip" data-s="${s}" aria-pressed="${s===gSta}">${s}</button>`).join('');
+$('gSta').onclick=e=>{const s=e.target.dataset.s;if(!s)return;gSta=s;$('gSta').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===s));drawWin();};
+$('gC').oninput=drawWin;
+/* ---------- catalog-wide ghost count (data/label_rules/ghost_count.py) ---------- */
+const GH=DATA.ghost, MS=[['start W120','Purana','--muted'],['peak W60','Naya','--accent']];
+function hoverTip(g,h){g.addEventListener('mouseenter',e=>showTip(e,h));g.addEventListener('mousemove',moveTip);g.addEventListener('mouseleave',hideTip);}
+function drawCTest(){
+  const host=$('cTest'),Wd=Math.max(300,host.clientWidth||300),H=150,ml=10,mr=10,base=112,x=t=>ml+(t+120)/240*(Wd-ml-mr);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Energy test ka diagram'},host);
+  const lo=-60,on=12,thr=base-38;
+  el('rect',{x:x(lo-20),y:16,width:x(on)-x(lo-20),height:base-16,rx:3,style:'fill:var(--band)'},svg);
+  el('text',{x:(x(lo-20)+x(on))/2,y:30,'text-anchor':'middle',text:'test window',style:'font-size:11px;fill:var(--accent);font-weight:600'},svg);
+  el('line',{x1:ml,x2:Wd-mr,y1:thr,y2:thr,style:'stroke:var(--muted);stroke-dasharray:3 3'},svg);
+  el('text',{x:Wd-mr,y:thr-4,'text-anchor':'end',text:'3× shor',style:'font-size:10px;fill:var(--muted)'},svg);
+  const pts=[];for(let t=-120;t<=120;t+=1.5){const v=.06*Math.abs(Math.sin(t*.9))+.05*Math.abs(Math.sin(t*2.3))+(t>on?1.15*Math.exp(-(((t-on-12)/16)**2))+.15*Math.exp(-(t-on)/40):0);pts.push(`${x(t)},${base-v*62}`);}
+  el('polyline',{points:pts.join(' '),style:'fill:none;stroke:var(--ink);stroke-width:1.6'},svg);
+  el('line',{x1:x(on),x2:x(on),y1:16,y2:base+6,style:'stroke:var(--ink);stroke-width:1.2'},svg);
+  el('text',{x:x(on)+4,y:base+20,text:'event ki arrival',style:'font-size:11px'},svg);
+  shape(svg,'su',x(-5),24,5,'fill:var(--su);stroke:var(--panel);stroke-width:1.5');
+  el('text',{x:x(-5)-9,y:28,'text-anchor':'end',text:'bhoot group ka peak',style:'font-size:11px'},svg);
+  el('line',{x1:ml,x2:Wd-mr,y1:base,y2:base,style:'stroke:var(--line)'},svg);
+  el('text',{x:x(lo-20)+3,y:base+20,text:'group shuru − 20 s',style:'font-size:10px;fill:var(--muted)'},svg);
+}
+function drawCProf(){
+  const host=$('cProf'),Wd=Math.max(300,host.clientWidth||300),H=200,ml=34,mr=12,mt=10,mb=32,bins=GH.dt_bins,cx=bins.slice(0,-1).map(b=>b+10);
+  const ymax=12,x=t=>ml+(t+300)/600*(Wd-ml-mr),yv=v=>mt+(1-v/ymax)*(H-mt-mb);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Extra groups ka time profile'},host);
+  const ax=el('g',{class:'ax'},svg);
+  [0,4,8,12].forEach(v=>{el('line',{x1:ml,x2:Wd-mr,y1:yv(v),y2:yv(v),class:'gridl'},ax);el('text',{x:ml-6,y:yv(v)+4,'text-anchor':'end',text:v},ax);});
+  [-300,-150,0,150,300].forEach(t=>el('text',{x:x(t),y:H-mb+16,'text-anchor':'middle',text:t===0?'0':sgn(t)},ax));
+  el('text',{x:Wd-mr,y:H-2,'text-anchor':'end',text:'s, event ke peak se'},ax);
+  el('line',{x1:x(0),x2:x(0),y1:mt,y2:H-mb,style:'stroke:var(--ink);stroke-width:1'},svg);
+  MS.forEach(([k,n,c])=>el('polyline',{points:GH[k].dt_all_per100.map((v,i)=>`${x(cx[i])},${yv(v)}`).join(' '),style:`fill:none;stroke:var(${c});stroke-width:2;stroke-linejoin:round`},svg));
+  const hl=el('line',{y1:mt,y2:H-mb,style:'stroke:var(--muted);opacity:0'},svg);
+  const ov=el('rect',{x:ml,y:mt,width:Wd-ml-mr,height:H-mt-mb,style:'fill:transparent'},svg);
+  ov.addEventListener('mousemove',e=>{const b=svg.getBoundingClientRect(),px=(e.clientX-b.left)*Wd/b.width;let i=Math.floor((px-ml)/(Wd-ml-mr)*cx.length);i=Math.max(0,Math.min(cx.length-1,i));
+    hl.setAttribute('x1',x(cx[i]));hl.setAttribute('x2',x(cx[i]));hl.style.opacity=1;
+    showTip(e,`${sgn(bins[i])} se ${sgn(bins[i+1])} s<br>${MS.map(([k,n])=>`${n}: ${GH[k].dt_all_per100[i].toFixed(1)}`).join('<br>')}`);});
+  ov.addEventListener('mouseleave',()=>{hl.style.opacity=0;hideTip();});
+}
+function hbars(host,rows,fmtv,xmax,lw){ // rows: [{label, sub, bars:[{v,color,op,txt,tip}]}]
+  const Wd=Math.max(300,host.clientWidth||300),bh=16,gp=4,rg=18,ml=lw,mr=46;let y=4;
+  const H=rows.reduce((s,r)=>s+r.bars.length*(bh+gp)+rg,4);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img'},host);
+  const x=v=>ml+v/xmax*(Wd-ml-mr);
+  rows.forEach(r=>{const h=r.bars.length*(bh+gp)-gp;
+    el('text',{x:ml-10,y:y+h/2+(r.sub?-1:4),'text-anchor':'end',text:r.label,style:'fill:var(--ink);font-weight:600'},svg);
+    if(r.sub)el('text',{x:ml-10,y:y+h/2+13,'text-anchor':'end',text:r.sub,style:'font-size:10px;fill:var(--muted)'},svg);
+    r.bars.forEach(b=>{const g=el('g',{},svg);
+      el('rect',{x:ml,y,width:Math.max(2,x(b.v)-ml),height:bh,rx:3,style:`fill:var(${b.color});opacity:${b.op||1}`},g);
+      el('text',{x:x(b.v)+6,y:y+bh-4,text:b.txt??fmtv(b.v),style:'fill:var(--ink)'},g);
+      el('rect',{x:ml,y:y-2,width:Wd-ml-mr+40,height:bh+4,style:'fill:transparent'},g);
+      if(b.tip)hoverTip(g,b.tip); y+=bh+gp;});
+    y+=rg-gp;});
+}
+function drawCat(){
+  const pct=v=>(v*100).toFixed(0)+'%';
+  hbars($('cCal'),MS.map(([k,n,c])=>{const s=GH[k];return {label:n,sub:k.replace('start','start,').replace('peak','peak,'),bars:[
+    {v:s.ghost_like_frac,color:c,txt:pct(s.ghost_like_frac),tip:`<b>${n}</b><br>${s.just_before_tested} groups event se theek pehle<br>${s.ghost_like} bina apni energy`},
+    {v:s.control_no_energy,color:c,op:.4,txt:pct(s.control_no_energy),tip:`<b>${n}</b><br>${s.control_tested} background groups (event se door)<br>${pct(s.control_no_energy)} bina energy: test ki apni galti`}]};}),pct,1,96);
+  const a=GH['start W120'],b=GH['peak W60'];
+  const gfrac=s=>(s.ghost_like_frac-s.control_no_energy)/(1-s.control_no_energy);
+  $('cCalCap').innerHTML=`Gehre bar: event se theek pehle wale groups jinme apni energy nahi. Halke bar: event se door wale background groups jinme energy nahi. Halka bar test ki apni galti hai, kyunki kuch asli chhote events 3× tak nahi pahunchte. Farq hi asli bhoot hai: g = (f − b) ÷ (1 − b). Purana ${pct(gfrac(a))}, Naya ${pct(gfrac(b))} event-se-pehle wale groups bhoot hain.`;
+  const rows=[['Sab events',null,'est_per100'],['eq ke paas','eq'],['px ke paas','px'],['su ke paas','su']];
+  hbars($('cEst'),rows.map(([l,c])=>({label:l,sub:c?`${GH.n_by_class[c].toLocaleString()} events`:`${GH['peak W60'].n_events.toLocaleString()} events`,bars:MS.map(([k,n,col])=>{const v=c?GH[k].est_by_class[c]:GH[k].est_per100;
+    return {v,color:col,txt:v.toFixed(1),tip:`<b>${n}</b> · ${l}<br>${v.toFixed(1)} bhoot per 100 events`};})})),v=>v.toFixed(1),14,96);
+  const d=b.est_per100-a.est_per100;
+  $('cTiles').innerHTML=`<div class="verdict"><span class="k">Naye tareeke ka fayda</span><span class="big">F1 0.862 → 0.893</span><span class="cap">1,659 test events par, px→su galti 26% → 17%</span></div>
+    <div class="verdict"><span class="k">Naye tareeke ki keemat</span><span class="big">+${d.toFixed(1)} bhoot / 100 events</span><span class="cap">${a.est_per100.toFixed(1)} → ${b.est_per100.toFixed(1)} per 100 PNSN events</span></div>
+    <div class="verdict"><span class="k">Sabse zyada asar</span><span class="big">${clsTag('px')} blasts ke paas</span><span class="cap">${a.est_by_class.px.toFixed(1)} → ${b.est_by_class.px.toFixed(1)} bhoot per 100 blasts</span></div>`;
+  $('cTake').innerHTML=`<b>Matlab:</b> bhoot naye tareeke ki nayi bimaari nahi hai. Purana tareeka bhi har 100 events par ~${a.est_per100.toFixed(0)} banata hai, aur naya ~${b.est_per100.toFixed(0)}. Farq zyadatar blasts ke paas hai, wahi 30148 wali kahani. F1 ka fayda is keemat se kaafi bada hai, to naya tareeka rakhna sahi hai. Bachi hui keemat <b>merge + energy check</b> se lagbhag khatam ho jaati hai (neeche dekho).`;
+  drawCTest();drawCProf();
+}
+function drawGhost(){drawGroups();cartoon('gH1',true);cartoon('gH2',false);drawEnv();drawWin();drawGhostTab();drawCat();}
+
+/* ---------- recipe: worked peak-W60 example, straight from RUN.peak ---------- */
+function drawRecipe(){
+  const R=RUN.peak, C=R.C, GA=C.find(c=>c.isEvent&&c!==R.best);
+  document.querySelectorAll('#recipe .lidv').forEach(s=>s.textContent=DATA.lid);
+  const gname=c=>c===R.best?'blast':c===GA?'bhoot':c.isEvent?'event':'chhoda';
+  const gtag=c=>{const s=c===R.best?'background:var(--accentbg);color:var(--accent)':c===GA?'background:var(--warnbg);color:var(--warn)':'background:var(--grid);color:var(--ink2)';
+    return `<span class="tag" style="${s}">G${c.idx+1} · ${gname(c)}</span>`;};
+  const gOf={},lose=new Set();C.forEach(c=>{c.members.forEach(d=>gOf[d.id]=c);c.losers.forEach(d=>lose.add(d.id));});
+  $('rSort').innerHTML=`<table><thead><tr><th class="num">#</th><th>Station</th><th>Class</th><th class="num">Peak (s)</th><th class="num">max_prob</th><th>Group</th></tr></thead><tbody>${
+    R.sorted.map((d,i)=>{const c=gOf[d.id],anc=c.anchor===d;
+      return `<tr class="${lose.has(d.id)?'lose':''}"${anc?' style="background:var(--grid)"':''}><td class="num">${i+1}</td><td class="mono">${d.sta}</td><td>${clsTag(d.cls)}</td><td class="num">${sgn(d.tp)}</td><td class="num">${d.mx.toFixed(3)}</td><td>${gtag(c)}${anc?' <span class="cap">anchor</span>':''}</td></tr>`;}).join('')}</tbody></table>`;
+  $('rGroups').innerHTML=C.map(c=>{
+    const a=c.anchor, st=Object.keys(c.by), ord=CL.map((cl,i)=>[cl,c.sums[i]]).sort((p,q)=>q[1]-p[1]);
+    const conf=(ord[0][1]-ord[1][1])/Math.sqrt(c.nsta), mx=Math.max(...c.sums,1);
+    const dedup=Object.entries(c.by).filter(([s,v])=>v.length>1).map(([s,v])=>`<b>${s}</b>: ${v.map(x=>`${x.cls} ${x.mx.toFixed(2)}`).join(' &gt; ')} → ${v[0].cls}`);
+    return `<div class="panel">${gtag(c)}
+      <p><span class="k">3 · anchor</span><br><b>${a.sta}</b> ${clsTag(a.cls)} peak ${sgn(a.tp)} s → khidki <span class="mono">[${sgn(c.lo)}, ${sgn(c.hi)}]</span> s</p>
+      <p><span class="k">4 · members</span><br>${c.members.length} detection${c.members.length>1?'s':''}: ${c.members.map(d=>`${d.sta} <span class="mono cap">${sgn(d.tp)}</span>`).join(', ')}</p>
+      <p><span class="k">5 · ek station, ek vote</span><br>${dedup.length?dedup.join('<br>'):'Har station ki ek hi detection hai, kuch nahi kata.'}</p>
+      <p><span class="k">6 · stations</span><br>${c.nsta} (${st.join(', ')}) ${c.isEvent?'<span class="tag ok">≥ 3, event</span>':'<span class="tag no">&lt; 3, chhodo</span>'}</p>
+      ${c.isEvent?`<span class="k">7 · votes ka jod</span>
+      <div class="tally">${CL.map((cl,i)=>`<div class="row"><span>${clsTag(cl)}</span><div class="bar"><i style="width:${c.sums[i]/mx*100}%;background:var(--${cl})"></i></div><span class="mono" style="text-align:right">${c.sums[i].toFixed(2)}</span></div>`).join('')}</div>
+      <p>Label <b>${clsTag(c.label)}</b> · confidence <span class="mono">(${ord[0][1].toFixed(2)} − ${ord[1][1].toFixed(2)}) / √${c.nsta} = ${conf.toFixed(2)}</span></p>`:''}
+    </div>`;}).join('');
+  const nev=C.filter(c=>c.isEvent).length, B=R.best;
+  $('rTake').innerHTML=`<b>Nateeja:</b> ${R.sorted.length} detections se ${C.length} groups bane, jinme ${nev} event hain. <b>Group ${B.idx+1}</b> blast hai: ${B.nsta} stations, label ${clsTag(B.label)}, PNSN ke saath ${B.label===DATA.etype?'sahi ✓':'galat ✗'}. ${GA?`<b>Group ${GA.idx+1}</b> blast se theek pehle ka ${GA.nsta}-station ${clsTag(GA.label)} group hai. Production mein PNSN time nahi hota, to ye bhi catalog mein ek event ban jaata. Ye zyadatar blast ka bhoot hai (<a href="#ghost" style="color:var(--accent)">neeche dekho</a>). Ise merge karke hatane ki koshish neeche hai (<a href="#fix1" style="color:var(--accent)">Fix 1</a>).`:''}`;
+}
+
+/* ---------- Fix 1: station-overlap merge (data: export_merge_example.py) ---------- */
+// Merge decisions come from the Python export (exact peak times), not recomputed here: the page's rounded peaks
+// would turn the 45.0025 s median gap of G2→G3 into 45.
+const MG=DATA.mg, MGG=Object.keys(MG.groups).sort((a,b)=>a-b).map(k=>MG.groups[k]);
+let m1k=2, m1D=90;
+const m1pass=p=>p.share.length>=m1k&&p.dmed<=m1D;
+const sums=vs=>CL.map(c=>vs.reduce((s,v)=>s+(v.cls===c?v.mx*v.w:0),0));
+function tallyHtml(s,mx){return `<div class="tally">${CL.map((cl,i)=>`<div class="row"><span>${clsTag(cl)}</span><div class="bar"><i style="width:${s[i]/mx*100}%;background:var(--${cl})"></i></div><span class="mono" style="text-align:right">${s[i].toFixed(2)}</span></div>`).join('')}</div>`;}
+function drawM1Chart(){
+  const host=$('m1Chart'), Wd=Math.max(680,host.clientWidth||680);
+  const stas=ORDER.filter(s=>MGG.some(g=>g.stas.includes(s)));
+  const ml=60,mr=14,mt=70,mb=44,rh=24,H=mt+mb+rh*stas.length, X0m=-250,X1m=240;
+  const x=t=>ml+(t-X0m)/(X1m-X0m)*(Wd-ml-mr), yR=s=>mt+rh*stas.indexOf(s)+rh/2;
+  host.innerHTML='';
+  const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Blast ke groups aur common stations'},host);
+  const ax=el('g',{class:'ax'},svg);
+  stas.forEach(s=>{el('line',{x1:ml,x2:Wd-mr,y1:yR(s),y2:yR(s),class:'gridl'},ax);el('text',{x:ml-8,y:yR(s)+4,'text-anchor':'end',text:s,style:SUMMIT.has(s)?'fill:var(--warn)':''},ax);});
+  [-200,-100,0,100,200].forEach(t=>{el('line',{x1:x(t),x2:x(t),y1:mt-4,y2:H-mb,class:'gridl'},ax);el('text',{x:x(t),y:H-mb+18,'text-anchor':'middle',text:sgn(t)},ax);});
+  el('text',{x:Wd-mr,y:H-2,'text-anchor':'end',text:'peak time, s (PNSN origin = 0)'},ax);
+  const ext=g=>[Math.min(...g.votes.map(v=>v.tp))-7,Math.max(...g.votes.map(v=>v.tp))+7];
+  const merged=MG.pairs.filter(m1pass);
+  merged.forEach(p=>{const a=ext(MGG[p.g]),b=ext(MGG[p.h]);
+    el('rect',{x:x(a[0])-5,y:mt-12,width:x(b[1])-x(a[0])+10,height:H-mb-mt+16,rx:8,style:'fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4'},svg);});
+  MGG.forEach((g,i)=>{const [a,b]=ext(g), ev=g.stas.length>=3, ghost=ev&&i===1;
+    el('rect',{x:x(a),y:mt-6,width:x(b)-x(a),height:H-mb-mt+4,rx:6,style:`fill:var(${ev?(ghost?'--bandA':'--band'):'--bandold'})`},svg);
+    el('line',{x1:x(g.med),x2:x(g.med),y1:mt-6,y2:H-mb-2,style:'stroke:var(--ink);stroke-width:2;opacity:.55'},svg);
+    el('text',{x:(x(a)+x(b))/2,y:i%2?mt-14:mt-30,'text-anchor':'middle',text:`G${i+1} · ${g.stas.length} st${ghost?' · bhoot':i===2?' · blast':''}`,style:'fill:var(--ink);font-weight:600'},svg);});
+  MG.pairs.forEach(p=>{const g=MGG[p.g],h=MGG[p.h], ok=m1pass(p);
+    p.share.forEach(s=>{const v=g.votes.find(z=>z.sta===s),w=h.votes.find(z=>z.sta===s);
+      el('line',{x1:x(v.tp),x2:x(w.tp),y1:yR(s),y2:yR(s),style:`stroke:var(${ok?'--ink':'--muted'});stroke-width:${ok?1.5:1};stroke-dasharray:2 2`},svg);});
+    const xm=(x(g.med)+x(h.med))/2, t=`${p.share.length} common · Δ${Math.round(p.dmed)} s`;
+    const tg=el('g',{},svg); const tw=t.length*6.6+16;
+    el('rect',{x:xm-tw/2,y:6,width:tw,height:20,rx:10,style:`fill:var(${ok?'--goodbg':'--grid'})`},tg);
+    el('text',{x:xm,y:20,'text-anchor':'middle',text:t,style:`fill:var(${ok?'--good':'--ink2'});font-size:11px`},tg);
+    hoverTip(tg,`G${p.g+1} → G${p.h+1}<br>common: ${p.share.join(', ')||'koi nahi'}<br>median doori ${p.dmed.toFixed(4)} s<br>${ok?'merge ✓':'merge nahi'}`);});
+  MGG.forEach(g=>g.votes.forEach(v=>{const gg=el('g',{tabindex:0},svg);
+    shape(gg,v.cls,x(v.tp),yR(v.sta),6,`fill:var(--${v.cls});stroke:var(--panel);stroke-width:2`);
+    el('circle',{cx:x(v.tp),cy:yR(v.sta),r:11,style:'fill:transparent'},gg);
+    hoverTip(gg,`<b>${v.sta}</b> · ${v.cls}<br>peak ${sgn(v.tp)} s · max_prob ${v.mx.toFixed(3)}<br>SNR wazan ${v.w.toFixed(2)}`);}));
+}
+function drawM1Text(){
+  const run=MG.runs[`overlap_${m1k}_${m1D}`], best=run.events.find(e=>e.label===run.best&&e.med>=0)||run.events.at(-1);
+  $('m1Pairs').innerHTML=MG.pairs.map(p=>{const a=p.share.length>=m1k,b=p.dmed<=m1D;
+    return `<p><b>G${p.g+1} → G${p.h+1}</b>: common ${p.share.length} ${p.share.length?`<span class="cap">(${p.share.join(', ')})</span>`:''} ≥ ${m1k}? ${a?'✓':'✗'} · doori ${p.dmed<100?p.dmed.toFixed(p.dmed%1?4:0):Math.round(p.dmed)} s ≤ ${m1D}? ${b?'✓':'✗'} → ${a&&b?'<span class="tag ok">merge</span>':'<span class="tag" style="background:var(--grid);color:var(--ink2)">merge nahi</span>'}</p>`;}).join('');
+  const ghostGone=run.merges>0, ok=run.best===DATA.etype;
+  $('m1Out').innerHTML=`<p>${run.events.length} event${run.events.length>1?'s':''} bache: ${run.events.map(e=>`${clsTag(e.label)} <span class="cap">${e.n} st, median ${sgn(Math.round(e.med))} s</span>`).join(' · ')}</p>
+    <div class="verdicts" style="grid-template-columns:1fr 1fr">
+      <div class="verdict"><span class="k">Bhoot G2</span><span class="big">${ghostGone?'hata':'bacha'} <span class="tag ${ghostGone?'ok':'no'}">${ghostGone?'✓':'✗'}</span></span></div>
+      <div class="verdict"><span class="k">Blast ka label</span><span class="big">${clsTag(run.best)} <span class="tag ${ok?'ok':'no'}">${ok?'sahi':'galat'}</span></span></div></div>
+    <p style="color:var(--ink2)">${ghostGone?`Bhoot to gaya, lekin uske votes blast mein mil gaye aur label ${DATA.etype} se ${run.best} ho gaya. Neeche votes dekho.`:MG.pairs[1].share.length>=m1k?`G2 → G3 ki doori ${MG.pairs[1].dmed.toFixed(4)} s hai, D = ${m1D} se ${MG.pairs[1].dmed-m1D<1?'zara sa':''} upar. Isliye merge nahi hua. Blast ka label sahi hai, par bhoot catalog mein ek alag su event banke reh gaya.`:'Merge nahi hua. Blast ka label sahi hai, par bhoot catalog mein ek alag su event banke reh gaya.'}</p>`;
+  [['m1K',[1,2,3],()=>m1k,v=>m1k=v],['m1D',[30,45,60,90],()=>m1D,v=>m1D=v]].forEach(([id,vals,get])=>
+    $(id).querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===get())));
+}
+function drawM1Votes(){
+  const g2=MGG[1].votes,g3=MGG[2].votes,mv=MG.merged.votes, st=ORDER.filter(s=>mv.some(v=>v.sta===s));
+  const cell=v=>v?`${clsTag(v.cls)} <span class="mono cap">${v.mx.toFixed(2)}</span>`:'<span class="cap">—</span>';
+  $('m1Votes').innerHTML=`<table><thead><tr><th>Station</th><th>G2 (bhoot)</th><th>G3 (blast)</th><th>Merge ke baad</th><th class="num">wazan</th></tr></thead><tbody>${st.map(s=>{
+    const a=g2.find(v=>v.sta===s),b=g3.find(v=>v.sta===s),m=mv.find(v=>v.sta===s), ch=!b||b.cls!==m.cls;
+    return `<tr${ch?' style="background:var(--warnbg)"':''}><td class="mono">${s}</td><td>${cell(a)}</td><td>${cell(b)}</td><td>${cell(m)}${!b?' <span class="cap">naya</span>':ch?' <span class="cap">badla</span>':''}</td><td class="num">${m.w.toFixed(2)}</td></tr>`;}).join('')}</tbody></table>`;
+  const s3=sums(g3), sm=sums(mv), mx=Math.max(...s3,...sm);
+  $('m1Sums').innerHTML=`<span class="k">Sirf G3 (blast)</span>${tallyHtml(s3,mx)}<span class="k">G2 + G3 merge</span>${tallyHtml(sm,mx)}`;
+  const flip=st.filter(s=>{const b=g3.find(v=>v.sta===s),m=mv.find(v=>v.sta===s);return b&&b.cls!==m.cls;}), add=st.filter(s=>!g3.some(v=>v.sta===s));
+  $('m1VoteTxt').innerHTML=`Pili rows woh hain jinka vote merge se badla. ${flip.join(', ')} ke paas blast ki px detection thi, lekin bhoot wali detection ka <code>max_prob</code> zyada tha, to vote usko gaya. ${add.join(', ')} sirf bhoot mein the aur su vote lekar aaye. Wazan detection SNR se hai. Nateeja: px ${s3[1].toFixed(2)} → ${sm[1].toFixed(2)}, su ${s3[2].toFixed(2)} → ${sm[2].toFixed(2)}, aur label ${clsTag(CL[sm.indexOf(Math.max(...sm))])} ho jaata hai.`;
+}
+function drawM1Cartoon(){
+  const g2=MGG[1].votes.find(v=>v.sta==='RCM'),g3=MGG[2].votes.find(v=>v.sta==='RCM'),m=MG.merged.votes.find(v=>v.sta==='RCM');
+  const box=(t,v,c)=>`<div style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(${c});display:grid;gap:2px"><span class="k">${t}</span><span class="mono">RCM ${clsTag(v.cls)} ${v.mx.toFixed(2)}</span></div>`;
+  $('m1Cartoon').innerHTML=`<div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:center">${box('G2 · bhoot',g2,'--bandA')}<span>+</span>${box('G3 · blast',g3,'--band')}<span>→</span>${box('merge',m,'--grid')}</div>
+    <p class="cap" style="margin-top:8px">Choti ke station RCM ki blast par px detection thi (${g3.mx.toFixed(2)}), lekin bhoot wali eq detection (${g2.mx.toFixed(2)}) zyada oonchi thi. Merge ke baad RCM ka vote eq ko jaata hai.</p>`;
+}
+function drawM1Trade(id='m1Trade'){
+  const host=$(id),Wd=Math.max(300,host.clientWidth||300),H=300,ml=40,mr=16,mt=14,mb=40;
+  const x=v=>ml+v/10*(Wd-ml-mr), y=v=>mt+(1-v/11)*(H-mt-mb);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Bhoot aur asli groups har merge rule ke liye'},host);
+  const ax=el('g',{class:'ax'},svg);
+  [0,2,4,6,8,10].forEach(v=>{el('line',{x1:ml,x2:Wd-mr,y1:y(v),y2:y(v),class:'gridl'},ax);el('text',{x:ml-8,y:y(v)+4,'text-anchor':'end',text:v},ax);
+    el('text',{x:x(v),y:H-mb+16,'text-anchor':'middle',text:v},ax);});
+  el('text',{x:Wd-mr,y:H-4,'text-anchor':'end',text:'asli groups bache / 100 events →'},ax);
+  el('text',{x:ml,y:mt-2,text:'↑ bhoot bache / 100',style:'font-size:11px'},ax);
+  const base=MG.overlap.test.find(r=>r.k===0);
+  el('line',{x1:x(base.real_before_per100),x2:x(base.real_before_per100),y1:y(base.ghosts_per100)+10,y2:y(.4),style:'stroke:var(--good);stroke-width:1.5;stroke-dasharray:4 4'},svg);
+  el('text',{x:x(base.real_before_per100)+6,y:y(.9),text:'ideal',style:'fill:var(--good);font-size:11px'},svg);
+  const f1b=base.f1;
+  [['overlap','--ink2','c'],['withenergy','--accent','t']].forEach(([key,col,sh])=>{
+    const rows=MG[key].test.filter(r=>r.k>0);
+    [1,2,3].forEach(k=>{const rr=rows.filter(r=>r.k===k).sort((a,b)=>a.D-b.D);if(!rr.length)return;
+      el('polyline',{points:[base,...rr].map(r=>`${x(r.real_before_per100)},${y(r.ghosts_per100)}`).join(' '),style:`fill:none;stroke:var(${col});stroke-width:1.5;opacity:.45`},svg);});
+    rows.forEach(r=>{const g=el('g',{tabindex:0},svg),cx=x(r.real_before_per100),cy=y(r.ghosts_per100);
+      if(sh==='c')el('circle',{cx,cy,r:5,style:`fill:var(${col});stroke:var(--panel);stroke-width:2`},g);
+      else el('path',{d:`M${cx} ${cy-6} L${cx+6} ${cy+5} L${cx-6} ${cy+5} Z`,style:`fill:var(${col});stroke:var(--panel);stroke-width:2`},g);
+      el('circle',{cx,cy,r:12,style:'fill:transparent'},g);
+      hoverTip(g,`<b>${key==='overlap'?'Fix 1':'Fix 2'}</b> k=${r.k}, D=${r.D}<br>bhoot ${r.ghosts_per100.toFixed(1)} · asli ${r.real_before_per100.toFixed(1)}<br>F1 ${r.f1.toFixed(3)} (${r.f1-f1b>=0?'+':''}${(r.f1-f1b).toFixed(3)})`);});
+  });
+  el('rect',{x:x(base.real_before_per100)-6,y:y(base.ghosts_per100)-6,width:12,height:12,style:'fill:var(--panel);stroke:var(--ink);stroke-width:2'},svg);
+  el('text',{x:x(base.real_before_per100)-10,y:y(base.ghosts_per100)+4,'text-anchor':'end',text:'koi merge nahi',style:'font-size:11px;fill:var(--ink)'},svg);
+  const lab=(key,k,D,t,dx,dy)=>{const r=MG[key].test.find(z=>z.k===k&&z.D===D);el('text',{x:x(r.real_before_per100)+dx,y:y(r.ghosts_per100)+dy,'text-anchor':dx<0?'end':'start',text:t,style:'font-size:11px;fill:var(--ink)'},svg);};
+  lab('overlap',2,90,'Fix 1 pick (k2 D90)',9,4); lab('overlap',1,90,'k1 D90',9,4); lab('withenergy',1,90,'Fix 2 pick (k1 D90)',-10,4);
+}
+function drawM1F1(){
+  const host=$('m1F1'), base=MG.overlap.test.find(r=>r.k===0).f1, Ds=[30,45,60,90];
+  const cell=(key,k,D)=>{const r=MG[key].test.find(z=>z.k===k&&z.D===D);if(!r)return '<td class="num cap">—</td>';
+    const d=(r.f1-base)*1000, a=Math.min(1,Math.abs(d)/6);
+    return `<td class="num" style="background:color-mix(in srgb,var(${d>=0?'--good':'--bad'}) ${Math.round(a*35)}%,transparent);color:var(--ink)">${d>=0?'+':'−'}${Math.abs(d).toFixed(1)}</td>`;};
+  const tab=(key,t)=>`<span class="k">${t}</span><table><thead><tr><th></th>${Ds.map(D=>`<th class="num">D ${D}</th>`).join('')}</tr></thead><tbody>${[1,2,3].map(k=>`<tr><td class="mono">k ${k}</td>${Ds.map(D=>cell(key,k,D)).join('')}</tr>`).join('')}</tbody></table>`;
+  host.innerHTML=`<div class="stack">${tab('overlap','Fix 1: sirf overlap')}${tab('withenergy','Fix 2: overlap + energy')}<p class="cap">Numbers ×1000, yaani +5.9 = F1 0.0059 badha.</p></div>`;
+}
+function drawM1Rest(){
+  const O=MG.overlap, b=O.test.find(r=>r.k===0), p=O.test.find(r=>r.k===O.pick[0]&&r.D===O.pick[1]);
+  const W=MG.withenergy, q=W.test.find(r=>r.k===W.pick[0]&&r.D===W.pick[1]);
+  $('m1Tiles').innerHTML=`
+    <div class="verdict"><span class="k">Fix 1 pick · k=${O.pick[0]}, D=${O.pick[1]}</span><span class="big">ΔF1 ${(p.f1-b.f1>=0?'+':'−')+Math.abs(p.f1-b.f1).toFixed(3)} <span class="tag wa">CI 0 ko cross</span></span><span class="cap">95% CI [${O.dF1_ci.map(v=>(v>=0?'+':'−')+Math.abs(v).toFixed(3)).join(', ')}]</span></div>
+    <div class="verdict"><span class="k">Bhoot / 100 events</span><span class="big">${b.ghosts_per100.toFixed(1)} → ${p.ghosts_per100.toFixed(1)} <span class="tag ok">ghate</span></span><span class="cap">${p.merges_per100.toFixed(0)} merges per 100 events</span></div>
+    <div class="verdict"><span class="k">Asli groups / 100 events</span><span class="big">${b.real_before_per100.toFixed(1)} → ${p.real_before_per100.toFixed(1)} <span class="tag no">ye bhi gaye</span></span><span class="cap">sirf ${Math.round(p.real_before_per100/b.real_before_per100*100)}% bache</span></div>`;
+  $('m1Bridge').innerHTML=`<b>Sabak:</b> sirf overlap se pata nahi chalta ki pehle wale group ke time par zameen hili thi ya nahi. Isliye <b>Fix 2</b> mein ek shart aur jodi: pehla group tabhi milao jab uske 3 se kam stations par apni energy (3× shor) ho. Test par ab bhoot ${b.ghosts_per100.toFixed(1)} → ${q.ghosts_per100.toFixed(1)} hue, asli groups ${Math.round(q.real_before_per100/b.real_before_per100*100)}% bache, aur F1 ${b.f1.toFixed(3)} → ${q.f1.toFixed(3)} (CI [${W.dF1_ci.map(v=>'+'+v.toFixed(3)).join(', ')}]). Ghost metric bhi energy test se ginte hain, isliye bhoot ka girna kuch had tak apne aap hota hai. Asli saboot F1 ka badhna aur asli groups ka bachna hai.`;
+  // energy check of G2 on this blast
+  const E=MG.energy.slice().sort((a,b)=>b.q-a.q), host=$('m1Energy'), Wd=Math.max(520,host.clientWidth||520), rh=24, ml=60, mr=150, H=E.length*rh+34;
+  const x=v=>ml+Math.log10(Math.max(v,1))/Math.log10(30)*(Wd-ml-mr);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'G2 ke stations par energy'},host);
+  [1,3,10,30].forEach(v=>{el('line',{x1:x(v),x2:x(v),y1:0,y2:H-24,style:v===3?'stroke:var(--ink);stroke-dasharray:4 3':'',class:v===3?'':'gridl'},svg);el('text',{x:x(v),y:H-8,'text-anchor':'middle',text:v+'×'},svg);});
+  E.forEach((s,i)=>{const yy=i*rh+4, loud=s.q>=3;
+    el('text',{x:ml-8,y:yy+14,'text-anchor':'end',text:s.sta,style:SUMMIT.has(s.sta)?'fill:var(--warn)':''},svg);
+    el('rect',{x:ml,y:yy+3,width:Math.max(2,x(s.q)-ml),height:14,rx:3,style:`fill:var(${loud?'--bad':'--muted'});opacity:${loud?.85:.5}`},svg);
+    el('text',{x:x(s.q)+6,y:yy+14,text:`${s.q}× @ ${sgn(s.at)} s${loud?(s.onset_found?' · apna jhatka':' · blast onset nahi mila'):''}`,style:'fill:var(--ink);font-size:11px'},svg);});
+  const L=E.filter(s=>s.q>=3);
+  $('m1EnergyCap').innerHTML=`G2 ke har station par blast pahunchne se pehle (G2 ke pehle peak − 20 s se) sabse badi energy, shor ke guna mein. 3× ya zyada wale stations gine jaate hain. Yahan ${L.length} hain (${L.map(s=>s.sta).join(', ')}), aur shart thi "3 se kam". To Fix 2 ne G2 ko asli maana aur merge nahi kiya. Is blast ka bhoot Fix 2 ke baad bhi bacha rehta hai, aur blast ka label px sahi rehta hai. RCM aur RCS choti ke chhote jhatke hain. LO2 par +4 s par 4.4× ka jhatka hai, aur blast ka 3× wala onset check ki khidki (+10 se +90 s) mein nahi mila. Isliye khidki +50 s tak khuli rahi aur ye jhatka G2 ka apna gina gaya. LO2 par su chatter −350 s se chal rahi thi, to ye jhatka kis cheez ka hai, pakka nahi kaha ja sakta. Ek station kam hota to merge ho jaata, aur tab ye blast bhi Fix 1 ki tarah su ban jaata.`;
+}
+function drawFix1(){
+  if(!$('m1K').children.length){
+    [['m1K',[1,2,3],v=>m1k=v],['m1D',[30,45,60,90],v=>m1D=v]].forEach(([id,vals,set])=>{
+      $(id).innerHTML=vals.map(v=>`<button class="chip" data-v="${v}" aria-pressed="false">${id==='m1D'?v+' s':v}</button>`).join('');
+      $(id).querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{set(+b.dataset.v);drawM1Chart();drawM1Text();}));});
+  }
+  drawM1Cartoon();drawM1Chart();drawM1Text();drawM1Votes();drawM1Trade();drawM1F1();drawM1Rest();
+}
+
+/* ---------- story figures (data: export_story.py) ---------- */
+const SD=DATA.story, RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GC={A:'--px',B:'--accent',C:'--su',D:'--su',E:'--eq'};
+const GN={A:'A · choti ke px',B:'B · PNSN blasts',C:'C · bade PNSN su',D:'D · chhote su',E:'E · tie wale'};
+const wOf=(host,min=260)=>Math.max(min,host.clientWidth||min);
+function svgIn(host,W,H,label){host.innerHTML='';return el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':label},host);}
+function onVisible(node,fn){if(RM||!('IntersectionObserver' in window)){fn();return;}
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();fn();}},{threshold:.35});io.observe(node);}
+function tween(ms,f,done){if(RM){f(1);done&&done();return;}const t0=performance.now();
+  const st=t=>{const k=Math.min(1,(t-t0)/ms);f(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(st);else done&&done();};requestAnimationFrame(st);}
+function axisX(svg,x,ticks,y,fmtT,label,Wd){const ax=el('g',{class:'ax'},svg);ticks.forEach(t=>{el('text',{x:x(t),y:y+16,'text-anchor':'middle',text:fmtT?fmtT(t):t},ax);});
+  if(label)el('text',{x:Wd,y:y+32,'text-anchor':'end',text:label},ax);return ax;}
+function gridY(svg,y,ticks,x0,x1,fmtT){const ax=el('g',{class:'ax'},svg);ticks.forEach(t=>{el('line',{x1:x0,x2:x1,y1:y(t),y2:y(t),class:'gridl'},ax);el('text',{x:x0-6,y:y(t)+4,'text-anchor':'end',text:fmtT?fmtT(t):t},ax);});return ax;}
+
+// 1 · map of px counts per 1 km cell (before the tie fix), cells appear outward from the summit
+function sf1(){
+  const host=$('sf1map'), W=Math.min(wOf(host),520), R=25, s=v=>(v+R)/(2*R)*W, sy=v=>(R-v)/(2*R)*W;
+  const svg=svgIn(host,W,W,'Choti ke aas-paas px events ka naksha');
+  el('image',{href:DATA.bm.light,x:0,y:0,width:W,height:W,class:'bm-l',preserveAspectRatio:'none'},svg);
+  el('image',{href:DATA.bm.dark,x:0,y:0,width:W,height:W,class:'bm-d',preserveAspectRatio:'none'},svg);
+  const mx=Math.max(...SD.grid.map(c=>c[3])), cells=[];
+  SD.grid.forEach(([gx,gy,n,p0,p1])=>{if(!p0)return;const r=el('rect',{x:s(gx),y:sy(gy+1),width:W/(2*R)+.5,height:W/(2*R)+.5,
+      style:`fill:var(--px);fill-opacity:${(.15+.85*Math.log10(p0+1)/Math.log10(mx+1)).toFixed(2)}`},svg);
+    r.dataset.d=Math.hypot(gx+.5,gy+.5);hoverTip(r,`${n.toLocaleString()} events<br>px: ${p0.toLocaleString()} (${(p0/n*100).toFixed(1)}%)<br>tie fix ke baad px: ${p1}`);cells.push(r);});
+  [5,10,20].forEach(k=>{el('circle',{cx:s(0),cy:sy(0),r:k/(2*R)*W,style:`fill:none;stroke:var(--ink);stroke-width:${k===5?1.6:1};stroke-dasharray:${k===5?'':'4 4'};opacity:.7`},svg);
+    el('text',{x:s(0)+k/(2*R)*W*.71+4,y:sy(0)-k/(2*R)*W*.71-4,text:k+' km',style:'fill:var(--ink);font-size:11px;paint-order:stroke;stroke:var(--panel);stroke-width:3px'},svg);});
+  SD.sta.forEach(([n,x,y])=>{el('path',{d:`M${s(x)} ${sy(y)-5} L${s(x)+4.5} ${sy(y)+3} L${s(x)-4.5} ${sy(y)+3} Z`,style:'fill:var(--ink);stroke:var(--panel);stroke-width:1'},svg);
+    el('text',{x:s(x)+6,y:sy(y)+4,text:n,style:'font-size:10px;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:3px'},svg);});
+  el('circle',{cx:s(0),cy:sy(0),r:4,style:'fill:var(--panel);stroke:var(--ink);stroke-width:2'},svg);
+  cells.forEach(c=>c.style.display='none');
+  onVisible(host,()=>tween(1600,k=>{const r=k*36;cells.forEach(c=>c.style.display=+c.dataset.d<=r?'':'none');}));
+  sf1hist('sf1hist',0);
+  const N=SD.n; $('sf1cap').innerHTML=`Kul ${N.px0.toLocaleString()} px mein se <b>${N.in5px0.toLocaleString()} (${(N.in5px0/N.px0*100).toFixed(0)}%) choti ke 5 km ke andar</b> hain, jahan koi quarry nahi. Rang = khaane mein px ki ginti (log scale). Triangle = stations.`;
+}
+function sf1hist(id,which,from){ // px counts per 1 km distance bin; which 0 = before, 1 = after the tie fix
+  const host=$(id),Wd=wOf(host),H=200,ml=44,mr=10,mt=10,mb=36;
+  const cnt=SD.dist.map(([d,n,a,b])=>[d,n*a,n*b]), ymax=Math.max(...cnt.map(c=>c[1]))*1.05;
+  const x=d=>ml+d/30*(Wd-ml-mr), y=v=>mt+(1-v/ymax)*(H-mt-mb), bw=(Wd-ml-mr)/30-2;
+  const svg=svgIn(host,Wd,H,'px events doori ke hisaab se');
+  gridY(svg,y,[0,1000,2000,3000].filter(v=>v<ymax),ml,Wd-mr,v=>v?v/1000+'k':0);
+  axisX(svg,x,[0,5,10,20,30],H-mb,null,'km, summit se',Wd-mr);
+  const bars=cnt.map(([d,b0,b1])=>{const r=el('rect',{x:x(d)+1,width:bw,rx:2,style:`fill:var(${d<5?'--px':'--muted'});opacity:${d<5?1:.55}`},svg);
+    hoverTip(r,`${d}–${d+1} km<br>pehle ${Math.round(b0).toLocaleString()} px · baad ${Math.round(b1).toLocaleString()}`);return {r,b0,b1};});
+  const set=k=>bars.forEach(({r,b0,b1})=>{const a=from===undefined?(which?b1:b0):(from?b1:b0),b=which?b1:b0,v=a+(b-a)*k;r.setAttribute('y',y(v));r.setAttribute('height',Math.max(0,y(0)-y(v)));});
+  if(from===undefined)set(1);else{set(0);tween(900,set);}
+}
+
+// 2 · waveform groups
+let sf2sel='A';
+function sf2(){
+  const chips=$('sf2g');
+  if(!chips.children.length){chips.innerHTML='ABCDE'.split('').map(g=>`<button class="chip" data-g="${g}" aria-pressed="${g===sf2sel}"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(${GC[g]});margin-right:6px"></span>${GN[g]}</button>`).join('');
+    chips.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{sf2sel=b.dataset.g;chips.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.g===sf2sel));sf2ex();sf2env();}));}
+  sf2ex();sf2env();sf2m();sf2w();
+}
+function sf2ex(){
+  const host=$('sf2ex'),Wd=wOf(host),rh=46,H=rh*4+44,ml=8,mr=78,ex=SD.wf_ex[sf2sel];
+  const svg=svgIn(host,Wd,H,'Udaaharan waveforms'), n=ex[0].mn.length, x=i=>ml+i/n*(Wd-ml-mr);
+  el('line',{x1:x(150),x2:x(150),y1:0,y2:H-24,class:'gridl'},svg);
+  axisX(svg,i=>x((i+30)*5),[-30,0,30,60],H-40,v=>sgn(v),'s, peak se',Wd-mr);
+  ex.forEach((e,j)=>{const c=rh*j+rh/2+2,p=[];e.mx.forEach((v,i)=>p.push(`${x(i)},${c-v*rh*.46}`));for(let i=e.mn.length-1;i>=0;i--)p.push(`${x(i)},${c-e.mn[i]*rh*.46}`);
+    const pl=el('polygon',{points:p.join(' '),style:`fill:var(${GC[sf2sel]});opacity:.9`},svg);
+    el('text',{x:Wd-mr+6,y:c+4,text:`${e.sta} · ${e.dur}s`,style:'font-size:11px'},svg);
+    if(!RM){pl.style.clipPath='inset(0 100% 0 0)';pl.style.transition=`clip-path 1.2s ease ${j*.15}s`;requestAnimationFrame(()=>requestAnimationFrame(()=>pl.style.clipPath='inset(0 0 0 0)'));}});
+}
+function sf2env(){
+  const host=$('sf2env'),Wd=wOf(host),H=4*46+30,ml=34,mr=10,mt=8,mb=26,x=k=>ml+k/99*(Wd-ml-mr),y=v=>mt+(1-v)*(H-mt-mb);
+  const svg=svgIn(host,Wd,H,'Median envelopes');gridY(svg,y,[0,.5,1],ml,Wd-mr);
+  axisX(svg,k=>x(k+20),[-20,0,20,40,60],H-mb,v=>sgn(v),'',Wd-mr);
+  const E=SD.wf_env, path=a=>a.map((v,k)=>`${k?'L':'M'}${x(k)},${y(Math.min(v,1.05))}`).join('');
+  const [lo,,hi]=E[sf2sel];el('path',{d:path(lo)+hi.map((v,k)=>`L${x(99-k)},${y(Math.min(hi[99-k],1.05))}`).join('')+'Z',style:`fill:var(${GC[sf2sel]});opacity:.18`},svg);
+  'BCDEA'.split('').filter(g=>g!==sf2sel).concat(sf2sel).forEach(g=>{const on=g===sf2sel;
+    const p=el('path',{d:path(E[g][1]),style:`fill:none;stroke:var(${GC[g]});stroke-width:${on?2.5:1.3};opacity:${on?1:.45};stroke-dasharray:${g==='D'?'5 3':''}`},svg);
+    hoverTip(p,`${GN[g]} · ${SD.wf_n[g]} traces`);});
+  el('text',{x:Wd-mr,y:mt+12,'text-anchor':'end',text:`${GN[sf2sel]}, n = ${SD.wf_n[sf2sel]}`,style:`fill:var(--ink);font-weight:600`},svg);
+}
+function sf2m(){
+  const host=$('sf2m'),Wd=wOf(host),rh=22,blk=5*rh+34,H=2*blk,ml=96,mr=86;
+  const svg=svgIn(host,Wd,H,'Duration aur frequency index');
+  const P=(m,a,b)=>{const r=SD.wf_p.find(z=>z[0]===m&&((z[1]===a&&z[2]===b)||(z[1]===b&&z[2]===a)));return r?r[4]:null;};
+  const fp=p=>p>=.5?'≈ 1':p<.001?'< 0.001':p.toFixed(p<.01?3:2);
+  [['dur','Duration (s)',[0,30],[0,10,20,30]],['fi','Frequency index',[-2,0.5],[-2,-1,0]]].forEach(([m,lab,dom,tk],bi)=>{
+    const y0=bi*blk, x=v=>ml+(Math.min(Math.max(v,dom[0]),dom[1])-dom[0])/(dom[1]-dom[0])*(Wd-ml-mr);
+    el('text',{x:ml,y:y0+12,text:lab,style:'fill:var(--ink);font-weight:600'},svg);
+    'ABCDE'.split('').forEach((g,i)=>{const yc=y0+22+i*rh+rh/2,v=SD.wf_m[m][g].slice().sort((a,b)=>a-b),q=f=>v[Math.floor(f*(v.length-1))];
+      el('text',{x:ml-8,y:yc+4,'text-anchor':'end',text:GN[g].split(' · ')[1],style:'font-size:11px'},svg);
+      v.forEach((d,k)=>el('circle',{cx:x(d),cy:yc+((Math.sin(k*12.9898+i*78.233)*43758.5453%1+1)%1*10-5),r:1.8,style:`fill:var(${GC[g]});opacity:.35`},svg));
+      el('rect',{x:x(q(.25)),y:yc-6,width:Math.max(2,x(q(.75))-x(q(.25))),height:12,rx:3,style:`fill:none;stroke:var(${GC[g]});stroke-width:1.5`},svg);
+      el('line',{x1:x(q(.5)),x2:x(q(.5)),y1:yc-8,y2:yc+8,style:'stroke:var(--ink);stroke-width:2'},svg);});
+    tk.forEach(t=>el('text',{x:x(t),y:y0+22+5*rh+12,'text-anchor':'middle',text:t,style:'font-size:10px'},svg));
+    [['A','D'],['A','B']].forEach(([a,b],j)=>el('text',{x:Wd-mr+8,y:y0+40+j*30,text:`${a} vs ${b}`,style:'font-size:10px;fill:var(--muted)'},svg)&&
+      el('text',{x:Wd-mr+8,y:y0+53+j*30,text:`p_holm ${fp(P(m,a,b))}`,style:`font-size:11px;fill:var(${P(m,a,b)<.05?'--bad':'--good'})`},svg));
+  });
+}
+function sf2w(){
+  const W=SD.work, rows=[['B','B · PNSN blasts'],['E','E · tie wale'],['A','A · choti ke px'],['SU_all','sab catalog su'],['D','D · chhote su']];
+  hbars($('sf2w'),rows.map(([g,l])=>({label:l,bars:[{v:W[g]*100,color:GC[g]||'--muted',tip:`${l}: ${(W[g]*100).toFixed(1)}% (n = ${SD.month_n[g].toLocaleString()})`}]})),v=>v.toFixed(0)+'%',100,120);
+  const host=$('sf2mo'),Wd=wOf(host),H=150,ml=34,mr=10,mt=8,mb=24,x=m=>ml+(m-1)/11*(Wd-ml-mr),y=v=>mt+(1-v/.16)*(H-mt-mb);
+  const svg=svgIn(host,Wd,H,'Mahine ke hisaab se');gridY(svg,y,[0,.05,.1,.15],ml,Wd-mr,v=>Math.round(v*100)+'%');
+  axisX(svg,x,[1,3,5,7,9,11],H-mb,m=>'JFMAMJJASOND'[m-1],'',Wd-mr);
+  [['D','--su','5 3'],['E','--eq',''],['A','--px','']].forEach(([g,c,da])=>{const v=SD.month[g];
+    el('polyline',{points:v.map((f,i)=>`${x(i+1)},${y(f)}`).join(' '),style:`fill:none;stroke:var(${c});stroke-width:2;stroke-dasharray:${da}`},svg);
+    el('text',{x:x(12)-2,y:y(v[11])-6,'text-anchor':'end',text:g,style:`font-size:11px;fill:var(--ink)`},svg);});
+}
+
+// 3 · tie animation + before/after histogram
+let sf3t=[];
+function sf3(){
+  const V=[['PR04','px',.62],['RCM','px',.55],['RCS','su',.81],['FMW','su',.58]];
+  $('sf3anim').innerHTML=`<div class="vgrid">${V.map(([s,c,p],i)=>`<div class="vcard off" id="sf3c${i}"><span class="mono cap">${s}</span>${clsTag(c)}<span class="mono">max_prob ${p.toFixed(2)}</span></div>`).join('')}</div>
+    <div class="stack" style="gap:8px;margin-top:12px">
+      <p class="tline off" id="sf3l0"><b>1 · Ginti:</b> px 2, su 2 → <b>barabar</b>.</p>
+      <p class="tline off" id="sf3l1"><b>2 · Purana code:</b> <code>votes.mode().iloc[0]</code> → dono classes alphabet mein lagti hain (eq &lt; px &lt; su) aur pehli uthti hai → ${clsTag('px')} <span class="tag no">galat</span></p>
+      <p class="tline off" id="sf3l2"><b>3 · Naya niyam:</b> tie mein jis class ka kisi ek station par max_prob sabse zyada ho → RCS su 0.81 → ${clsTag('su')} <span class="tag ok">final_class</span></p></div>`;
+  const play=()=>{sf3t.forEach(clearTimeout);sf3t=[];V.forEach((_,i)=>{$('sf3c'+i).classList.add('off');$('sf3c'+i).classList.remove('win');});[0,1,2].forEach(i=>$('sf3l'+i).classList.add('off'));
+    const at=(ms,f)=>sf3t.push(setTimeout(f,RM?0:ms));
+    V.forEach((_,i)=>at(250+i*350,()=>$('sf3c'+i).classList.remove('off')));
+    at(1900,()=>$('sf3l0').classList.remove('off'));
+    at(2900,()=>{$('sf3l1').classList.remove('off');[0,1].forEach(i=>$('sf3c'+i).classList.add('win'));});
+    at(4400,()=>{$('sf3l2').classList.remove('off');[0,1].forEach(i=>$('sf3c'+i).classList.remove('win'));$('sf3c2').classList.add('win');});};
+  $('sf3play').onclick=play; onVisible($('sf3anim'),play);
+  let cur=0;sf1hist('sf3hist',0);
+  [0,1].forEach(k=>$('sf3b'+k).onclick=()=>{if(cur===k)return;sf1hist('sf3hist',k,cur);cur=k;[0,1].forEach(j=>$('sf3b'+j).setAttribute('aria-pressed',j===k));});
+  const N=SD.n;$('sf3tiles').innerHTML=`<div class="verdict"><span class="k">px, 5 km ke andar</span><span class="big">${N.in5px0.toLocaleString()} → ${N.in5px1.toLocaleString()}</span><span class="cap">${(N.in5px0/N.in5*100).toFixed(1)}% → ${(N.in5px1/N.in5*100).toFixed(1)}% events</span></div>
+    <div class="verdict"><span class="k">Saare located px</span><span class="big">${N.px0.toLocaleString()} → ${N.px1.toLocaleString()}</span><span class="cap">${(N.px0-N.px1).toLocaleString()} px su bane</span></div>`;
+}
+
+// 4 · voting rules dot plot + summit px work-hour share
+function sf4(){
+  const R=SD.rules.slice().sort((a,b)=>b.f1-a.f1), host=$('sf4f1'),Wd=wOf(host),rh=22,ml=118,mr=40,H=R.length*rh+36,x=v=>ml+(v-.82)/(.89-.82)*(Wd-ml-mr);
+  const svg=svgIn(host,Wd,H,'Voting rules ka F1');
+  el('rect',{x:x(.8721),y:0,width:x(.8737)-x(.8721),height:H-30,style:'fill:var(--accentbg)'},svg);
+  [.82,.84,.86,.88].forEach(t=>{el('line',{x1:x(t),x2:x(t),y1:0,y2:H-30,class:'gridl'},svg);el('text',{x:x(t),y:H-14,'text-anchor':'middle',text:t.toFixed(2)},svg);});
+  R.forEach((r,i)=>{const yc=i*rh+rh/2+2,bias=r.rule.includes('bias'),g=el('g',{},svg);
+    el('text',{x:ml-8,y:yc+4,'text-anchor':'end',text:r.rule,style:`font-size:11px;${bias?'fill:var(--muted)':''}`},g);
+    el('circle',{cx:x(r.f1),cy:yc,r:5,style:bias?'fill:var(--panel);stroke:var(--muted);stroke-width:2':'fill:var(--accent);stroke:var(--panel);stroke-width:2'},g);
+    el('text',{x:x(r.f1)+9,y:yc+4,text:r.f1.toFixed(3),style:'font-size:10px'},g);
+    el('rect',{x:0,y:yc-rh/2,width:Wd,height:rh,style:'fill:transparent'},g);
+    hoverTip(g,`<b>${r.rule}</b><br>F1 ${r.f1.toFixed(3)}<br>su → px ${(r.pxsu*100).toFixed(1)}%<br>choti par px ${(r.share*100).toFixed(1)}%, eq ${(r.eq*100).toFixed(1)}%${bias?'<br>bias: choti ke events eq ban jaate hain':''}`);});
+  const W=R.filter(r=>!isNaN(r.work));
+  hbars($('sf4w'),[{label:'PNSN blasts',sub:'kadam 2 (B)',bars:[{v:SD.work.B*100,color:'--accent',tip:'Asli blasts: weekday kaam ke ghante'}]}].concat(W.map(r=>({label:r.rule,bars:[{v:r.work*100,color:r.rule.includes('bias')?'--muted':'--px',tip:`${r.rule}: ${(r.work*100).toFixed(1)}%`}]}))),v=>v.toFixed(0)+'%',100,118);
+}
+
+// 5 · Phase 1 cartoon: which detections enter the window under each rule
+const P1=[ // cartoon detections: station, class, start, end, peak (s from origin)
+  ['RCM','su',-300,60,-120],['RCM','px',2,70,30],['RCS','eq',-90,30,-40],['RCS','px',5,80,35],['PR05','px',4,60,32],['PR05','su',-200,40,-60],['FMW','su',-260,120,-30],['FMW','px',6,70,40],['LON','px',3,65,30],['LON','su',-700,100,-200]];
+const P1R=[['start','start window mein, ≤400 s',d=>d[2]>=-65&&d[2]<=15&&d[3]-d[2]<=400],['overlap','overlap, ≤400 s',d=>d[3]>=-65&&d[2]<=15&&d[3]-d[2]<=400],['overlap_any','overlap, koi bhi',d=>d[3]>=-65&&d[2]<=15]];
+let sf5r='start';
+function sf5(){
+  const seg=$('sf5seg');if(!seg.children.length){seg.innerHTML=P1R.map(([k,l])=>`<button data-k="${k}" aria-pressed="${k===sf5r}">${l}</button>`).join('');
+    seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{sf5r=b.dataset.k;seg.querySelectorAll('button').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===sf5r));sf5draw(true);});
+    onVisible($('sf5anim'),()=>{let i=0;const cyc=()=>{if(i>=P1R.length)return;sf5r=P1R[i][0];seg.querySelectorAll('button').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===sf5r));sf5draw(true);i++;if(!RM)setTimeout(cyc,2200);};cyc();});}
+  sf5draw(false);sf5f1();
+}
+function sf5draw(anim){
+  const host=$('sf5anim'),Wd=wOf(host),st=['RCM','RCS','PR05','FMW','LON'],rh=30,ml=50,mr=10,mt=10,H=st.length*rh+mt+60,X0=-320,X1=140;
+  const x=t=>ml+(t-X0)/(X1-X0)*(Wd-ml-mr),yr=s=>mt+st.indexOf(s)*rh+rh/2, rule=P1R.find(r=>r[0]===sf5r)[2];
+  const svg=svgIn(host,Wd,H,'Phase 1 cartoon');
+  el('rect',{x:x(-65),y:mt-4,width:x(15)-x(-65),height:st.length*rh+4,rx:4,style:'fill:var(--band)'},svg);
+  el('line',{x1:x(0),x2:x(0),y1:mt-4,y2:mt+st.length*rh,style:'stroke:var(--ink);stroke-width:1.5'},svg);
+  st.forEach(s=>{el('text',{x:ml-8,y:yr(s)+4,'text-anchor':'end',text:s,style:SUMMIT.has(s)?'fill:var(--warn)':''},svg);});
+  axisX(svg,x,[-300,-200,-100,0,100],mt+st.length*rh,v=>sgn(v),'s, origin se',Wd-mr);
+  // one vote per station: highest max_prob among detections that got in (cartoon: pre-running detections score higher)
+  const mxp={su:.86,eq:.9,px:.7}, inn=P1.map(rule), win={};
+  P1.forEach((d,i)=>{if(!inn[i])return;const v=mxp[d[1]];if(!win[d[0]]||v>win[d[0]].v)win[d[0]]={v,i};});
+  P1.forEach((d,i)=>{const [s,c,a,b,p]=d,yy=yr(s)+(c==='px'?6:-6),on=inn[i],w=win[s]&&win[s].i===i;
+    const r=el('rect',{x:Math.max(x(a),x(X0)),y:yy-4,width:x(b)-Math.max(x(a),x(X0)),height:8,rx:3,style:`fill:var(--${c});opacity:${on?.95:.2};${w?'stroke:var(--ink);stroke-width:1.5':''}`},svg);
+    if(anim&&!RM){r.style.transition='opacity .6s';r.style.opacity=.2;requestAnimationFrame(()=>requestAnimationFrame(()=>r.style.opacity=on?.95:.2));}
+    if(p>=X0)shape(svg,c,x(p),yy,4.5,`fill:var(--${c});stroke:var(--panel);stroke-width:1.5;opacity:${on?1:.3}`);});
+  const cnt={eq:0,px:0,su:0};Object.values(win).forEach(w=>cnt[P1[w.i][1]]++);
+  const lab=CL.reduce((a,b)=>cnt[b]>cnt[a]?b:a,'px');
+  const t=el('text',{x:ml,y:H-8,text:`Votes: ${CL.filter(c=>cnt[c]).map(c=>`${c} ${cnt[c]}`).join(' · ')}  →  label ${lab}`,style:'fill:var(--ink);font-weight:600'},svg);
+}
+function sf5f1(){
+  const R=SD.phase1, nm={start:'start ≤400 s',overlap:'overlap ≤400 s',overlap_1h:'overlap ≤1 h',overlap_any:'overlap, koi'};
+  hbars($('sf5f1'),['start','overlap','overlap_1h','overlap_any'].map(k=>{const r=R.find(z=>z.rule===k);
+    return {label:nm[k],bars:[{v:r.f1,color:k==='start'?'--accent':'--muted',txt:`F1 ${r.f1.toFixed(3)}`,tip:`${nm[k]}<br>F1 ${r.f1.toFixed(3)}<br>px → su ${(r.pxsu*100).toFixed(0)}%<br>stations/event ${r.nsta}`},
+      {v:r.pxsu,color:'--px',op:.55,txt:`px → su ${(r.pxsu*100).toFixed(0)}%`}]};}),v=>v.toFixed(2),1,112);
+}
+
+// 6 · Phase 2: origin-blind vs origin-aware F1
+function sf6(){
+  const B=SD.p2_blind,C=SD.p2_combo,f=(a,n)=>a.find(r=>r.name===n);
+  const rows=[['Origin ke bina (production jaisa)',null],
+    ['start, 120 s (purana)',f(B,'start W120'),.827],['start, 60 s',f(B,'start W60')],['start, 60 s + SNR',f(B,'start W60 +snr_w10')],
+    ['peak, 120 s',f(B,'peak W120')],['peak, 90 s',f(B,'peak W90')],['peak, 60 s',f(B,'peak W60'),.8493],['peak, 60 s + SNR',f(B,'peak W60 +snr_w10'),.8513],
+    ['Origin ke saath (upar ki seema)',null],['start [−65, +15]',f(C,'baseline')],['peak [−20, +60]',f(C,'peak[-20,60]')],['peak + SNR wazan',f(C,'peak+snr_w10')],['peak + SNR < 2 drop',f(C,'peak+snr>=2')]];
+  const host=$('sf6'),Wd=Math.max(560,wOf(host.parentNode)),rh=24,ml=170,mr=60,H=rows.length*rh+30,x=v=>ml+(v-.8)/(.93-.8)*(Wd-ml-mr);
+  const svg=svgIn(host,Wd,H,'Phase 2 F1');
+  [.8,.84,.88,.92].forEach(t=>{el('line',{x1:x(t),x2:x(t),y1:0,y2:H-24,class:'gridl'},svg);el('text',{x:x(t),y:H-8,'text-anchor':'middle',text:t.toFixed(2)},svg);});
+  const base=f(B,'start W120').f1;el('line',{x1:x(base),x2:x(base),y1:0,y2:H-24,style:'stroke:var(--muted);stroke-dasharray:4 3'},svg);
+  const dots=[];
+  rows.forEach(([l,r,u],i)=>{const yc=i*rh+rh/2;
+    if(!r){el('text',{x:4,y:yc+5,text:l,style:'fill:var(--ink);font-weight:600'},svg);return;}
+    el('text',{x:ml-8,y:yc+4,'text-anchor':'end',text:l},svg);
+    const aware=i>8,c=aware?'--muted':l.startsWith('peak')?'--accent':'--ink2';
+    el('line',{x1:x(.8),x2:x(r.f1),y1:yc,y2:yc,style:`stroke:var(${c});stroke-width:1;opacity:.35`},svg);
+    const g=el('g',{},svg),d=el('circle',{cx:x(.8),cy:yc,r:6,style:`fill:var(${c});stroke:var(--panel);stroke-width:2`},g);
+    el('text',{x:x(r.f1)+10,y:yc+4,text:r.f1.toFixed(3),style:'font-size:11px'},g);
+    hoverTip(g,`${l}<br>F1 ${r.f1.toFixed(3)}<br>px → su ${(r.pxsu*100).toFixed(1)}%${u?`<br>unseen F1 ${u.toFixed(3)}`:''}`);dots.push([d,r.f1]);
+    if(u)el('circle',{cx:x(u),cy:yc,r:5,style:`fill:var(--panel);stroke:var(${c});stroke-width:2`},svg);});
+  dots.forEach(([d])=>d.setAttribute('cx',x(.8)));
+  onVisible(host,()=>tween(1200,k=>dots.forEach(([d,v])=>d.setAttribute('cx',x(.8+(v-.8)*k)))));
+}
+
+// 7 · SNR windows on LON's envelope + px→su error steps
+function sf7(){
+  const E=DATA.env, v=E.env.LON, t0=E.t0, host=$('sf7env'),Wd=wOf(host),H=230,ml=34,mr=10,mt=30,mb=40;
+  const ts=0,tp=40, X0=t0, X1=t0+v.length-1, x=t=>ml+(t-X0)/(X1-X0)*(Wd-ml-mr), y=l=>mt+(1-(l+.5)/2.5)*(H-mt-mb);
+  const svg=svgIn(host,Wd,H,'SNR windows');
+  el('rect',{x:x(Math.max(ts-200,X0)),y:mt,width:x(ts-20)-x(Math.max(ts-200,X0)),height:H-mt-mb,style:'fill:var(--grid)'},svg);
+  el('rect',{x:x(tp-30),y:mt,width:x(tp+30)-x(tp-30),height:H-mt-mb,style:'fill:var(--band)'},svg);
+  el('text',{x:x(-90),y:mt-10,'text-anchor':'middle',text:'shor (start − 200 … − 20)',style:'font-size:11px'},svg);
+  el('text',{x:x(tp)+10,y:mt-10,'text-anchor':'start',text:'signal (peak ± 30)',style:'font-size:11px'},svg);
+  gridY(svg,y,[0,1],ml,Wd-mr,l=>l?'10×':'1×');axisX(svg,x,[-100,0,100],H-mb,v=>sgn(v),'s, origin se',Wd-mr);
+  const pth=el('path',{d:v.map((l,i)=>`${i?'L':'M'}${x(X0+i)},${y(l)}`).join(''),style:'fill:none;stroke:var(--ink2);stroke-width:1.3'},svg);
+  [[ts,'start'],[tp,'peak']].forEach(([t,l])=>{el('line',{x1:x(t),x2:x(t),y1:mt+16,y2:H-mb,style:'stroke:var(--px);stroke-width:1.5;stroke-dasharray:3 3'},svg);el('text',{x:x(t)+3,y:H-mb-4,text:l,style:'font-size:10px;fill:var(--px)'},svg);});
+  if(!RM){const L=pth.getTotalLength?pth.getTotalLength():0;if(L){pth.style.strokeDasharray=L;pth.style.strokeDashoffset=L;onVisible(host,()=>{pth.style.transition='stroke-dashoffset 1.6s ease';pth.style.strokeDashoffset=0;});}}
+  const B=SD.p2_blind,P3=SD.p3,f=n=>P3.find(r=>r.name.startsWith(n)&&r.period==='test');
+  const steps=[['start, 120 s',B.find(r=>r.name==='start W120').pxsu],['peak, 60 s',f('peak W60 (no SNR)').pxsu],['+ origin SNR',f('peak W60 + origin SNR').pxsu],['+ detection SNR',f('peak W60 + s[-30,+30] n[ts-200,ts-20]').pxsu]];
+  hbars($('sf7err'),steps.map(([l,v],i)=>({label:l,bars:[{v:v*100,color:i===3?'--px':'--muted',op:i===3?1:.6}]})),v=>v.toFixed(0)+'%',30,130);
+}
+
+// 8 · GPU re-run per year
+function sf8(){
+  const G=SD.gpu.filter(r=>r[0]<2026), host=$('sf8days'),Wd=wOf(host),H=190,ml=40,mr=8,mt=8,mb=28;
+  const x=i=>ml+i*(Wd-ml-mr)/G.length, bw=(Wd-ml-mr)/G.length-3, ym=12000, y=v=>mt+(1-v/ym)*(H-mt-mb);
+  const svg=svgIn(host,Wd,H,'Station-days har saal');gridY(svg,y,[0,4000,8000,12000],ml,Wd-mr,v=>v/1000+'k');
+  G.forEach(([yr,ok,fe,ot],i)=>{const g=el('g',{},svg);
+    el('rect',{x:x(i),y:y(ok),width:bw,height:y(0)-y(ok),rx:2,style:'fill:var(--accent)'},g);
+    el('rect',{x:x(i),y:y(ok+fe+ot),width:bw,height:Math.max(0,y(ok)-y(ok+fe+ot)-2),rx:2,style:'fill:var(--muted);opacity:.5'},g);
+    if(i%3===0)el('text',{x:x(i)+bw/2,y:H-mb+16,'text-anchor':'middle',text:yr},svg);
+    hoverTip(g,`${yr}<br>ok ${ok.toLocaleString()}<br>data nahi / error ${(fe+ot).toLocaleString()}`);});
+  const h2=$('sf8det'),W2=wOf(h2),H2=150,y2m=1.2e6,y2=v=>mt+(1-v/y2m)*(H2-mt-mb),x2=i=>ml+i*(W2-ml-mr)/G.length,b2=(W2-ml-mr)/G.length-3;
+  const s2=svgIn(h2,W2,H2,'Detections har saal');gridY(s2,y2,[0,.4e6,.8e6,1.2e6],ml,W2-mr,v=>(v/1e6).toFixed(1));
+  G.forEach(([yr,,,,n],i)=>{const r=el('rect',{x:x2(i),y:y2(n),width:b2,height:y2(0)-y2(n),rx:2,style:'fill:var(--accent)'},s2);hoverTip(r,`${yr}: ${n.toLocaleString()} detections`);
+    if(i%3===0)el('text',{x:x2(i)+b2/2,y:H2-mb+16,'text-anchor':'middle',text:yr},s2);});
+  // old log files by mtime (gpu-detection-rewrite notes): ~41k pre-2026-04-08, ~63k 04-08..04-23, ~5.5k current code
+  const O=[['8 Apr se pehle',41,'--bad'],['8–23 Apr, segment bug',63,'--warn'],['current code',5.5,'--good']];
+  hbars($('sf8old'),O.map(([l,v,c])=>({label:'',bars:[{v,color:c,txt:`${v}k · ${l}`}]})),v=>v,130,4);
+}
+
+// 9 · ghosts by class
+function sf9(){
+  const GH=DATA.ghost,MS=[['start W120','Purana (start, 120 s)','--muted'],['peak W60','Naya (peak, 60 s)','--accent']];
+  hbars($('sf9'),[['Sab','',null],['px (blasts)','px'],['su','su'],['eq','eq']].map(([l,c])=>({label:l,bars:MS.map(([k,n,col])=>{const v=c?GH[k].est_by_class[c]:GH[k].est_per100;
+    return {v,color:col,txt:`${v.toFixed(1)} · ${n}`};})})),v=>v.toFixed(1),16,90);
+}
+
+function drawStory(){sf1();sf2();sf3();sf4();sf5();sf6();sf7();sf8();sf9();drawM1Trade('sf10');}
+
+function drawAll(){render();drawA();drawCompare();drawStory();drawRecipe();drawFix1();drawWorked();drawGhost();drawSnr();drawF1();drawErr();}
 drawAll();
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{drawSim();drawA();drawSnr();drawF1();},150);});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{drawSim();drawA();drawGhost();drawM1Chart();drawM1Trade();drawM1Rest();drawSnr();drawF1();sf2ex();sf2env();sf2m();sf2w();sf4();sf6();sf8();sf9();drawM1Trade('sf10');},150);});
 </script>

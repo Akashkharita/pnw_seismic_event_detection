@@ -2,12 +2,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: one reading column; eight numbered stages follow the real processing order, each pairing short text with a live figure built from real data */
+/* Layout: one reading column; nine numbered stages follow the real processing order, each pairing short text with a live figure built from real data */
 :root{
   --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#76818c; --line:#d8dee3; --grid:#e8ecef; --trace:#26313b;
   --accent:#2357a6; --accentbg:#e3ebf7;
   --eq:#8a5cc7; --px:#e0602a; --su:#159b6c; --no:#b9c1c8;
   --good:#1d7a4a; --goodbg:#e2f2e9; --warn:#9a5b00; --warnbg:#fbefd9;
+  --v1:#c46a12; --v2:#e9b872; --v3:#2357a6;
   --f-display:"Archivo",ui-sans-serif,system-ui,sans-serif;
   --f-body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
@@ -16,12 +17,12 @@
   --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#7f8a95; --line:#2a323a; --grid:#20272e; --trace:#cfd8df;
   --accent:#86b1ec; --accentbg:#1b2a3f;
   --eq:#9d75d8; --px:#e2683a; --su:#21ad7c; --no:#4a545e;
-  --good:#6fd39c; --goodbg:#16301f; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}}
+  --good:#6fd39c; --goodbg:#16301f; --warn:#f0b65a; --warnbg:#33260f; --v1:#e08a3c; --v2:#8a6430; --v3:#6f9fe0; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#7f8a95; --line:#2a323a; --grid:#20272e; --trace:#cfd8df;
   --accent:#86b1ec; --accentbg:#1b2a3f;
   --eq:#9d75d8; --px:#e2683a; --su:#21ad7c; --no:#4a545e;
-  --good:#6fd39c; --goodbg:#16301f; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}
+  --good:#6fd39c; --goodbg:#16301f; --warn:#f0b65a; --warnbg:#33260f; --v1:#e08a3c; --v2:#8a6430; --v3:#6f9fe0; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);padding:0 16px;margin:0}
 .wrap{max-width:1100px;margin:0 auto;padding-block:44px 80px;display:grid;gap:72px}
@@ -95,6 +96,9 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--grid);padding:1p
 .bt i{display:block;height:100%;background:var(--muted)}
 .bar.hi .bt i{background:var(--accent)} .bar.hi{color:var(--ink);font-weight:600}
 .bv{text-align:right}
+/* 4d progress bar */
+.prog{height:12px;background:var(--grid);border-radius:4px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -115,7 +119,7 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--grid);padding:1p
     </div>
   </div>
   <nav class="toc" aria-label="Stages">
-    <a href="#s1"><span>1</span>Streams</a><a href="#s2"><span>2</span>Sliding window</a><a href="#s3"><span>3</span>Detections</a><a href="#s4"><span>4</span>Association</a><a href="#s4b"><span>4b</span>Peak grouping</a><a href="#s4c"><span>4c</span>SNR without the origin</a><a href="#s5"><span>5</span>Label</a><a href="#s6"><span>6</span>Uncertainty</a><a href="#s7"><span>7</span>Ties</a><a href="#s8"><span>8</span>Mislabels</a>
+    <a href="#s1"><span>1</span>Streams</a><a href="#s2"><span>2</span>Sliding window</a><a href="#s3"><span>3</span>Detections</a><a href="#s4"><span>4</span>Association</a><a href="#s4b"><span>4b</span>Peak grouping</a><a href="#s4c"><span>4c</span>SNR without the origin</a><a href="#s4d"><span>4d</span>GPU re-run</a><a href="#s5"><span>5</span>Label</a><a href="#s6"><span>6</span>Uncertainty</a><a href="#s7"><span>7</span>Ties</a><a href="#s8"><span>8</span>Mislabels</a><a href="#s9"><span>9</span>New catalog</a>
   </nav>
 </header>
 
@@ -269,8 +273,58 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--grid);padding:1p
     </div>
     <div class="fig">
       <h3>What it takes to relabel the catalog</h3>
-      <p>The production detection logs store each detection's start, end and peak probability, but not the <b>time of the peak</b>. Using the middle of the detection instead of the peak loses most of the gain (0.872 instead of 0.884). So the full 2010–2026 catalog needs QuakeXNet re-run with peak times saved, plus one pass over the continuous data for SNR, before this rule can replace stage 4.</p>
+      <p>The production detection logs store each detection's start, end and peak probability, but not the <b>time of the peak</b>. Using the middle of the detection instead of the peak loses most of the gain (0.872 instead of 0.884). So the full 2010–2026 catalog needs QuakeXNet re-run with peak times saved, plus one pass over the continuous data for SNR, before this rule can replace stage 4. That re-run is finished (<a href="#s4d">4d</a>), and this rule now builds the whole catalog (<a href="#s9">9</a>).</p>
     </div>
+  </div>
+</section>
+
+<section id="s4d">
+  <div class="stagehead"><div class="num">4d</div><div>
+    <h2>Re-running detection for the whole catalog, on the GPU</h2>
+    <p>The rule from 4c needs two things the old logs do not have: the <b>time of each detection's peak</b> and the <b>SNR</b> around it. Getting them means running QuakeXNet again on every station-day since 2010. The old script ran the model on the CPU, one day at a time. The new script, <code>src/daily_detection_gpu.py</code>, does the same maths on the GPU and saves peak time and SNR with every detection.</p>
+  </div></div>
+
+  <div class="fig" id="s4drun">
+    <div class="controls" style="justify-content:space-between"><h3>Re-run status</h3><span class="pill n" id="s4dsnap"></span></div>
+    <div class="prog" role="progressbar" aria-label="Station-days processed" id="s4dbar"><i></i></div>
+    <div class="statrow" id="s4dstats"></div>
+    <div class="cap" id="s4druncap">Output is in <code>data/detection_gpu/&lt;year&gt;/</code>, one file per station-day, plus the 10 s probability curves.</div>
+  </div>
+
+  <div class="fig">
+    <h3>Check 1: does the GPU give the same probabilities as the CPU?</h3>
+    <div class="controls"><span class="cap">Class</span><div class="chips" id="s4dcls" role="group" aria-label="Class"></div></div>
+    <div class="tablewrap"><div id="s4dcurve" style="min-width:560px"></div></div>
+    <div class="legend"><span><i class="ln" style="height:7px;background:color-mix(in srgb,var(--ink2) 35%,transparent)"></i>CPU, the original seisbench code (wide, pale)</span><span><i class="ln" style="background:var(--ink)"></i>GPU, the new code (thin, on top)</span></div>
+    <div class="row2">
+      <div class="cap" id="s4dcurvecap"></div>
+      <div class="tablewrap"><table><thead><tr><th>Station, 1 Jul 2019</th><th class="num">Largest difference</th><th class="num">CPU</th><th class="num">GPU</th></tr></thead><tbody>
+        <tr><td>UW.RCM</td><td class="num">0.00001</td><td class="num">6.7 s</td><td class="num">1.2 s</td></tr>
+        <tr><td>CC.OBSR</td><td class="num">0.00001</td><td class="num">7.4 s</td><td class="num">2.9 s</td></tr>
+        <tr><td>UW.LON</td><td class="num">0.0014</td><td class="num">6.3 s</td><td class="num">1.2 s</td></tr>
+      </tbody></table></div>
+    </div>
+  </div>
+
+  <div class="fig">
+    <h3>Check 2: why the new detections differ from the old logs</h3>
+    <p>The GPU matches today's CPU code. Yet against the old production logs for July 2019, only <span id="s4dall"></span> of its detections match exactly. The reason is the age of the logs. They were written by older versions of the detection code, and two changes since then alter the output.</p>
+    <div class="tablewrap"><table><thead><tr><th>Logs written</th><th>What that code did differently</th><th class="num">Old detections reproduced exactly</th></tr></thead><tbody>
+      <tr><td><span class="dot" style="background:var(--v1)"></span>before 8 Apr 2026</td><td>Older script that ran the model on the raw stream. The 8 April change added resampling to 100 Hz and filling gaps before the model.</td><td class="num" id="s4dm1"></td></tr>
+      <tr><td><span class="dot" style="background:var(--v2)"></span>8 to 23 Apr 2026</td><td>Kept only the <b>first piece</b> of data per channel. After a data gap the rest of the day was dropped. Fixed on 23 April (<code>bbd3530</code>).</td><td class="num" id="s4dm2"></td></tr>
+      <tr><td><span class="dot" style="background:var(--v3)"></span>after 23 Apr 2026</td><td>Current code, which the GPU script reproduces.</td><td class="num">same as GPU</td></tr>
+    </tbody></table></div>
+    <div class="controls"><span class="cap">Station, 1 Jul 2019</span><div class="chips" id="s4dsta" role="group" aria-label="Station"></div><label for="s4dwin">Window start <input type="range" id="s4dwin" min="0" max="22" step="0.5" value="0"></label><span class="mono cap" id="s4dwinv"></span></div>
+    <div class="tablewrap"><div id="s4dstrip" style="min-width:560px"></div></div>
+    <div class="legend"><span><i class="sw" style="background:var(--eq)"></i>eq</span><span><i class="sw" style="background:var(--px)"></i>px</span><span><i class="sw" style="background:var(--su)"></i>su</span><span><i class="sw" style="background:var(--panel);border:1.5px solid var(--ink)"></i>outlined = identical in both</span></div>
+    <div class="cap" id="s4dstripcap"></div>
+  </div>
+
+  <div class="fig">
+    <h3>Which code wrote each year of the current catalog</h3>
+    <div class="tablewrap"><div id="s4dyears" style="min-width:560px"></div></div>
+    <div class="legend"><span><i class="sw" style="background:var(--v1)"></i>before 8 Apr</span><span><i class="sw" style="background:var(--v2)"></i>8 to 23 Apr (first-segment bug)</span><span><i class="sw" style="background:var(--v3)"></i>current code</span></div>
+    <div class="cap" id="s4dyearcap"></div>
   </div>
 </section>
 
@@ -363,6 +417,47 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--grid);padding:1p
   </div>
 </section>
 
+<section id="s9">
+  <div class="stagehead"><div class="num">9</div><div>
+    <h2>The new catalog, 2010–2025</h2>
+    <p>All the steps above, run on every station-day: the GPU detections from <a href="#s4d">4d</a>, grouped by peak time in 60 s windows, labelled with SNR-weighted sum_prob (<a href="#s4c">4c</a>), kept only when at least 3 stations detect the event. One more step joins <b>ghost</b> groups back into their event. A ghost forms when a few stations pick up an event late, so their detections land in a separate group just before or after the real one. Two groups are joined when they share stations and the earlier group has no energy of its own above the noise. Code: <code>src/associate_catalog.py</code>; output: <code>data/catalog_v2/</code>.</p>
+  </div></div>
+  <div class="fig">
+    <div class="controls" style="justify-content:space-between"><h3>What is in it</h3><span class="pill n" id="s9built"></span></div>
+    <div class="statrow" id="s9stats"></div>
+  </div>
+  <div class="fig">
+    <h3>Events per year</h3>
+    <div class="tablewrap"><div id="s9years" style="min-width:560px"></div></div>
+    <div class="legend"><span><i class="sw" style="background:var(--eq)"></i>eq</span><span><i class="sw" style="background:var(--px)"></i>px</span><span><i class="sw" style="background:var(--su)"></i>su</span><span><i class="ln" style="background:var(--ink)"></i>station-days with data (right axis)</span></div>
+    <div class="cap" id="s9yearcap"></div>
+  </div>
+  <div class="row2">
+    <div class="fig">
+      <h3>Checked against PNSN labels</h3>
+      <div class="tablewrap"><table><thead><tr><th>PNSN events</th><th class="num">n</th><th class="num">F1</th><th class="num">eq</th><th class="num">px</th><th class="num">su</th><th class="num">Missed</th></tr></thead><tbody id="s9val"></tbody></table></div>
+      <div class="cap">Columns eq, px and su give the share of each PNSN class that gets the same label. Missed means no catalog event with at least 3 stations near the PNSN time; it counts as wrong in F1. Script: <code>src/validate_catalog.py</code>.</div>
+    </div>
+    <div class="fig">
+      <h3>Did joining the ghosts help?</h3>
+      <dl class="kv" id="s9merge"></dl>
+      <div class="cap" id="s9mergecap"></div>
+    </div>
+  </div>
+  <div class="row2">
+    <div class="fig">
+      <h3>Where the labels go, 2018–2025</h3>
+      <div class="tablewrap"><table><thead><tr><th>PNSN ↓ · catalog →</th><th class="num">eq</th><th class="num">px</th><th class="num">su</th><th class="num">missed</th></tr></thead><tbody id="s9conf"></tbody></table></div>
+      <div class="cap" id="s9confcap"></div>
+    </div>
+    <div class="fig">
+      <h3>Can the score be trusted?</h3>
+      <div class="formula" id="s9cal"></div>
+      <div class="cap" id="s9calcap"></div>
+    </div>
+  </div>
+</section>
+
 <section>
   <div class="eyebrow">Summary</div>
   <h2>What the pipeline now reports for every event</h2>
@@ -381,6 +476,8 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--grid);padding:1p
 const SUM=/*__SUMMARY__*/;
 const EX=/*__EXAMPLES__*/;
 const ASSOC=/*__ASSOC__*/;
+const GPU=/*__GPU__*/;
+const CAT=/*__CATALOG__*/;
 </script>
 <script>
 /*__APP__*/
