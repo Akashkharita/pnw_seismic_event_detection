@@ -91,3 +91,7 @@ notebooks/abc.ipynb
 # Misc
 conda_packages.txt
 ReadMe
+
+# Notebook and script outputs (handoff notebooks 01/02, Slurm logs)
+outputs/
+data/cache/

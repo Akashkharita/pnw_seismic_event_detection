@@ -3,6 +3,8 @@ channels:
   - conda-forge
 
 dependencies:
+  # Full environment for every script and notebook in this repo (location, dashboards, analysis).
+  # For the event classifier and the detector alone (notebooks 01/02) use the smaller environment.yml.
   # Python (3.9 works; 3.10/3.11 also fine and better supported)
   - python=3.11
 
@@ -14,6 +16,7 @@ dependencies:
 
   # Seismology
   - obspy=1.4.1
+  - setuptools<81             # obspy 1.4.1 and seisbench 0.10.2 import pkg_resources, removed in setuptools 81
 
   - pip
 
@@ -21,6 +24,7 @@ dependencies:
       # --- Required for detection (EQ / PX / SU) -------------------------
       # CPU-only:  pip install torch --index-url https://download.pytorch.org/whl/cpu
       # CUDA 12.6: pip install torch --index-url https://download.pytorch.org/whl/cu126
+      - numpy<2              # keep pip from replacing conda's numpy 1.26 with 2.x (obspy 1.4.1 breaks on numpy 2)
       - torch==2.7.1
       - seisbench==0.10.2
 
@@ -42,7 +46,9 @@ dependencies:
       - folium
       - scikit-learn
       - umap-learn
-      - hdbscan
+      - h5py              # single_event_analysis, testing_surface_event_pickers notebooks
+      - seaborn           # quakexnet_diagnostic notebook
+      # pygmt (testing_surface_event_pickers notebook) needs GMT: conda install -c conda-forge pygmt
       - jupyterlab
 
       # --- Optional: real-time REST service (src/app.py) -----------------

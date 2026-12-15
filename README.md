@@ -9,6 +9,89 @@ End-to-end pipeline for building a 15-year catalog of surface seismic events nea
 | **Total located** | 128,541 |
 | **Period** | Jan 2010 – Dec 2025 |
 
+## Start here (PNSN): which repo, which notebook
+
+This repository is the one to use both to **classify events / update the event classifier** and to **run the classifier on continuous data as a detector**. You do not need any of my other repositories:
+
+| Repository | Role | Needed? |
+|---|---|---|
+| **pnw_seismic_event_detection** (this one) | Latest model weights, event classification, continuous detection, association, Tillicum job template | **Yes** |
+| PNW_Seismic_Event_Classification | Earlier study comparing feature-based ML and the first CNNs; its training notebooks read the PNW ML dataset from UW server paths | No |
+| Surface_Event_Detection, real_time_seismic_event_classification, quakexnet-explorer | Earlier prototypes, superseded by this repo (real_time_seismic_event_classification holds older QuakeXNet weights) | No |
+
+### The two notebooks
+
+| Notebook | Use it to | First step |
+|---|---|---|
+| [`notebooks/01_classify_and_update_event_classifier.ipynb`](notebooks/01_classify_and_update_event_classifier.ipynb) | Classify events (eq / px / su / noise) from a station and an onset time; fine-tune the model on your own labelled events and save new weights | Run the first cell; it loads `src/models/quakexnet/base.pt.v13` |
+| [`notebooks/02_continuous_detection_and_tillicum.ipynb`](notebooks/02_continuous_detection_and_tillicum.ipynb) | Run the model on continuous data, apply the detection rule, associate stations into events; command-line version for whole days; how to run it on Tillicum | Run the first cell; step 1 downloads 4 h of Rainier data from IRIS |
+
+### Is it self-contained?
+
+**Yes, for both notebooks and the scripts they call.** The repo includes:
+
+* model code: `src/quakexnet.py`, `src/load_model.py`
+* weights: `src/models/quakexnet/base.pt.v13` (latest) and `base.pt.v3`
+* classification: `src/event_classifier.py`
+* detection: `src/daily_detection_gpu.py`, `src/detect.py`
+* instrument response removal: `src/response.py`
+* association: `src/associate_catalog.py`
+* station list: `src/stations_rainier16.json`
+* sample data: `data/pnsn_sample_events.csv`, `data/pnsn_events_20200728.csv`
+
+**External requirements:**
+
+* Internet access to IRIS FDSN, for waveforms and StationXML. StationXML is cached in `~/.cache/quakexnet/stationxml`; set `QXN_STATIONXML_CACHE` to move it.
+* Optional: a CUDA GPU. Everything also runs on CPU.
+* Optional, UW only: `pnwstore`, for fast reads from the UW archive.
+
+**Not included, and not needed for the notebooks:**
+
+* Retraining v13 from scratch. This uses 280 s training traces built from the PNW ML dataset (Ni et al. 2023; in SeisBench as `PNW`, `PNWExotic`, `PNWNoise`), ESEC events and Rainier noise, on UW servers. Ask Akash if you want to retrain rather than fine-tune.
+* The catalog's second, event-level stage: phase pickers plus a gradient-boosting model over many stations.
+* The merge step of the association, which needs continuous envelopes. Run it with `--no_merge`.
+* The location and analysis notebooks further down this README. They read UW-internal paths.
+
+### Setup
+
+```bash
+git clone https://github.com/Akashkharita/pnw_seismic_event_detection.git
+cd pnw_seismic_event_detection
+conda env create -f environment.yml          # creates the "quakexnet" environment
+conda activate quakexnet
+python -m ipykernel install --user --name quakexnet
+cd notebooks && jupyter lab                   # open 01_... or 02_..., kernel "quakexnet"
+```
+
+If `conda env create` sits at "Solving environment" for many minutes (older conda with the classic solver), use `mamba env create -f environment.yml` or `conda env create --solver=libmamba -f environment.yml` instead. On a CPU-only machine you can install the smaller PyTorch build: `pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu`. `requirements.yml` is the larger environment for the location and analysis parts of this repo.
+
+### Models
+
+| File | Input | Trained | Used in the Rainier catalog for |
+|---|---|---|---|
+| `src/models/quakexnet/base.pt.v13` (latest) | 3-component ground velocity (response removed), 50 Hz, 100 s, 1–20 Hz spectrogram | PNW ML dataset + ESEC + Rainier summit surface events; onset anywhere from 30 s before to 90 s into the window; noise burial; test years 2021–2022 held out (`train_config.v13.json`) | Event labels (stage 2) |
+| `src/models/quakexnet/base.pt.v3` | 3-component counts, 50 Hz, 100 s, 1–20 Hz spectrogram | PNW ML dataset | Continuous detection (stage 1) |
+
+Both output probabilities in the order `eq, px, no, su`. With the detector, pass `--velocity` whenever you use v13 or weights fine-tuned from it.
+
+### Command line (whole days)
+
+```bash
+cd src
+python daily_detection_gpu.py --start 2020-07-28 --end 2020-07-31 --out ../outputs/det --station_file stations_rainier16.json
+python associate_catalog.py --det ../outputs/det --out ../outputs/det/catalog --no_merge
+```
+
+`--station_file` takes any JSON list of `{"net", "sta", "chn"}`, so other volcanoes or the whole network work the same way. Detections go to `<out>/<year>/NET.STA_<day>_events.csv`, with columns class, start, end, peak, max_prob and snr. The association writes `events.csv`, one row per event with time, n_sta, label and score.
+
+### Tillicum
+
+See section 7 of notebook 02 and `tillicum/run_detection.slurm`. **Not yet tested on Tillicum:** the Slurm account, partition and GPU-request lines are placeholders to check against the Tillicum documentation.
+
+---
+
+The rest of this README describes the original (v1) Rainier catalog pipeline and its analysis notebooks.
+
 ## Catalog Overview
 
 ![Catalog overview – event locations, monthly counts, and distance distribution](data/catalog_overview.png)

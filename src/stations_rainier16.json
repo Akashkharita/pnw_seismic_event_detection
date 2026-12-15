@@ -1,0 +1,82 @@
+[
+ {
+  "net": "UW",
+  "sta": "STAR",
+  "chn": "EH"
+ },
+ {
+  "net": "UW",
+  "sta": "RCM",
+  "chn": "HH"
+ },
+ {
+  "net": "UW",
+  "sta": "RCS",
+  "chn": "EH"
+ },
+ {
+  "net": "CC",
+  "sta": "OBSR",
+  "chn": "BH"
+ },
+ {
+  "net": "UW",
+  "sta": "RER",
+  "chn": "HH"
+ },
+ {
+  "net": "CC",
+  "sta": "PANH",
+  "chn": "BH"
+ },
+ {
+  "net": "UW",
+  "sta": "LON",
+  "chn": "EN"
+ },
+ {
+  "net": "UW",
+  "sta": "FMW",
+  "chn": "HH"
+ },
+ {
+  "net": "CC",
+  "sta": "MILD",
+  "chn": "BH"
+ },
+ {
+  "net": "CC",
+  "sta": "PARA",
+  "chn": "BH"
+ },
+ {
+  "net": "CC",
+  "sta": "COPP",
+  "chn": "BH"
+ },
+ {
+  "net": "CC",
+  "sta": "PR05",
+  "chn": "BH"
+ },
+ {
+  "net": "CC",
+  "sta": "RUSH",
+  "chn": "BH"
+ },
+ {
+  "net": "CC",
+  "sta": "PR04",
+  "chn": "BH"
+ },
+ {
+  "net": "CC",
+  "sta": "OPCH",
+  "chn": "BH"
+ },
+ {
+  "net": "CC",
+  "sta": "LONR",
+  "chn": "BH"
+ }
+]

@@ -1,0 +1,29 @@
+# Minimal environment for the event classifier and the continuous detector
+# (notebooks 01 and 02, src/event_classifier.py, src/daily_detection_gpu.py, src/associate_catalog.py).
+# For the location / analysis notebooks of the Rainier catalog use requirements.yml instead.
+#
+#   conda env create -f environment.yml
+#   conda activate quakexnet
+#
+# GPU: the torch wheel below is the default PyPI build (CUDA on Linux x86_64). On a CPU-only machine you can save
+# space with:  pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+name: quakexnet
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy=1.26.4
+  - scipy=1.13.1
+  - pandas=2.2.3
+  - matplotlib=3.9.4
+  - obspy=1.4.1
+  - setuptools<81             # obspy 1.4.1 and seisbench 0.10.2 import pkg_resources, removed in setuptools 81
+  - jupyterlab
+  - ipykernel
+  - pip
+  - pip:
+      - numpy<2              # keep pip from replacing conda's numpy 1.26 with 2.x (obspy 1.4.1 breaks on numpy 2)
+      - torch==2.7.1
+      - seisbench==0.10.2
+      # Optional, UW only: fast reads from the UW pnwstore archive (to 2022). Without it the scripts use IRIS FDSN.
+      # - pnwstore==0.2.1
