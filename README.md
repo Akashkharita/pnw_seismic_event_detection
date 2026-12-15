@@ -32,6 +32,7 @@ This repository is the one to use both to **classify events / update the event c
 
 * model code: `src/quakexnet.py`, `src/load_model.py`
 * weights: `src/models/quakexnet/base.pt.v13` (latest) and `base.pt.v3`
+* training: `src/train_quakexnet.py`; the training data is shared separately (`DATASET.md`)
 * classification: `src/event_classifier.py`
 * detection: `src/daily_detection_gpu.py`, `src/detect.py`
 * instrument response removal: `src/response.py`
@@ -47,7 +48,7 @@ This repository is the one to use both to **classify events / update the event c
 
 **Not included, and not needed for the notebooks:**
 
-* Retraining v13 from scratch. This uses 280 s training traces built from the PNW ML dataset (Ni et al. 2023; in SeisBench as `PNW`, `PNWExotic`, `PNWNoise`), ESEC events and Rainier noise, on UW servers. Ask Akash if you want to retrain rather than fine-tune.
+* The scripts that built the v13 training set. They read UW-internal storage. The finished training set is shared instead (see *Retraining v13 from scratch*).
 * The catalog's second, event-level stage: phase pickers plus a gradient-boosting model over many stations.
 * The merge step of the association, which needs continuous envelopes. Run it with `--no_merge`.
 * The location and analysis notebooks further down this README. They read UW-internal paths.
@@ -73,6 +74,20 @@ If `conda env create` sits at "Solving environment" for many minutes (older cond
 | `src/models/quakexnet/base.pt.v3` | 3-component counts, 50 Hz, 100 s, 1–20 Hz spectrogram | PNW ML dataset | Continuous detection (stage 1) |
 
 Both output probabilities in the order `eq, px, no, su`. With the detector, pass `--velocity` whenever you use v13 or weights fine-tuned from it.
+
+### Retraining v13 from scratch
+
+Notebook 01 *fine-tunes* v13 on a few labelled events. To *retrain* the whole model:
+
+1. Download the v13 training set (about 5.8 GB). [`DATASET.md`](DATASET.md) describes its format and how to add your own events.
+2. Run the training script:
+
+```bash
+cd src
+python train_quakexnet.py --data /path/to/quakexnet_v13_data --out ../outputs/retrain_v13
+```
+
+The defaults are v13's settings (`src/models/quakexnet/train_config.v13.json`). It needs a CUDA GPU (memory and time: see below). The script writes `best.pt`, `log.csv` and `config.json`. Use the new weights with `event_classifier.load("v13", weights="../outputs/retrain_v13/best.pt")`, or in the detector with `--weights ... --velocity`.
 
 ### Command line (whole days)
 

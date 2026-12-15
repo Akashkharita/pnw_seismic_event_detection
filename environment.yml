@@ -1,5 +1,6 @@
 # Minimal environment for the event classifier and the continuous detector
-# (notebooks 01 and 02, src/event_classifier.py, src/daily_detection_gpu.py, src/associate_catalog.py).
+# (notebooks 01 and 02, src/event_classifier.py, src/daily_detection_gpu.py, src/associate_catalog.py,
+# src/train_quakexnet.py).
 # For the location / analysis notebooks of the Rainier catalog use requirements.yml instead.
 #
 #   conda env create -f environment.yml
@@ -17,6 +18,8 @@ dependencies:
   - pandas=2.2.3
   - matplotlib=3.9.4
   - obspy=1.4.1
+  - h5py                     # training data (src/train_quakexnet.py)
+  - scikit-learn             # validation F1 during training
   - setuptools<81             # obspy 1.4.1 and seisbench 0.10.2 import pkg_resources, removed in setuptools 81
   - jupyterlab
   - ipykernel
