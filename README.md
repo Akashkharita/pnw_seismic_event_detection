@@ -19,21 +19,23 @@ This repository is the one to use both to **classify events / update the event c
 | PNW_Seismic_Event_Classification | Earlier study comparing feature-based ML and the first CNNs; its training notebooks read the PNW ML dataset from UW server paths | No |
 | Surface_Event_Detection, real_time_seismic_event_classification, quakexnet-explorer | Earlier prototypes, superseded by this repo (real_time_seismic_event_classification holds older QuakeXNet weights) | No |
 
-### The two notebooks
+### The notebooks
 
 | Notebook | Use it to | First step |
 |---|---|---|
 | [`notebooks/01_classify_and_update_event_classifier.ipynb`](notebooks/01_classify_and_update_event_classifier.ipynb) | Classify events (eq / px / su / noise) from a station and an onset time; fine-tune the model on your own labelled events and save new weights | Run the first cell; it loads `src/models/quakexnet/base.pt.v13` |
 | [`notebooks/02_continuous_detection_and_tillicum.ipynb`](notebooks/02_continuous_detection_and_tillicum.ipynb) | Run the model on continuous data, apply the detection rule, associate stations into events; command-line version for whole days; how to run it on Tillicum | Run the first cell; step 1 downloads 4 h of Rainier data from IRIS |
+| [`notebooks/03_stage2_event_classifier.ipynb`](notebooks/03_stage2_event_classifier.ipynb) | Stage 2: classify events again using all stations together (QuakeXNet + PhaseNet + surface-event picker, 21 features, gradient-boosted trees); a whole day through stage 1 and stage 2 | Run the first cell; it loads all models and fits the classifier |
 
 ### Is it self-contained?
 
-**Yes, for both notebooks and the scripts they call.** The repo includes:
+**Yes, for all three notebooks and the scripts they call.** The repo includes:
 
 * model code: `src/quakexnet.py`, `src/load_model.py`
 * weights: `src/models/quakexnet/base.pt.v13` (latest) and `base.pt.v3`
 * training: `src/train_quakexnet.py`; the training data is shared separately (`DATASET.md`)
 * classification: `src/event_classifier.py`
+* stage 2: `src/stage2.py`, `src/su_picker.py` + weights `src/models/su_picker/a4_s{0,1,2}`, training features `data/stage2/train_features.csv`, station QC `data/stage2/bad_spans.csv` (PhaseNet weights are downloaded by SeisBench on first use)
 * detection: `src/daily_detection_gpu.py`, `src/detect.py`
 * instrument response removal: `src/response.py`
 * association: `src/associate_catalog.py`
@@ -49,7 +51,7 @@ This repository is the one to use both to **classify events / update the event c
 **Not included, and not needed for the notebooks:**
 
 * The scripts that built the v13 training set. They read UW-internal storage. The finished training set is shared instead (see *Retraining v13 from scratch*).
-* The catalog's second, event-level stage: phase pickers plus a gradient-boosting model over many stations.
+* The envelope-based onset picking the catalog used before stage 2 (`event_split`). `stage2.py` takes the association time minus 25 s, or onsets you provide.
 * The merge step of the association, which needs continuous envelopes. Run it with `--no_merge`.
 * The location and analysis notebooks further down this README. They read UW-internal paths.
 
@@ -75,6 +77,23 @@ If `conda env create` sits at "Solving environment" for many minutes (older cond
 
 Both output probabilities in the order `eq, px, no, su`. With the detector, pass `--velocity` whenever you use v13 or weights fine-tuned from it.
 
+### Stage 2 (event-level classifier)
+
+Stage 1 labels an event by a vote of station probabilities. Stage 2 classifies each event again using all stations together, in three steps:
+
+1. Per station: QuakeXNet v13, PhaseNet P/S picks, and a surface-event onset picker.
+2. From those, 21 event features (S phases, S−P, slowness, amplitude decay, ...).
+3. A gradient-boosted tree classifier fitted on 2,619 labelled events from before 2021.
+
+```bash
+cd src
+python stage2.py --events ../outputs/det/catalog/events.csv --out ../outputs/stage2   # onset = t - 25 s
+```
+
+It writes `labels.csv`, `features.csv`, `qxn.csv` and `picks.csv`.
+
+On the 121 Rainier-catalog events of 28 Jul 2020 it reproduces the catalog's stage-2 labels (121/121), with probabilities within 0.033, using IRIS data. It is trained on the 16 Rainier stations, and some features are measured from the summit, so other volcanoes need refitting (notebook 03, section 3). It needs scikit-learn 1.6.1: version 1.9 changed the probabilities by up to 0.3 on the same features.
+
 ### Retraining v13 from scratch
 
 Notebook 01 *fine-tunes* v13 on a few labelled events. To *retrain* the whole model:
@@ -87,7 +106,7 @@ cd src
 python train_quakexnet.py --data /path/to/quakexnet_v13_data --out ../outputs/retrain_v13
 ```
 
-The defaults are v13's settings (`src/models/quakexnet/train_config.v13.json`). It needs a CUDA GPU (memory and time: see below). The script writes `best.pt`, `log.csv` and `config.json`. Use the new weights with `event_classifier.load("v13", weights="../outputs/retrain_v13/best.pt")`, or in the detector with `--weights ... --velocity`.
+The defaults are v13's settings (`src/models/quakexnet/train_config.v13.json`). It needs a CUDA GPU. On a UW server (RTX 3090), a fresh-clone run took 15.8 min, peaked at 9.7 GB of RAM and about 15.7 GB of GPU memory, and reached a best validation score of 0.792 (v13: 0.785). The script writes `best.pt`, `log.csv` and `config.json`. Use the new weights with `event_classifier.load("v13", weights="../outputs/retrain_v13/best.pt")`, or in the detector with `--weights ... --velocity`.
 
 ### Command line (whole days)
 

@@ -19,7 +19,7 @@ dependencies:
   - matplotlib=3.9.4
   - obspy=1.4.1
   - h5py                     # training data (src/train_quakexnet.py)
-  - scikit-learn             # validation F1 during training
+  - scikit-learn=1.6.1       # stage-2 classifier: the version the catalog used (1.9 changes p by up to 0.3); training F1
   - setuptools<81             # obspy 1.4.1 and seisbench 0.10.2 import pkg_resources, removed in setuptools 81
   - jupyterlab
   - ipykernel
