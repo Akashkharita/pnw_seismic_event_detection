@@ -98,7 +98,7 @@ On the 121 Rainier-catalog events of 28 Jul 2020 it reproduces the catalog's sta
 
 Notebook 01 *fine-tunes* v13 on a few labelled events. To *retrain* the whole model:
 
-1. Download the v13 training set (about 5.8 GB). [`DATASET.md`](DATASET.md) describes its format and how to add your own events.
+1. Download the v13 training set (about 5.8 GB) from Zenodo: [doi:10.5281/zenodo.25262174](https://doi.org/10.5281/zenodo.25262174). [`DATASET.md`](DATASET.md) describes its format and how to add your own events.
 2. Run the training script:
 
 ```bash

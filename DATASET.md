@@ -1,6 +1,6 @@
 # QuakeXNet v13 training set
 
-The data `src/train_quakexnet.py` trains on. With it, v13 can be retrained from scratch, or retrained with your own events added in the same format. **Download:** _link to be added_ (about 5.8 GB; `SHA256SUMS` lists the checksums).
+The data `src/train_quakexnet.py` trains on. With it, v13 can be retrained from scratch, or retrained with your own events added in the same format. **Download:** Zenodo, [doi:10.5281/zenodo.25262174](https://doi.org/10.5281/zenodo.25262174) (about 5.8 GB; `SHA256SUMS` lists the checksums).
 
 The scripts that built this set read the UW waveform archive (pnwstore) and UW server copies of the PNW ML dataset, so they are not part of this repo. You do not need them to retrain.
 
