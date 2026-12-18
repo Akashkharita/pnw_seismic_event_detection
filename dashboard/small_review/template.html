@@ -1,0 +1,171 @@
+<title>Which Is It</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #f4f6f7; --panel: #ffffff; --ink: #1a2228; --ink2: #4a5761; --muted: #74818b; --rule: #dde3e7; --hover: #eef2f4;
+  --accent: #2b6f8f; --su: #b7791f; --eq: #2b6f8f; --px: #3f8a5a; --no: #74818b; --uk: #8a5aa8;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161a; --panel: #182026; --ink: #e6ecef; --ink2: #b3bfc7; --muted: #8796a0; --rule: #2a353d; --hover: #1e282f;
+  --accent: #6fb3d2; --su: #d9a441; --eq: #6fb3d2; --px: #6cbf8a; --no: #8796a0; --uk: #b48ad0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161a; --panel: #182026; --ink: #e6ecef; --ink2: #b3bfc7; --muted: #8796a0; --rule: #2a353d; --hover: #1e282f;
+  --accent: #6fb3d2; --su: #d9a441; --eq: #6fb3d2; --px: #6cbf8a; --no: #8796a0; --uk: #b48ad0; color-scheme: dark }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.5; }
+main { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; display: grid; gap: 22px; }
+h1, h2 { font-family: var(--f-display); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(30px, 5vw, 42px); font-weight: 700; line-height: 1.05; }
+h2 { font-size: 20px; font-weight: 600; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.lede { color: var(--ink2); font-size: 17px; margin: 8px 0 0; max-width: 70ch; }
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.how div { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; font-size: 14px; color: var(--ink2); }
+.how b { display: block; font-family: var(--f-display); font-size: 16px; color: var(--ink); font-weight: 600; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.code { font-family: var(--f-mono); font-size: 14px; color: var(--ink2); }
+.prog { flex: 1 1 220px; display: flex; align-items: center; gap: 10px; font-family: var(--f-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.track { flex: 1; height: 8px; border-radius: 4px; background: var(--rule); overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+.fig { background: #fff; border-radius: 6px; border: 1px solid var(--rule); overflow: hidden; }
+.fig img { display: block; width: 100%; height: auto; }
+.choices { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+@media (max-width: 620px) { .choices { grid-template-columns: repeat(3, 1fr); } }
+.choice { font: 600 16px var(--f-display); padding: 12px 8px; border-radius: 6px; border: 2px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; gap: 2px; justify-items: center; }
+.choice small { font: 400 12px var(--f-body); color: var(--muted); }
+.choice kbd { font: 500 11px var(--f-mono); color: var(--muted); }
+.choice:hover { background: var(--hover); }
+.choice[aria-pressed="true"][data-v="su"] { border-color: var(--su); background: color-mix(in srgb, var(--su) 14%, var(--panel)); }
+.choice[aria-pressed="true"][data-v="eq"] { border-color: var(--eq); background: color-mix(in srgb, var(--eq) 14%, var(--panel)); }
+.choice[aria-pressed="true"][data-v="px"] { border-color: var(--px); background: color-mix(in srgb, var(--px) 14%, var(--panel)); }
+.choice[aria-pressed="true"][data-v="noise"] { border-color: var(--no); background: color-mix(in srgb, var(--no) 16%, var(--panel)); }
+.choice[aria-pressed="true"][data-v="unsure"] { border-color: var(--uk); background: color-mix(in srgb, var(--uk) 14%, var(--panel)); }
+.nav { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; align-items: center; }
+.btn { font: 500 14px var(--f-body); padding: 7px 14px; border-radius: 6px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+.btn:hover { background: var(--hover); }
+.btn:disabled { opacity: .45; cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.status { font-size: 13px; color: var(--muted); }
+.status.warn { color: var(--su); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; }
+.cell { font: 500 11px var(--f-mono); padding: 5px 0; text-align: center; border-radius: 4px; border: 1px solid var(--rule); background: var(--panel); color: var(--muted); cursor: pointer; }
+.cell[data-a="su"] { background: var(--su); color: #fff; border-color: var(--su); }
+.cell[data-a="eq"] { background: var(--eq); color: #fff; border-color: var(--eq); }
+.cell[data-a="px"] { background: var(--px); color: #fff; border-color: var(--px); }
+.cell[data-a="noise"] { background: var(--no); color: #fff; border-color: var(--no); }
+.cell[data-a="unsure"] { background: var(--uk); color: #fff; border-color: var(--uk); }
+.cell[aria-current="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+.note { font-size: 14px; color: var(--ink2); }
+textarea { width: 100%; min-height: 54px; font: 14px var(--f-body); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: 8px; }
+</style>
+<main>
+  <header>
+    <div class="eyebrow">Mt. Rainier · labeller disagreement · blind</div>
+    <h1>Which is it?</h1>
+    <p class="lede">40 events at UW.RCS (top) and UW.LO2 (bottom), on days without LO2's low hum. For most of them the two models disagree; a few are controls. Years and model labels are hidden and the order is shuffled. Pick what you think each one is; answers save as you go.</p>
+  </header>
+  <div class="how">
+    <div><b>Surface event (su)</b>Emergent, cigar-shaped, long. No sharp P then S. Energy mostly below ~8 Hz, often wandering.</div>
+    <div><b>Earthquake (eq)</b>Sharp onset, a P then a later, bigger S. Broad frequencies up to 20 Hz, then a clean decay.</div>
+    <div><b>Short impulsive (px)</b>A short, sharp burst or cluster of pops, a few seconds long, no cigar shape and no clear P-S pair: icequake, crack, blast-like.</div>
+    <div><b>Noise / other</b>No real event at both stations: wind, spikes, glitches, a burst at one station only.</div>
+    <div><b>Can't tell</b>Fine to use. A guess is worse than "can't tell".</div>
+  </div>
+  <section class="card" aria-label="Current event">
+    <div class="top">
+      <span class="code" id="code">E01</span>
+      <div class="prog"><span id="done">0 / 40</span><div class="track"><i id="bar"></i></div></div>
+    </div>
+    <div class="fig"><img id="img" alt="Waveforms and spectrograms at UW.RCS (top) and UW.LO2 (bottom), from 30 s before to 90 s after the event time"></div>
+    <div class="choices" role="group" aria-label="Your label">
+      <button class="choice" data-v="su">Surface event<small>rockfall, avalanche, flow</small><kbd>1</kbd></button>
+      <button class="choice" data-v="eq">Earthquake<small>P then S</small><kbd>2</kbd></button>
+      <button class="choice" data-v="px">Short impulsive<small>icequake, crack</small><kbd>3</kbd></button>
+      <button class="choice" data-v="noise">Noise / other<small>not an event</small><kbd>4</kbd></button>
+      <button class="choice" data-v="unsure">Can't tell<small>not sure</small><kbd>5</kbd></button>
+    </div>
+    <textarea id="note" placeholder="Optional note on this event (saved with the answer)"></textarea>
+    <div class="nav">
+      <button class="btn" id="prev">← Previous</button>
+      <span class="status" id="status">Connecting…</span>
+      <button class="btn" id="next">Next →</button>
+    </div>
+  </section>
+  <section class="card" aria-label="All events">
+    <h2>All events</h2>
+    <p class="note">Click a box to jump to it. Coloured = answered. When all are done, tell Claude; the results are worked out from your answers and the hidden key.</p>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+<script>
+const EV = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+let i = 0, ans = {}, ref = null, canWrite = true;
+try { const j = JSON.parse(localStorage.getItem("small_review") || "{}"); if (j && typeof j === "object") ans = j; } catch (e) {}
+function saveLocal() { try { localStorage.setItem("small_review", JSON.stringify(ans)); } catch (e) {} }
+function grid() {
+  const g = $("grid"); g.textContent = "";
+  EV.forEach((e, k) => { const b = document.createElement("button"); b.className = "cell"; b.textContent = e.code.slice(1);
+    if (ans[e.code]?.answer) b.dataset.a = ans[e.code].answer; if (k === i) b.setAttribute("aria-current", "true");
+    b.title = e.code + (ans[e.code]?.answer ? ": " + ans[e.code].answer : ""); b.onclick = () => { i = k; show(); }; g.append(b); });
+}
+function show() {
+  const e = EV[i]; $("code").textContent = e.code; $("img").src = e.img;
+  const a = ans[e.code] || {};
+  document.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === a.answer)));
+  $("note").value = a.note || "";
+  const n = EV.filter(x => ans[x.code]?.answer).length;
+  $("done").textContent = `${n} / ${EV.length}`; $("bar").style.width = (100 * n / EV.length) + "%";
+  $("prev").disabled = i === 0; $("next").disabled = i === EV.length - 1;
+  grid();
+}
+let pending = Promise.resolve();
+function put(code) {
+  saveLocal();
+  if (!ref || !canWrite) return;
+  const d = { answer: ans[code].answer || null, note: ans[code].note || "", at: new Date().toISOString() };
+  pending = pending.then(() => ref.doc(code).set(d)).then(() => { $("status").textContent = "Saved"; $("status").className = "status"; })
+    .catch(() => { $("status").textContent = "Not saved to the shared copy; kept in this browser"; $("status").className = "status warn"; });
+}
+function pick(v) {
+  const c = EV[i].code; ans[c] = { ...(ans[c] || {}), answer: v, note: $("note").value }; put(c);
+  if (i < EV.length - 1) { i++; } show();
+}
+document.querySelectorAll(".choice").forEach(b => b.onclick = () => pick(b.dataset.v));
+$("prev").onclick = () => { if (i > 0) { i--; show(); } };
+$("next").onclick = () => { if (i < EV.length - 1) { i++; show(); } };
+$("note").onchange = () => { const c = EV[i].code; ans[c] = { ...(ans[c] || {}), note: $("note").value }; put(c); };
+document.addEventListener("keydown", ev => {
+  if (ev.target.tagName === "TEXTAREA") return;
+  const m = { "1": "su", "2": "eq", "3": "px", "4": "noise", "5": "unsure" }[ev.key];
+  if (m) pick(m); else if (ev.key === "ArrowLeft") $("prev").click(); else if (ev.key === "ArrowRight") $("next").click();
+});
+show();
+(async () => {
+  let db = null;
+  try { db = window.claude ? await window.claude.use("db") : null; } catch (e) {}
+  if (!db) { $("status").textContent = "Answers are kept in this browser only"; $("status").className = "status warn"; return; }
+  try { const user = await window.claude.use("user"); const w = user ? await user.can("data.write") : null; if (w === false) canWrite = false; } catch (e) {}
+  ref = db.collection("answers");
+  const timer = setTimeout(() => { $("status").textContent = "Shared copy slow to answer; answers kept in this browser meanwhile"; }, 10000);
+  let first = true;
+  ref.onSnapshot(snap => {
+    clearTimeout(timer);
+    const docs = snap.docs || [];
+    docs.forEach(d => { const x = typeof d.data === "function" ? d.data() : d.data; if (x && x.answer) ans[d.id] = { answer: x.answer, note: x.note || "" }; });
+    if (first) {
+      first = false;
+      const local = Object.keys(ans).filter(c => ans[c]?.answer && !docs.some(d => d.id === c));
+      local.forEach(put);
+      const k = EV.findIndex(e => !ans[e.code]?.answer); if (k >= 0) i = k;
+      $("status").textContent = canWrite ? "Saving to the shared copy" : "View only: answers kept in this browser";
+    }
+    saveLocal(); show();
+  }, () => { clearTimeout(timer); $("status").textContent = "Shared copy unavailable; answers kept in this browser"; $("status").className = "status warn"; });
+})();
+</script>

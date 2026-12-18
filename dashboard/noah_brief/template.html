@@ -1,0 +1,1396 @@
+<title>Rainier Classifier Brief</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column built as a meeting agenda; each agenda item is a band with its own figure.
+   Look: helicorder paper and drum ink; class colors follow the observatory convention eq blue, surface amber, blast magenta. */
+:root {
+  --paper: #F7F8F6; --sheet: #FFFFFF; --ink: #17202B; --ink-2: #4A5563; --ink-3: #7B8594;
+  --rule: #DDE2E7; --grid: #EEF1F3; --accent: #0E6E6A; --accent-soft: #DCEFEC;
+  --trace: #1E2A38; --su: #C45A00; --eq: #1F6FB8; --px: #B5508F; --nodata: #E7EAEE;
+  --su-bg: rgba(196,90,0,.16); --eq-bg: rgba(31,111,184,.16); --px-bg: rgba(181,80,143,.18);
+  --hs-op: .55; --good: #2E7D32; --warn: #B26A00; --bad: #B3261E;
+  --f-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --f-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0F151C; --sheet: #151D26; --ink: #E6EBF0; --ink-2: #A9B4C0; --ink-3: #7C8896;
+  --rule: #273340; --grid: #1C2631; --accent: #4FC2B8; --accent-soft: #173533;
+  --trace: #C9D4DF; --su: #F08C3A; --eq: #5AA9F0; --px: #E08CC4; --nodata: #1E2833;
+  --su-bg: rgba(240,140,58,.20); --eq-bg: rgba(90,169,240,.20); --px-bg: rgba(224,140,196,.22);
+  --hs-op: .28; --good: #7BC67E; --warn: #E2A54A; --bad: #F08A80; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #0F151C; --sheet: #151D26; --ink: #E6EBF0; --ink-2: #A9B4C0; --ink-3: #7C8896;
+  --rule: #273340; --grid: #1C2631; --accent: #4FC2B8; --accent-soft: #173533;
+  --trace: #C9D4DF; --su: #F08C3A; --eq: #5AA9F0; --px: #E08CC4; --nodata: #1E2833;
+  --su-bg: rgba(240,140,58,.20); --eq-bg: rgba(90,169,240,.20); --px-bg: rgba(224,140,196,.22);
+  --hs-op: .28; --good: #7BC67E; --warn: #E2A54A; --bad: #F08A80; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--f-body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; letter-spacing: .01em; text-wrap: balance; margin: 0 }
+h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02 }
+h2 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.1 }
+h3 { font-size: 21px; line-height: 1.2 }
+p { margin: 0; max-width: 68ch }
+.mono, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums }
+.eyebrow { font: 600 12.5px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3) }
+.lede { color: var(--ink-2); font-size: 18px }
+.muted { color: var(--ink-3) }
+.small { font-size: 14px }
+a { color: var(--accent) }
+button, select { font: inherit }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+
+/* header */
+header { border-bottom: 1px solid var(--rule); background: var(--sheet) }
+header .wrap { padding-block: 34px 28px; display: grid; gap: 18px }
+.who { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--ink-2); font-size: 15px }
+.who b { color: var(--ink) }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; margin-top: 6px }
+.stat { background: var(--sheet); padding: 14px 16px; display: grid; gap: 4px; min-width: 0 }
+.stat .v { font: 600 30px/1 var(--f-display); letter-spacing: .01em }
+.stat .k { font-size: 13.5px; color: var(--ink-2); line-height: 1.35 }
+@media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+
+/* agenda nav */
+nav.agenda { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--rule) }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper) }
+nav.agenda .wrap { display: flex; gap: 4px; overflow-x: auto; padding-block: 8px; scrollbar-width: none }
+nav.agenda a { flex: none; text-decoration: none; color: var(--ink-2); font-size: 14px; padding: 6px 10px; border-radius: 4px; white-space: nowrap }
+nav.agenda a:hover { background: var(--grid); color: var(--ink) }
+nav.agenda a .t { font-family: var(--f-mono); font-size: 11.5px; color: var(--ink-3); margin-left: 6px }
+
+section { border-bottom: 1px solid var(--rule) }
+section > .wrap { padding-block: 44px; display: grid; gap: 22px }
+.sec-head { display: grid; gap: 8px }
+.sec-head .eyebrow span { color: var(--accent) }
+.panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 18px; min-width: 0 }
+.two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start }
+@media (max-width: 820px) { .two { grid-template-columns: minmax(0, 1fr) } }
+.say { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; color: var(--ink-2); font-size: 15.5px; max-width: 72ch }
+.say b { color: var(--ink) }
+
+/* pipeline */
+.pipe { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; position: relative }
+.stage { appearance: none; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); text-align: left; padding: 14px 14px 12px; cursor: pointer; display: grid; gap: 6px; position: relative; min-width: 0; margin-right: 14px; border-radius: 6px }
+.stage:last-child { margin-right: 0 }
+.stage:not(:last-child)::after { content: ""; position: absolute; right: -14px; top: 50%; width: 14px; height: 2px; background: var(--ink-3) }
+.stage:not(:last-child)::before { content: ""; position: absolute; right: -15px; top: calc(50% - 4px); border: 5px solid transparent; border-left-color: var(--ink-3); border-right: 0; z-index: 1 }
+.stage .n { font: 600 11.5px/1 var(--f-mono); color: var(--ink-3); letter-spacing: .06em }
+.stage .nm { font: 600 19px/1.1 var(--f-display) }
+.stage .io { font-size: 13px; color: var(--ink-2); line-height: 1.35 }
+.stage[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 -3px 0 var(--accent) }
+.stage:hover { border-color: var(--accent) }
+@media (max-width: 820px) {
+  .pipe { grid-template-columns: minmax(0, 1fr); gap: 12px }
+  .stage { margin-right: 0 }
+  .stage:not(:last-child)::after { right: auto; left: 24px; top: 100%; width: 2px; height: 12px }
+  .stage:not(:last-child)::before { display: none }
+}
+.detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px }
+@media (max-width: 720px) { .detail { grid-template-columns: minmax(0, 1fr) } }
+.detail dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 15px }
+.detail dt { color: var(--ink-3); font-size: 13.5px; padding-top: 1px }
+.detail dd { margin: 0 }
+.rt { background: var(--grid); border-radius: 4px; padding: 12px 14px; font-size: 15px; display: grid; gap: 6px }
+.rt .eyebrow { color: var(--accent) }
+
+/* shared controls */
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 5px; overflow: hidden; flex-wrap: wrap }
+.seg button { border: 0; background: var(--sheet); color: var(--ink-2); padding: 6px 10px; cursor: pointer; font-size: 14px; border-right: 1px solid var(--rule) }
+.seg button:last-child { border-right: 0 }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--sheet) }
+.btn { border: 1px solid var(--accent); background: var(--accent); color: var(--sheet); padding: 7px 14px; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 14px }
+.btn.ghost { background: transparent; color: var(--accent) }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; color: var(--ink-2); align-items: center }
+.sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 6px }
+.mk { display: inline-block; width: 0; height: 0; margin-right: 6px; vertical-align: 1px }
+.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--sheet); color: var(--ink); border: 1px solid var(--rule); border-radius: 5px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.18); max-width: 280px; line-height: 1.4 }
+.pill { display: inline-block; font: 600 12px/1 var(--f-mono); padding: 4px 6px; border-radius: 3px; text-align: center; color: var(--sheet) }
+.pill.su { background: var(--su) } .pill.eq { background: var(--eq) } .pill.px { background: var(--px) }
+.votes { display: grid; gap: 4px; font-size: 13.5px }
+.vote { display: grid; grid-template-columns: 70px 34px minmax(0, 1fr) 36px; gap: 8px; align-items: center }
+.vote .bar { height: 8px; background: var(--grid); border-radius: 2px; overflow: hidden }
+.vote .bar i { display: block; height: 100% }
+.probs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.probs div { background: var(--grid); border-radius: 4px; padding: 8px; display: grid; gap: 2px }
+.probs .v { font: 600 22px/1 var(--f-display) }
+
+/* charts */
+.chart-ctrl { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between }
+svg text { fill: var(--ink-2); font-family: var(--f-body); font-size: 12.5px }
+svg .axis line, svg .axis path { stroke: var(--rule) }
+svg .gridl { stroke: var(--grid) }
+.chart-box { overflow-x: auto }
+
+/* questions */
+.qgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
+@media (max-width: 760px) { .qgrid { grid-template-columns: minmax(0, 1fr) } }
+.qcard { display: grid; gap: 10px; align-content: start }
+.q { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 15px }
+.q input { margin-top: 4px; accent-color: var(--accent); width: 16px; height: 16px }
+.q label { cursor: pointer }
+.q .why { display: block; color: var(--ink-3); font-size: 13.5px }
+.q.done label { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--ink-3) }
+.notes textarea { width: 100%; min-height: 110px; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); color: var(--ink); padding: 10px; font: 15px/1.5 var(--f-body); resize: vertical }
+
+/* limits */
+.limits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px }
+@media (max-width: 860px) { .limits { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 560px) { .limits { grid-template-columns: minmax(0, 1fr) } }
+.lim { display: grid; gap: 8px; align-content: start; border-top: 3px solid var(--warn) }
+.lim .fix { font-size: 14px; color: var(--ink-2) }
+.lim .fix b { color: var(--ink) }
+
+/* pilot */
+.phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden }
+@media (max-width: 860px) { .phases { grid-template-columns: minmax(0, 1fr) } }
+.phase { background: var(--sheet); padding: 16px; display: grid; gap: 8px; align-content: start; border-right: 1px solid var(--rule); min-width: 0 }
+.phase:last-child { border-right: 0 }
+@media (max-width: 860px) { .phase { border-right: 0; border-bottom: 1px solid var(--rule) } .phase:last-child { border-bottom: 0 } }
+.phase .when { font: 600 12px/1 var(--f-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase }
+.phase ul { margin: 0; padding-left: 18px; font-size: 14.5px; color: var(--ink-2); display: grid; gap: 4px }
+.phase .gate { font-size: 13.5px; border-top: 1px dashed var(--rule); padding-top: 8px; color: var(--ink-2) }
+.phase .gate b { color: var(--ink) }
+.phase.first { background: var(--accent-soft) }
+.asks { display: grid; gap: 8px; padding-left: 20px; margin: 0 }
+footer .wrap { padding-block: 26px 40px; color: var(--ink-3); font-size: 13.5px; display: grid; gap: 6px }
+
+/* worked example */
+.ex-tabs { display: flex; flex-wrap: wrap; gap: 8px }
+.ex-tab { appearance: none; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); border-radius: 6px; padding: 10px 12px; cursor: pointer; text-align: left; display: grid; gap: 4px; min-width: 0; flex: 1 1 200px }
+.ex-tab[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); background: var(--accent-soft) }
+.ex-tab .nm { font: 600 17px/1.15 var(--f-display) }
+.ex-tab .sub { font-size: 12.5px; color: var(--ink-2) }
+.ex-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start }
+@media (max-width: 880px) { .ex-grid { grid-template-columns: minmax(0, 1fr) } }
+.slider-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
+.slider-row input[type=range] { flex: 1 1 240px; accent-color: var(--accent) }
+.slider-row .num { font-size: 13px; color: var(--ink-2); min-width: 15ch }
+canvas#rec { display: block; width: 100%; min-width: 560px }
+.stepnote { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; font-size: 14.5px; color: var(--ink-2); align-items: start }
+.stepnote .k { font: 600 13px/26px var(--f-mono); color: var(--sheet); background: var(--accent); border-radius: 50%; width: 26px; height: 26px; text-align: center }
+.stepnote b { color: var(--ink) }
+.specs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.specs figure { margin: 0; display: grid; gap: 4px; min-width: 0 }
+.specs canvas { width: 100%; height: auto; aspect-ratio: 38 / 30; border-radius: 3px; image-rendering: pixelated; background: var(--grid) }
+.specs figcaption { font-size: 12.5px; color: var(--ink-3) }
+.focus-btns { display: flex; gap: 8px; flex-wrap: wrap }
+.focus-btns button { border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); border-radius: 5px; padding: 6px 10px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; font-size: 14px }
+.focus-btns button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft) }
+.verdict { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); gap: 10px; align-items: center }
+@media (max-width: 620px) { .verdict { grid-template-columns: minmax(0, 1fr) } .verdict .arrow { transform: rotate(90deg); justify-self: center } }
+.verdict .arrow { font: 600 26px/1 var(--f-display); color: var(--ink-3); text-align: center }
+.vbar { display: grid; grid-template-columns: 92px minmax(0, 1fr) 44px; gap: 8px; align-items: center; font-size: 13.5px }
+.vbar .bar { height: 12px; background: var(--grid); border-radius: 2px; overflow: hidden }
+.vbar .bar i { display: block; height: 100% }
+.check { font: 600 14px/1.3 var(--f-body); padding: 8px 10px; border-radius: 5px; background: var(--grid) }
+.check.ok { color: var(--good) } .check.no { color: var(--bad) }
+
+/* association */
+.as-steps { display: flex; flex-wrap: wrap; gap: 6px }
+.as-steps button { border: 1px solid var(--rule); background: var(--sheet); color: var(--ink-2); border-radius: 5px; padding: 6px 10px; cursor: pointer; font-size: 13.5px }
+.as-steps button .mono { color: var(--ink-3); margin-right: 2px }
+.as-steps button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); border-color: var(--ink) }
+.as-steps button[aria-pressed="true"] .mono { color: var(--sheet) }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13.5px }
+.chip { background: var(--grid); border-radius: 4px; padding: 4px 8px; color: var(--ink-2) }
+.chip b { color: var(--ink) }
+canvas#as-cv { display: block; width: 100%; min-width: 620px; cursor: pointer }
+.as-say { min-height: 3.2em; font-size: 15px; color: var(--ink-2); max-width: 80ch }
+table.as-tab { border-collapse: collapse; font-size: 13.5px; width: 100% }
+table.as-tab th { text-align: left; font-weight: 600; color: var(--ink-3); font-size: 12px; padding: 4px 8px; border-bottom: 1px solid var(--rule) }
+table.as-tab td { padding: 4px 8px; border-bottom: 1px solid var(--grid) }
+table.as-tab tr.out td { color: var(--ink-3); text-decoration: line-through }
+table.as-tab tr.out td .pill { opacity: .45 }
+
+/* stage 2 */
+.s2row { display: grid; grid-template-columns: 54px 34px minmax(120px, 2fr) minmax(60px, 1fr) 34px 22px 22px 22px 22px minmax(90px, 1fr); gap: 8px; align-items: center; font-size: 13px; padding: 3px 4px; border-bottom: 1px solid var(--grid) }
+.s2row.s2head { color: var(--ink-3); font-size: 11.5px; font-weight: 600; border-bottom: 1px solid var(--rule) }
+.s2row.dim { opacity: .55 }
+.s2row:not(.s2head):hover { background: var(--grid) }
+.pbar { display: flex; height: 12px; border-radius: 2px; overflow: hidden; background: var(--grid) }
+.pbar i { display: block; height: 100% }
+.abar { height: 8px; background: var(--grid); border-radius: 2px; overflow: hidden } .abar i { display: block; height: 100%; background: var(--ink-2) }
+.pdot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid var(--rule); font-size: 10px; text-align: center; line-height: 12px; color: var(--ink-3) }
+.tags { display: flex; gap: 4px; flex-wrap: wrap } .tg { font: 600 10.5px/1 var(--f-mono); padding: 3px 5px; border-radius: 3px; background: var(--grid); color: var(--ink-2) } .tg.loud { background: var(--accent-soft); color: var(--accent) }
+.s2ev { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px }
+@media (max-width: 860px) { .s2ev { grid-template-columns: minmax(0, 1fr) } }
+.s2fig { margin: 0; display: grid; gap: 6px; min-width: 0 } .s2fig figcaption { font-size: 12.5px; color: var(--ink-3) }
+.fp { display: grid; gap: 2px }
+.fp-row { display: grid; grid-template-columns: 96px minmax(0, 1.3fr) minmax(120px, 1fr) 52px; gap: 10px; align-items: center; padding: 2px 4px; border-radius: 3px }
+.fp-row:hover { background: var(--grid) }
+@media (max-width: 700px) { .fp-row { grid-template-columns: 90px minmax(0, 1fr) 48px } .fp-row > span:nth-child(2) { display: none } }
+.grp-row { display: grid; grid-template-columns: 190px minmax(0, 1fr) 70px; gap: 8px; align-items: center }
+.lad { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) 50px 90px; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 4px }
+.lad .bar { height: 12px; background: var(--grid); border-radius: 2px; overflow: hidden } .lad .bar i { display: block; height: 100% }
+.lad.on { background: var(--accent-soft) }
+@media (max-width: 640px) { .lad { grid-template-columns: minmax(0, 1fr) 50px } .lad .bar, .lad > span:last-child { display: none } }
+.s2-3 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start }
+@media (max-width: 900px) { .s2-3 { grid-template-columns: minmax(0, 1fr) } }
+
+/* running it */
+.r-ctrl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center }
+.r-ctrl input[type=range] { accent-color: var(--accent); width: min(260px, 60vw) }
+.r-comp { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px }
+.cmp { border-collapse: collapse; width: 100%; font-size: 14px }
+.cmp th, .cmp td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--rule) }
+.cmp th { font: 600 12px/1.2 var(--f-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3) }
+.cmp td:first-child { color: var(--ink-3); font-size: 13px; white-space: nowrap }
+.cmp .rec { background: var(--accent-soft) }
+pre.code { margin: 0; background: var(--grid); border-radius: 5px; padding: 12px; font: 12.5px/1.5 var(--f-mono); overflow-x: auto; max-height: 420px }
+.users { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px }
+@media (max-width: 820px) { .users { grid-template-columns: minmax(0, 1fr) } }
+.users .panel { display: grid; gap: 8px; align-content: start }
+.users dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 10px; font-size: 14px }
+.users dt { color: var(--ink-3); font-size: 13px }
+.users dd { margin: 0 }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Meeting brief · PNSN / Cascades Volcano Observatory · December 2026</div>
+    <h1>An automatic surface-event classifier for Mount Rainier</h1>
+    <p class="lede">A two-stage classifier for the Rainier stations. Stage 1 is a small neural network at each station that labels every 100 s window as earthquake, surface event (rockfall, avalanche, ice fall, debris flow), explosion or noise. Stage 2 is an event-level model that combines the stations that detected the same event and gives it its final label. It has been run over 2010–2025 at Rainier. The goal is to run it in real time across the PNSN network; today is about how to get there, with Rainier as the tested starting point.</p>
+    <div class="who"><span><b>Akash Kharita</b> · PhD student, University of Washington</span><span><b>Noah Harper</b> · USGS CVO / PNSN</span></div>
+    <div class="stats" id="stats"></div>
+  </div>
+</header>
+
+<nav class="agenda" aria-label="Agenda">
+  <div class="wrap">
+    <a href="#what">What it does<span class="t">5′</span></a>
+    <a href="#inside">Inside one event<span class="t">10′</span></a>
+    <a href="#assoc">Detections to events<span class="t">8′</span></a>
+    <a href="#stage2">Stage 2<span class="t">8′</span></a>
+    <a href="#good">How good<span class="t">5′</span></a>
+    <a href="#run">Running it<span class="t">10′</span></a>
+    <a href="#ask">Your system<span class="t">15′</span></a>
+    <a href="#limits">Known limits<span class="t">5′</span></a>
+    <a href="#pilot">Pilot plan<span class="t">5′</span></a>
+  </div>
+</nav>
+
+<section id="what">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow"><span>Agenda 1</span> · 5 min</div>
+      <h2>What it does, in five steps</h2>
+      <p class="muted">Click a step to see its inputs, outputs and what it would need in real time.</p>
+    </div>
+    <div class="pipe" id="pipe" role="group" aria-label="Pipeline steps"></div>
+    <div class="panel detail" id="pipe-detail" aria-live="polite"></div>
+    <div class="say"><b>Why it matters:</b> PNSN analysts locate and keep earthquakes well, but most surface events on Rainier are never catalogued. Rockfalls, ice falls and avalanches are the everyday hazard on the volcano, and a consistent automatic record of them is what the hazard work needs.</div>
+    <div class="sec-head" style="margin-top:10px"><h3>From Rainier to the whole network</h3><p class="muted">Which parts already work anywhere in the PNSN footprint, and which were fitted to Rainier.</p></div>
+    <div class="limits" id="scope"></div>
+  </div>
+</section>
+
+<section id="inside">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow"><span>Agenda 2</span> · 10 min</div>
+      <h2>Inside one event: four real examples</h2>
+      <p class="muted">Each example is a PNSN-catalogued event, re-run through stage 1 exactly as the catalog run did (same weights, same preprocessing; probabilities reproduce to within 0.001). Pick an example, then drag the window across the record.</p>
+    </div>
+    <div class="ex-tabs" id="ex-tabs" role="group" aria-label="Examples"></div>
+    <div class="ex-grid">
+      <div class="panel" style="display:grid;gap:12px;padding:12px">
+        <div class="stepnote"><span class="k">1</span><div><b>Every station, one 100 s window at a time.</b> The shaded band is the window the model reads. The bar at the right of each trace is that station's answer for this window: earthquake, explosion, noise or surface event.</div></div>
+        <div class="slider-row">
+          <button class="btn" id="ex-play" type="button">Slide</button>
+          <input type="range" id="ex-t" min="-150" max="200" step="10" value="-120" aria-label="Window centre, seconds from onset">
+          <span class="num" id="ex-tlab"></span>
+        </div>
+        <div style="overflow-x:auto"><canvas id="rec" height="400" aria-label="Record section"></canvas></div>
+        <div class="legend" id="rec-legend"></div>
+        <p class="small muted" id="rec-say"></p>
+      </div>
+      <div class="panel" style="display:grid;gap:10px;padding:12px">
+        <h3 id="ex-title"></h3>
+        <p class="small muted" id="ex-note"></p>
+        <svg id="ex-map" viewBox="0 0 520 520" role="img" aria-label="Map of stations and event" style="width:100%;height:auto;border-radius:4px;background:var(--grid)"></svg>
+        <div class="legend small"><span><span class="mk" style="width:10px;height:10px;border-radius:50%;background:var(--ink-3)"></span>Station, coloured by its vote</span><span>★ Event</span><span>▲ Summit</span></div>
+      </div>
+    </div>
+    <div class="panel" style="display:grid;gap:14px">
+      <div class="stepnote"><span class="k">2</span><div><b>What the network actually sees.</b> The three spectrograms are the exact input the CNN gets for the current window at one station (east, north, vertical; 0–25 Hz over 100 s, scaled 0–1, brightened for display). Right: that station's smoothed probabilities for every window, with the detection rule drawn on: open at 0.15 (▲), close below 0.15 (▼), keep only if the peak (●) reaches 0.50; shaded = kept detection, hollow ○ = rise that peaked below 0.50 and was ignored. Dotted grey = noise.</div></div>
+      <div class="focus-btns" id="focus-btns"></div>
+      <div class="two">
+        <div class="specs" id="specs"></div>
+        <div id="pcurve"></div>
+      </div>
+      <p class="small muted" id="focus-say"></p>
+    </div>
+    <div class="panel" style="display:grid;gap:14px">
+      <div class="stepnote"><span class="k">3</span><div><b>Stage 2 turns station votes into one label.</b> Each station's strongest call near the onset is its vote. The event model weighs the votes with picks and amplitudes and gives the final probabilities.</div></div>
+      <div class="verdict">
+        <div id="votes" style="display:grid;gap:6px"></div>
+        <div class="arrow">→</div>
+        <div id="final" style="display:grid;gap:8px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="assoc">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow"><span>Agenda 3</span> · 8 min</div>
+      <h2>From station detections to events</h2>
+      <p class="muted">40 real minutes on 28 July 2020, 11:28–12:10 UTC, including the rockfall from the examples above. These are the catalog's own station detections, run through the association code step by step; the five events it produces are exactly the five in the catalog.</p>
+    </div>
+    <div class="panel" style="display:grid;gap:10px;padding:12px">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <div class="stepnote" style="flex:1 1 420px"><span class="k">0</span><div><b>How one station makes a detection.</b> Stage 1 gives a probability every 10 s; it is smoothed over 5 steps (50 s). A detection opens when a class's smoothed probability rises to <b>0.15</b> (▲), closes when it falls back below <b>0.15</b> (▼), and is kept only if its peak (●) reaches <b>0.50</b>. Hover the markers.</div></div>
+        <div style="display:flex;gap:8px;align-items:center"><label class="small muted" for="rule-sta">Station</label><select id="rule-sta" style="padding:6px 8px;border:1px solid var(--rule);border-radius:5px;background:var(--sheet);color:var(--ink)"></select></div>
+      </div>
+      <div class="chart-box" id="rule-chart"></div>
+      <div class="legend"><span><span class="sw" style="background:var(--eq)"></span>earthquake</span><span><span class="sw" style="background:var(--px)"></span>explosion</span><span><span class="sw" style="background:var(--su)"></span>surface event</span><span><span class="sw" style="background:var(--su-bg);outline:1px solid var(--su)"></span>kept: peak ≥ 0.50</span><span><span class="sw" style="background:repeating-linear-gradient(45deg,var(--grid) 0 3px,var(--ink-3) 3px 4px)"></span>ignored: peak &lt; 0.50</span></div>
+      <p class="small muted" id="rule-say"></p>
+      <p class="small muted">Check: re-running this rule on the saved probabilities of all stations gives back all 53 catalog detections of these 40 minutes, with the same start, end and peak.</p>
+    </div>
+    <div class="chips" id="as-chips"></div>
+    <div class="panel" style="display:grid;gap:12px;padding:12px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <div class="as-steps" id="as-steps" role="group" aria-label="Association steps"></div>
+        <div style="display:flex;gap:8px"><button class="btn ghost" id="as-prev" type="button">← Back</button><button class="btn" id="as-next" type="button">Next step →</button></div>
+      </div>
+      <p class="as-say" id="as-say"></p>
+      <div style="overflow-x:auto"><canvas id="as-cv" height="520" aria-label="Station detections and association"></canvas></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <div class="legend"><span><span class="sw" style="background:var(--eq)"></span>earthquake</span><span><span class="sw" style="background:var(--px)"></span>explosion</span><span><span class="sw" style="background:var(--su)"></span>surface event</span><span>◆ final catalog onset (letter = tier)</span><span>▼ PNSN event</span></div>
+        <button class="btn ghost" id="as-zoom" type="button">Zoom on selected group</button>
+      </div>
+    </div>
+    <div class="panel" id="as-detail" style="display:grid;gap:12px"></div>
+  </div>
+</section>
+
+<section id="stage2">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow"><span>Agenda 4</span> · 8 min</div>
+      <h2>Stage 2: one label per event</h2>
+      <p class="muted">Once association has found an event, stage 2 looks at it again as a whole. It re-runs the station network on fixed windows around the onset, adds amplitudes and three phase pickers, turns everything into 21 numbers, and a gradient-boosting model trained on 2,619 labelled events from before 2021 (PNSN analyst events plus curated summit surface events) gives the final probabilities. The four examples are the same as above; the refitted model reproduces their catalog probabilities exactly.</p>
+    </div>
+    <div class="ex-tabs" id="s2-tabs" role="group" aria-label="Stage 2 examples"></div>
+    <div class="panel" style="display:grid;gap:10px">
+      <div class="stepnote"><span class="k">1</span><div><b>What stage 2 collects at each station.</b> CNN probabilities on the most event-like of 7 windows around the onset; peak ground velocity (1–20 Hz) and SNR; PhaseNet P and S picks; and a surface-event picker that marks either a surface-event first arrival or an earthquake-type onset. Dots: fill = pick probability, ring = 0.5 or more. Faded rows do not count as detecting.</div></div>
+      <div style="overflow-x:auto"><div id="s2-sta" style="min-width:760px"></div></div>
+    </div>
+    <div class="panel" style="display:grid;gap:10px">
+      <div class="stepnote"><span class="k">2</span><div><b>Turning stations into evidence.</b> Amplitudes and pick times are compared across the network: how fast the shaking dies away from the loudest station, whether P picks move out like a real P wave, and how many stations near the summit see S waves or earthquake-type onsets.</div></div>
+      <div class="s2ev" id="s2-ev"></div>
+    </div>
+    <div class="s2-3">
+      <div class="panel" style="display:grid;gap:8px">
+        <div class="stepnote"><span class="k">3</span><div><b>The 21 numbers the model sees.</b> For each feature: the training events of each class (thin line = 10–90%, thick = middle half, tick = median; eq blue, px magenta, su amber) and this event (black line). Hover a row.</div></div>
+        <div class="fp" id="s2-fp"></div>
+      </div>
+      <div class="panel" style="display:grid;gap:14px;align-content:start">
+        <div class="stepnote"><span class="k">4</span><div><b>The answer, and what drove it.</b></div></div>
+        <div id="s2-ans" style="display:grid;gap:16px"></div>
+      </div>
+    </div>
+    <div class="two">
+      <div class="panel" style="display:grid;gap:10px">
+        <div class="stepnote"><span class="k">5</span><div><b>Among the training events.</b> Every dot is one of the 2,619 training events, coloured by its label; stars are the four examples. Pick any two features.</div></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label class="small muted" for="s2-x">x</label><select id="s2-x" style="padding:5px;border:1px solid var(--rule);border-radius:5px;background:var(--sheet);color:var(--ink)"></select><label class="small muted" for="s2-y">y</label><select id="s2-y" style="padding:5px;border:1px solid var(--rule);border-radius:5px;background:var(--sheet);color:var(--ink)"></select></div>
+        <div class="chart-box" id="s2-scatter"></div>
+      </div>
+      <div class="panel" style="display:grid;gap:10px;align-content:start">
+        <div class="stepnote"><span class="k">6</span><div><b>Why a second stage at all.</b> Macro F1 on PNSN Rainier events from 2021–22, none of them used in training, and the share of PNSN surface events wrongly called explosions.</div></div>
+        <div id="s2-ladder" style="display:grid;gap:4px"></div>
+        <p class="small muted">Measured with all stations within 22 km; the catalog uses the same model refitted on the 16-station network. The biggest single gain is from summarising the stations as an event; amplitudes and pickers then remove nearly all surface-event → explosion errors.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="good">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow"><span>Agenda 5</span> · 5 min</div>
+      <h2>How good it is against PNSN analysts</h2>
+      <p class="muted">Every PNSN-catalogued event near Rainier, 2010–2025, matched in time to the automatic catalog. "Found" counts events the classifier also detected, corrected for chance coincidences. "Labelled right" is the share of found events given the analyst's class.</p>
+    </div>
+    <div class="two">
+      <div class="panel" style="display:grid;gap:12px">
+        <div class="chart-ctrl"><h3>Found and labelled right</h3><div class="seg" id="era-seg" role="group" aria-label="Years"></div></div>
+        <div class="chart-box" id="val-chart"></div>
+        <div class="legend"><span><span class="sw" style="background:var(--ink-3)"></span>Found</span><span><span class="sw" style="background:var(--accent)"></span>Labelled right</span></div>
+      </div>
+      <div class="panel" style="display:grid;gap:12px">
+        <h3>What PNSN events were called</h3>
+        <div class="chart-box" id="conf-chart"></div>
+        <p class="small muted">The main confusion: 5–7% of earthquakes within 22 km are called surface events. Most of these are small, shallow summit events, some of which are low-frequency events with both P and S.</p>
+      </div>
+    </div>
+    <div class="two">
+      <div class="panel" style="display:grid;gap:12px">
+        <h3>Same model at other Cascade volcanoes</h3>
+        <div class="chart-box" id="xfer-chart"></div>
+        <p class="small muted">Station model only, no retraining, scored against PNSN labels. It transfers to St Helens and Hood. At Baker, 70% of surface events are called explosions because they are short and impulsive there.</p>
+      </div>
+      <div class="panel" style="display:grid;gap:12px">
+        <div class="chart-ctrl"><h3>What it has produced: 15 years</h3><div class="seg" id="tier-seg" role="group" aria-label="Quality tier"></div></div>
+        <div class="chart-box" id="cat-chart"></div>
+        <div class="legend" id="cat-legend"></div>
+        <p class="small muted">Tier A = at least 5 of the 8 long-running core stations share the onset; B = 5 or more of the 16 stations; C = 3–4 stations. Counts grow after 2022 because the network grew.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow"><span>Agenda 6</span> · 10 min</div>
+      <h2>Running it at PNSN</h2>
+      <p class="muted">How long it takes, live or once a day, what comes out, who it helps, and how analyst feedback flows back into the model. Times and costs are measured on this pipeline; the uses are proposals to discuss.</p>
+    </div>
+    <div class="panel" style="display:grid;gap:12px">
+      <h3>How long after the onset is a label ready?</h3>
+      <div class="r-ctrl">
+        <div class="seg" id="r-rule" role="group" aria-label="Event closing rule"></div>
+        <label class="small muted" for="r-latency">Data latency</label><input type="range" id="r-latency" min="0" max="120" step="5" value="10"><span class="mono small" id="r-latency-v">10 s</span>
+      </div>
+      <div class="chart-box" id="r-lat"></div>
+      <p class="small" id="r-lat-say"></p>
+      <p class="small muted">Stage 1 needs the onset 5–40 s into a 100 s window, plus 20 s for smoothing. Association can close an event a fixed 80 s after its first peak, or wait until every station's detection has ended, which sometimes takes many minutes on noisy stations. Stage 2 reads up to 170 s after the onset. Data latency is the one number we need from PNSN.</p>
+    </div>
+    <div class="panel" style="display:grid;gap:12px">
+      <div class="r-ctrl" style="justify-content:space-between"><h3>Compute</h3><div class="r-ctrl"><label class="small muted" for="r-sta">Stations</label><input type="range" id="r-sta" min="0" max="8" step="1" value="0"><span class="mono small" id="r-sta-v">16 stations</span></div></div>
+      <div class="r-comp" id="r-comp"></div>
+      <p class="small muted">Stage-1 rates measured on one real station-day (UW.RCM, 28 Jul 2020) with the production code. Stage-2 and association rates are for Rainier and grow with the number of events, not stations.</p>
+    </div>
+    <div class="panel" style="display:grid;gap:12px">
+      <div class="r-ctrl" style="justify-content:space-between"><h3>One day of data, step by step</h3><div class="seg" id="r-day-sort" role="group" aria-label="Sort stations"></div></div>
+      <p class="small muted" style="margin:0">28 Jul 2020, a busy day: 18 stations ran stage 1, 11 of them in the catalog's 16-station set, and 121 events were catalogued. All times are measured. Data come from pnwstore, the local miniSEED archive, so nothing is downloaded.</p>
+      <div class="r-ctrl small" id="r-day-key"></div>
+      <div class="chart-box" id="r-day"></div>
+      <p class="small" id="r-day-say"></p>
+      <div style="overflow-x:auto"><table class="cmp" id="r-day-tab"></table></div>
+      <p class="small muted">Read, clean and envelope were re-timed one station at a time, single-threaded. The model time is the production GPU run for that station-day and includes the 0.15/0.50 rule and the SNR. Association was re-run 3 times on one CPU thread. Stage-2 times are from the production run's log for that day; its waveform cutting ran on 32 CPU processes. Stage 2 has not been timed on CPU only.</p>
+    </div>
+    <div class="panel" style="display:grid;gap:10px">
+      <h3>Live, once a day, or both?</h3>
+      <div style="overflow-x:auto"><table class="cmp">
+        <tr><th></th><th>Live</th><th>Nightly batch</th><th class="rec">Both (suggested)</th></tr>
+        <tr><td>Label ready</td><td>~3 min after the onset</td><td>Next morning</td><td class="rec">Provisional in ~3 min, final next morning</td></tr>
+        <tr><td>Data used</td><td>Whatever has arrived; late packets and gaps are missed</td><td>Complete archive, backfilled gaps</td><td class="rec">Final version uses the complete day</td></tr>
+        <tr><td>Products</td><td>Label, tier</td><td>Label, tier, location, magnitude, QC flags</td><td class="rec">Live: label and tier; nightly: everything</td></tr>
+        <tr><td>Engineering</td><td>Streaming service, buffers, restarts, monitoring</td><td>One scheduled job, easy to rerun</td><td class="rec">Start with nightly; add live once it is trusted</td></tr>
+        <tr><td>Good for</td><td>Awareness of large events as they happen</td><td>Analyst review, the catalog of record, daily CVO summary</td><td class="rec">Both</td></tr>
+      </table></div>
+    </div>
+    <div class="two">
+      <div class="panel" style="display:grid;gap:10px">
+        <div class="r-ctrl" style="justify-content:space-between"><h3>What comes out</h3><div class="seg" id="r-out-tabs" role="group" aria-label="Output product"></div></div>
+        <div id="r-out"></div>
+      </div>
+      <div style="display:grid;gap:14px;align-content:start">
+        <h3>Who it helps</h3>
+        <div class="users" style="grid-template-columns:minmax(0,1fr)">
+          <div class="panel"><b>PNSN analysts</b><dl><dt>Gets</dt><dd>Pre-typed surface events and a short daily review queue</dd><dt>Needs</dt><dd>Next morning is enough</dd><dt>Gains</dt><dd>Fewer events to type by hand; consistent types for small events they skip today</dd></dl></div>
+          <div class="panel"><b>CVO volcano monitoring</b><dl><dt>Gets</dt><dd>Daily counts of rockfalls and avalanches by size and place; alerts for large ones</dd><dt>Needs</dt><dd>Daily; minutes for large events</dd><dt>Gains</dt><dd>A baseline of surface activity, so unusual rates stand out</dd></dl></div>
+          <div class="panel"><b>Hazard research</b><dl><dt>Gets</dt><dd>The full catalog with tiers, probabilities and flags</dd><dt>Needs</dt><dd>Monthly or on request</dd><dt>Gains</dt><dd>Consistent long-term record of mass movements on the volcano</dd></dl></div>
+        </div>
+      </div>
+    </div>
+    <div class="two">
+      <div class="panel" style="display:grid;gap:10px">
+        <h3>Analyst feedback and retraining</h3>
+        <div id="r-loop"></div>
+      </div>
+      <div style="display:grid;gap:14px;align-content:start">
+        <div class="panel" id="r-loop-detail" style="display:grid;gap:8px"></div>
+        <div class="panel" style="display:grid;gap:8px">
+          <div class="eyebrow">How many disagreements to review at Rainier</div>
+          <div id="r-dis"></div>
+          <p class="small muted">PNSN Rainier events per year (2021–25: ~800 earthquakes within 22 km, ~890 surface events, ~100 explosions within 100 km) times the 2021–25 match rates above: about 65 labelled differently and 45 missed, ~110 a year or roughly 2 a week. Manageable by hand.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ask">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow"><span>Agenda 7</span> · 15 min</div>
+      <h2>Questions for Noah about PNSN's system</h2>
+      <p class="muted">The most useful part of the meeting. Tick items as they are answered and keep notes below. Ticks and notes stay only in this browser.</p>
+    </div>
+    <div class="qgrid" id="qgrid"></div>
+    <div class="panel notes" style="display:grid;gap:8px"><label class="eyebrow" for="notes">Meeting notes</label><textarea id="notes" placeholder="Answers, names, links, follow-ups…"></textarea></div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow"><span>Agenda 8</span> · 5 min</div>
+      <h2>Known limits, stated up front</h2>
+      <p class="muted">Each of these is measured, and each has a check or fix that a real-time pilot would build in.</p>
+    </div>
+    <div class="limits" id="lims"></div>
+  </div>
+</section>
+
+<section id="pilot">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow"><span>Agenda 9</span> · 5 min</div>
+      <h2>A pilot that starts at Rainier and grows to the network</h2>
+      <p class="muted">Each phase has a gate. Nothing becomes operational until the shadow-mode numbers say so.</p>
+    </div>
+    <div class="phases" id="phases"></div>
+    <div class="panel" style="display:grid;gap:10px">
+      <h3>What I would ask for today</h3>
+      <ol class="asks">
+        <li>A pointer to how PNSN's real-time stack receives waveforms and stores event types (code, docs, or a person).</li>
+        <li>Agreement on Phase 1: classify PNSN's own Rainier events in shadow mode, with output that analysts never see unless they choose to.</li>
+        <li>Where a small service could run (a VM, a container, an existing processing host) and whether a CPU is enough.</li>
+        <li>A regular check-in, every two weeks, while Phase 1 runs.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap">
+  <div>Numbers: PNSN match <span class="mono">validate/v3_pnsn.json</span>; transfer test <span class="mono">other_volcanoes/report.txt</span>; catalog <span class="mono">catalog_v3.csv</span>.</div>
+  <div>Real-time latency and compute figures marked "estimate" are worked out from the window length and the archive re-run speed, not measured on a live feed.</div>
+</div></footer>
+
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const D = /*__DATA__*/null;
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k === "style") e.style.cssText = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } for (const k of kids) e.append(k instanceof Node ? k : document.createTextNode(String(k))); return e; };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = x => Math.round(x * 100) + "%";
+const fmt = n => n.toLocaleString("en-US");
+const NAME = { su: "Surface event", eq: "Earthquake", px: "Explosion" };
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+/* ---------- header stats ---------- */
+(() => {
+  const su = D.val["su | 2010-20"], su2 = D.val["su | 2021-25"];
+  const S = [
+    [fmt(D.cat.n), "events catalogued, 2010–2025, 16 stations within 20 km"],
+    [pct(Math.min(su.found, su2.found)) + "–" + pct(Math.max(su.found, su2.found)), "of PNSN surface events found automatically"],
+    [pct(Math.min(su.right, su2.right)) + "–" + pct(Math.max(su.right, su2.right)), "of those found are labelled surface event"],
+    ["71k", "parameters in the station model; small enough for a CPU"],
+  ];
+  for (const [v, k] of S) $("#stats").append(el("div", { class: "stat" }, el("div", { class: "v num" }, v), el("div", { class: "k" }, k)));
+})();
+
+/* ---------- pipeline ---------- */
+const STAGES = [
+  { nm: "Continuous data", io: "16 stations, 3 components", dl: [["Input", "Continuous waveforms from 16 UW and CC stations within 20 km of the summit, chosen for even coverage and long records."], ["Processing", "Resampled to 50 Hz and filtered 1–20 Hz."], ["Archive run", "Read from the PNW data store and IRIS for 2010–2025."]], rt: "Needs a live feed for the same 16 stations (SeedLink or an Earthworm ring). Missing stations are tolerated: an event needs only 3." },
+  { nm: "Stage 1: station model", io: "CNN, 4 classes incl. noise", dl: [["Model", "QuakeXNet, a 2-D CNN on spectrograms with about 71,000 parameters, trained on PNW analyst-labelled waveforms."], ["Window", "100 s of 3-component data, moved forward 10 s at a time."], ["Output", "Probabilities for earthquake, surface event, explosion and noise at each station."], ["Noise", "A station detection is made when the smoothed earthquake, surface or explosion probability peaks above 0.5. On quiet background some stations still cross it (see the examples below), so one station's call is never trusted alone."]], rt: "Estimate: a label needs the onset 5–40 s into the window, so a station's first stable call comes about 1–1.5 min after the onset, plus data latency. Archive speed: 102,086 station-days in 22.7 h on one GPU, limited by reading data, so 16 live stations are a light load." },
+  { nm: "Association", io: "≥3 stations agree", dl: [["Rule", "Station detections whose probability peaks fall within 60 s are grouped; one vote per station; at least 3 stations. Requiring several stations to agree in time is the main noise filter."], ["Split", "Groups that hold separate onsets more than 15 s apart are split into separate events."], ["Output", "Event onset time and the list of stations that saw it."]], rt: "Runs on a rolling buffer. An event can be closed once no new station has joined for about 40 s." },
+  { nm: "Stage 2: event model", io: "votes + picks + amplitudes", dl: [["Model", "A gradient-boosting model combines the station votes with phase-picker P/S probabilities and amplitudes."], ["Output", "p(surface), p(earthquake), p(explosion) and a margin used as confidence."], ["Why a second stage", "Single stations disagree on weak events. The event model fixes most of those disagreements."], ["Noise", "Stage 2 has no noise class: any event that reaches it gets one of the three labels. Residual noise is handled by tiers and QC flags (next step)."]], rt: "Milliseconds per event. Can return a provisional label at 3 stations and update it as more arrive." },
+  { nm: "Catalog products", io: "tier, location, size, flags", dl: [["Tier", "A, B or C by how many core stations share the onset."], ["Location", "Envelope-onset location for surface events, with a calibrated 90% error radius."], ["Size", "Local magnitude calibrated to ComCat ML, flat from 2010 to 2025."], ["Flags", "Bad station, multiple events in one window, quake-like shape."]], rt: "First real-time product could be the label and tier only. Location and size can follow." },
+];
+let stageSel = 1;
+function drawPipe() {
+  const P = $("#pipe"); P.replaceChildren();
+  STAGES.forEach((s, i) => P.append(el("button", { class: "stage", type: "button", "aria-pressed": String(i === stageSel), onclick: () => { stageSel = i; drawPipe(); } },
+    el("span", { class: "n" }, "STEP " + (i + 1)), el("span", { class: "nm" }, s.nm), el("span", { class: "io" }, s.io))));
+  const s = STAGES[stageSel], dl = el("dl");
+  for (const [k, v] of s.dl) dl.append(el("dt", {}, k), el("dd", {}, v));
+  $("#pipe-detail").replaceChildren(el("div", { style: "display:grid;gap:10px" }, el("h3", {}, s.nm), dl), el("div", { class: "rt" }, el("div", { class: "eyebrow" }, "In real time"), el("div", {}, s.rt)));
+}
+drawPipe();
+
+const tip = $("#tip");
+
+/* ---------- validation charts ---------- */
+const ROWS = [["su", "Surface events"], ["eq_in", "Earthquakes ≤22 km"], ["eq_out", "Earthquakes 22–75 km"], ["px", "Explosions"]];
+let era = "2021-25";
+["2010-20", "2021-25"].forEach(k => $("#era-seg").append(el("button", { type: "button", "aria-pressed": String(k === era), "data-k": k, onclick: () => { era = k; $("#era-seg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === era))); drawVal(); } }, k.replace("-", "–20"))));
+const NS = "http://www.w3.org/2000/svg";
+const sv = (tag, a = {}, txt) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); if (txt !== undefined) e.textContent = txt; return e; };
+function hover(node, lines) { node.addEventListener("mousemove", ev => { tip.replaceChildren(...lines.map((l, i) => el("div", i ? { class: "muted" } : { style: "font-weight:600" }, l))); tip.hidden = false; tip.style.left = Math.min(ev.clientX + 14, innerWidth - 290) + "px"; tip.style.top = (ev.clientY + 14) + "px"; }); node.addEventListener("mouseleave", () => tip.hidden = true); }
+function drawVal() {
+  const W = 460, L = 150, R = 44, rowH = 52, Hh = ROWS.length * rowH + 26, sx = (W - L - R);
+  const s = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: "100%", role: "img", "aria-label": "Found and labelled-right rates by class" });
+  for (const g of [0, .5, 1]) { s.append(sv("line", { x1: L + g * sx, x2: L + g * sx, y1: 0, y2: Hh - 20, class: "gridl" })); s.append(sv("text", { x: L + g * sx, y: Hh - 4, "text-anchor": "middle" }, pct(g))); }
+  ROWS.forEach(([k, nm], i) => {
+    const r = D.val[`${k} | ${era}`], y = i * rowH + 8;
+    s.append(sv("text", { x: 0, y: y + 12, style: `fill:var(--ink);font-weight:600` }, nm));
+    s.append(sv("text", { x: 0, y: y + 28 }, `n = ${fmt(r.n)}`));
+    [["found", "--ink-3", 0], ["right", "--accent", 18]].forEach(([f, c, dy]) => {
+      const w = r[f] * sx, b = sv("rect", { x: L, y: y + dy, width: w, height: 14, rx: 2, style: `fill:var(${c})` });
+      hover(b, [`${nm}, ${era.replace("-", "–20")}`, `${f === "found" ? "Found" : "Labelled right"}: ${pct(r[f])}`, `${fmt(r.n)} PNSN events`]);
+      s.append(b); s.append(sv("text", { x: L + w + 6, y: y + dy + 11, class: "num", style: "fill:var(--ink)" }, pct(r[f])));
+    });
+  });
+  $("#val-chart").replaceChildren(s); drawConf();
+}
+function drawConf() {
+  const W = 420, L = 150, R = 10, rowH = 40, Hh = ROWS.length * rowH + 30, sx = W - L - R;
+  const s = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: "100%", role: "img", "aria-label": "What PNSN events were labelled" });
+  ROWS.forEach(([k, nm], i) => {
+    const r = D.val[`${k} | ${era}`], y = i * rowH + 6; let x = L;
+    s.append(sv("text", { x: 0, y: y + 15, style: "fill:var(--ink)" }, nm));
+    for (const c of ["su", "eq", "px"]) { const v = r.as_[c] || 0; if (v <= 0) continue; const w = v * sx;
+      const b = sv("rect", { x: x + (x > L ? 2 : 0), y, width: Math.max(0, w - (x > L ? 2 : 0)), height: 22, rx: 2, style: `fill:var(--${c})` }); hover(b, [nm, `Called ${NAME[c].toLowerCase()}: ${(v * 100).toFixed(1)}%`]); s.append(b);
+      if (w > 34) s.append(sv("text", { x: x + w / 2, y: y + 15, "text-anchor": "middle", style: "fill:var(--sheet);font-weight:600;font-size:12px" }, pct(v)));
+      x += w; }
+  });
+  const ly = Hh - 8; let lx = L;
+  for (const c of ["su", "eq", "px"]) { s.append(sv("rect", { x: lx, y: ly - 9, width: 10, height: 10, rx: 2, style: `fill:var(--${c})` })); s.append(sv("text", { x: lx + 14, y: ly }, NAME[c])); lx += 92; }
+  $("#conf-chart").replaceChildren(s);
+}
+drawVal();
+
+/* ---------- transfer ---------- */
+(() => {
+  const W = 420, L = 86, R = 44, rowH = 50, T = D.transfer, Hh = T.length * rowH + 30, sx = W - L - R;
+  const s = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: "100%", role: "img", "aria-label": "Recall by volcano" });
+  for (const g of [0, .5, 1]) { s.append(sv("line", { x1: L + g * sx, x2: L + g * sx, y1: 0, y2: Hh - 26, class: "gridl" })); s.append(sv("text", { x: L + g * sx, y: Hh - 12, "text-anchor": "middle" }, pct(g))); }
+  T.forEach((t, i) => {
+    const y = i * rowH + 6;
+    s.append(sv("text", { x: 0, y: y + 18, style: "fill:var(--ink);font-weight:600" }, t.v));
+    [["su", 0], ["eq", 17]].forEach(([c, dy]) => { const [k, n] = t[c], v = k / n, w = v * sx;
+      const b = sv("rect", { x: L, y: y + dy, width: w, height: 13, rx: 2, style: `fill:var(--${c})` });
+      hover(b, [`${t.v}: ${NAME[c].toLowerCase()}s`, `${k} of ${n} PNSN events called ${c} (${pct(v)})`, c === "su" ? `Called explosion: ${pct(t.su_as_px)}` : ""]); s.append(b);
+      s.append(sv("text", { x: L + w + 6, y: y + dy + 11, class: "num", style: "fill:var(--ink)" }, pct(v))); });
+  });
+  let lx = L; for (const c of ["su", "eq"]) { s.append(sv("rect", { x: lx, y: Hh - 9, width: 10, height: 10, rx: 2, style: `fill:var(--${c})` })); s.append(sv("text", { x: lx + 14, y: Hh }, NAME[c] + "s found as such")); lx += 170; }
+  $("#xfer-chart").replaceChildren(s);
+})();
+
+/* ---------- catalog by year ---------- */
+let tier = "all";
+[["all", "All tiers"], ["AB", "A + B"], ["A", "A only"]].forEach(([k, nm]) => $("#tier-seg").append(el("button", { type: "button", "aria-pressed": String(k === tier), "data-k": k, onclick: () => { tier = k; $("#tier-seg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === tier))); drawCat(); } }, nm)));
+for (const c of ["su", "eq", "px"]) $("#cat-legend").append(el("span", {}, el("span", { class: "sw", style: `background:var(--${c})` }), NAME[c]));
+function drawCat() {
+  const yrs = Object.keys(D.cat.by_year).sort(), keep = tier === "all" ? ["A", "B", "C"] : tier === "AB" ? ["A", "B"] : ["A"];
+  const rows = yrs.map(y => { const o = { y }; for (const c of ["su", "eq", "px"]) o[c] = keep.reduce((s, t) => s + ((D.cat.by_year[y][t] || {})[c] || 0), 0); o.tot = o.su + o.eq + o.px; return o; });
+  const W = 440, L = 44, R = 6, T = 10, B = 24, Hh = 250, mx = Math.max(...rows.map(r => r.tot)), nice = Math.ceil(mx / 10000) * 10000, sy = (Hh - T - B) / nice, bw = (W - L - R) / rows.length;
+  const s = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: "100%", role: "img", "aria-label": "Catalogued events per year" });
+  for (let g = 0; g <= nice; g += nice / 4) { const y = Hh - B - g * sy; s.append(sv("line", { x1: L, x2: W - R, y1: y, y2: y, class: "gridl" })); s.append(sv("text", { x: L - 6, y: y + 4, "text-anchor": "end", class: "num" }, g >= 1000 ? (g / 1000) + "k" : g)); }
+  rows.forEach((r, i) => {
+    let y = Hh - B; const x = L + i * bw + 2, w = bw - 4;
+    for (const c of ["su", "eq", "px"]) { const h = r[c] * sy; if (h <= 0) continue; const b = sv("rect", { x, y: y - h, width: w, height: Math.max(0, h - 1.5), style: `fill:var(--${c})` }); s.append(b); y -= h; }
+    const hit = sv("rect", { x: L + i * bw, y: T, width: bw, height: Hh - T - B, style: "fill:transparent" });
+    hover(hit, [`${r.y} · ${fmt(r.tot)} events`, `Surface ${fmt(r.su)} · Earthquake ${fmt(r.eq)} · Explosion ${fmt(r.px)}`]); s.append(hit);
+    if (i % 3 === 0 || i === rows.length - 1) s.append(sv("text", { x: L + i * bw + bw / 2, y: Hh - 6, "text-anchor": "middle", class: "num" }, "'" + r.y.slice(2)));
+  });
+  $("#cat-chart").replaceChildren(s);
+}
+drawCat();
+
+/* ---------- questions ---------- */
+const QS = [
+  ["How PNSN works today", [
+    ["Who sets the event type for Rainier events now, and how?", "Analyst only, or does an automatic step suggest a type?"],
+    ["Where is the event type stored (AQMS database, QuakeML, ComCat)?", "Decides what format the classifier's output must take."],
+    ["Do analysts review every Rainier surface event, or only the large ones?", "Tells us which events have no label today."],
+  ]],
+  ["Data and latency", [
+    ["How would a new process receive waveforms: SeedLink, an Earthworm ring, or a database?", "The station model needs 100 s windows at every station it runs on."],
+    ["How many stations run in real time, and how many are vertical-only?", "Stage 1 expects 3 components; sizes the network-wide load."],
+    ["What is the typical data latency for the CC and UW Rainier stations?", "Adds directly to the time-to-label."],
+    ["How are station outages and gain changes announced?", "The classifier's labels shift when stations drop out."],
+  ]],
+  ["Running it", [
+    ["Where could a small service run: a VM, a container, an existing host?", "CPU is likely enough; a GPU is not needed for 16 stations."],
+    ["Python with PyTorch: is that acceptable on PNSN systems?", "Or does it need packaging (Docker, ONNX)?"],
+    ["Who would own it after I graduate?", "Maintenance and retraining plan."],
+  ]],
+  ["What would be useful", [
+    ["What would analysts or CVO actually use: a label, an alert, a daily summary?", "Shapes Phase 2."],
+    ["Is there interest in other volcanoes (St Helens, Hood, Baker)?", "Transfer works at St Helens and Hood; Baker needs work."],
+    ["Your own work on volcanic event classification: what overlaps?", "Avoid building the same thing twice."],
+  ]],
+];
+(() => {
+  const done = store.get("nb.q", {});
+  QS.forEach(([g, items], gi) => {
+    const card = el("div", { class: "panel qcard" }, el("h3", {}, g));
+    items.forEach(([q, why], qi) => {
+      const id = `q${gi}${qi}`, cb = el("input", { type: "checkbox", id }); cb.checked = !!done[id];
+      const row = el("div", { class: "q" + (cb.checked ? " done" : "") }, cb, el("label", { for: id }, q, el("span", { class: "why" }, why)));
+      cb.addEventListener("change", () => { done[id] = cb.checked; store.set("nb.q", done); row.classList.toggle("done", cb.checked); });
+      card.append(row);
+    });
+    $("#qgrid").append(card);
+  });
+  const n = $("#notes"); n.value = store.get("nb.notes", ""); let tmo; n.addEventListener("input", () => { clearTimeout(tmo); tmo = setTimeout(() => store.set("nb.notes", n.value), 400); });
+})();
+
+/* ---------- scope ---------- */
+const SCOPE = [
+  ["Stage 1 station model", "--good", "Ready to try network-wide", "Trained on 200,000+ PNSN analyst-labelled events, 2001–2023, from across the Pacific Northwest. Without retraining it already works at St Helens and Hood.", "Check per region against PNSN event types; Baker shows it can fail where events look different."],
+  ["Stage 2 event model", "--warn", "Fitted to Rainier", "Trained on Rainier stations and Rainier PNSN labels. Its inputs (votes, picks, amplitudes) depend on the station set and distances.", "Refit per region, or build a station-agnostic version that takes any set of stations."],
+  ["Detection and association", "--warn", "Rainier-specific", "Our own detector and 16-station association exist only for Rainier.", "Network-wide, start from PNSN's own events: run stage 1 at the stations that picked each event and vote. No new detector needed."],
+];
+for (const [h, c, st, p, f] of SCOPE) $("#scope").append(el("div", { class: "panel lim", style: `border-top-color:var(${c})` }, el("span", { class: "eyebrow", style: `color:var(${c})` }, st), el("h3", {}, h), el("p", { class: "small" }, p), el("div", { class: "fix" }, el("b", {}, "Next: "), f)));
+
+/* ---------- limits ---------- */
+const LIMS = [
+  ["Labels depend on which stations run", "The surface/earthquake split of weak events moves by about 6 points depending on which stations ran, and it stepped when the network grew in 2022.", "Fix the 16-station set, log outages, and flag events whose label changes with the station set."],
+  ["Trained on a specific window position", "The station model expects the onset 5–40 s into its 100 s window. Windows that hold only the coda drift toward 'surface event'.", "Classify the peak-aligned window, as the catalog already does."],
+  ["Past scores are partly in-sample", "Most PNSN Rainier surface events up to 2021 were in the training data, so scores on them are optimistic.", "Shadow mode on new events is the honest test. That is the point of Phase 1."],
+  ["Some small summit earthquakes look like surface events", "5–7% of nearby earthquakes are called surface. Many are low-frequency summit events with P and S.", "Ship the confidence and a quake-like flag, and let analysts decide."],
+  ["Weak events can be noise", "Stage 2 has no noise class, so noise that reaches 3 stations at once gets a label. Three in four surface events are tier C (3–4 stations), where this happens most, and PNSN has no labels for most of them.", "Start with tier A and B only; use the bad-station and coherence flags; add a noise class to stage 2 or review tier C before using it."],
+  ["Transfer is not automatic", "St Helens and Hood work; Baker surface events are called explosions 70% of the time.", "Check each volcano and region on PNSN labels before turning it on."],
+  ["Station type matters", "Stage 1 takes 3 components. On vertical-only stations the missing channels are filled, and we have seen labels shift with the number of components.", "Measure accuracy separately for 3-component and vertical-only stations before network-wide use."],
+];
+for (const [h, p, f] of LIMS) $("#lims").append(el("div", { class: "panel lim" }, el("h3", {}, h), el("p", { class: "small" }, p), el("div", { class: "fix" }, el("b", {}, "Plan: "), f)));
+
+/* ---------- pilot ---------- */
+const PH = [
+  ["Phase 0 · now – Jan", "Replay", ["Run the pipeline on archived data in the exact format PNSN's live system produces.", "Agree on the output format."], "Same labels as the archive run on the test weeks."],
+  ["Phase 1 · ~3 months", "Shadow mode at Rainier", ["Label PNSN's own Rainier events automatically.", "Log labels beside the analysts'; nobody acts on them.", "Track agreement, latency and outages each week."], "Agreement with analysts on new, unseen events matches the archive numbers."],
+  ["Phase 2 · next", "Shadow mode network-wide", ["Run stage 1 at the stations that picked each PNSN event, anywhere in the network.", "Compare with analyst event types by region: earthquake vs blast vs surface event.", "Refit stage 2 where needed."], "Agreement holds region by region, and on 3-component and vertical-only stations alike."],
+  ["Phase 3 · later", "Independent surface-event detection", ["Detect events PNSN does not catalogue, volcano by volcano: Rainier, then St Helens and Hood.", "Tier A and B first; daily summary for analysts.", "Baker only after retraining."], "Analyst spot checks agree; false-alarm rate acceptable to PNSN."],
+];
+PH.forEach(([when, nm, items, gate], i) => $("#phases").append(el("div", { class: "phase" + (i === 1 ? " first" : "") }, el("span", { class: "when" }, when), el("h3", {}, nm), el("ul", {}, ...items.map(t => el("li", {}, t))), el("div", { class: "gate" }, el("b", {}, "Gate: "), gate))));
+
+/* ---------- worked examples ---------- */
+const EXS = D.ex.examples, MAP = D.ex.map;
+const EXNAME = { su: "Rockfall / ice fall", eq: "Earthquake", px: "Quarry blast", hard: "Hard case" };
+const PC = [["eq", "--eq"], ["px", "--px"], ["no", "--rule"], ["su", "--su"]];   // stored probability order
+const PNAME = { eq: "earthquake", px: "explosion", no: "noise", su: "surface event" };
+let exI = 0, exT = -120, focI = 0, exPlay = null, hoverSta = null;
+const gunz = async b => new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+const exCache = {};
+async function exData(i) {
+  if (exCache[i]) return exCache[i];
+  const e = EXS[i];
+  const disp = await Promise.all(e.stations.map(s => s.disp ? gunz(s.disp).then(u => new Int8Array(u.buffer)) : null));
+  const specs = await Promise.all(e.focus.map(f => gunz(f.spec)));
+  return (exCache[i] = { disp, specs });
+}
+EXS.forEach((e, i) => $("#ex-tabs").append(el("button", { class: "ex-tab", type: "button", "aria-pressed": String(i === exI), "data-i": i, onclick: () => { exI = i; focI = 0; stopEx(); exT = -120; $("#ex-t").value = exT; $("#ex-tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.i === exI))); drawEx(); } },
+  el("span", { class: "eyebrow" }, EXNAME[e.key]), el("span", { class: "nm" }, e.title), el("span", { class: "sub mono" }, e.onset.replace("T", " ") + " UTC"))));
+for (const [k, c] of PC) $("#rec-legend").append(el("span", {}, el("span", { class: "sw", style: `background:var(${c})` }), PNAME[k]));
+$("#ex-t").addEventListener("input", ev => { exT = +ev.target.value; stopEx(); drawEx(); });
+$("#ex-play").addEventListener("click", () => exPlay ? stopEx() : startEx());
+function startEx() {
+  if (exT >= 200) exT = -150;
+  $("#ex-play").textContent = "Stop"; $("#ex-play").classList.add("ghost");
+  exPlay = setInterval(() => { exT += 10; if (exT > 200) { stopEx(); return; } $("#ex-t").value = exT; drawEx(); }, 450);
+}
+function stopEx() { clearInterval(exPlay); exPlay = null; $("#ex-play").textContent = "Slide"; $("#ex-play").classList.remove("ghost"); }
+const near = (arr, t) => { let b = 0; for (let i = 1; i < arr.length; i++) if (Math.abs(arr[i] - t) < Math.abs(arr[b] - t)) b = i; return b; };
+
+async function drawEx() {
+  const e = EXS[exI], X = await exData(exI);
+  $("#ex-tlab").textContent = `window ${exT - 50 >= 0 ? "+" : ""}${exT - 50} to ${exT + 50 >= 0 ? "+" : ""}${exT + 50} s`;
+  $("#ex-title").textContent = e.title;
+  const pn = e.pnsn, ptype = { eq: "earthquake", su: "surface event", px: "explosion" }[pn.type];
+  $("#ex-note").textContent = `PNSN ${pn.evid}: ${ptype}${pn.mag != null ? ", ML " + pn.mag.toFixed(2) : ""}, ${pn.dist} km from the summit. ${e.note}`;
+  drawRec(e, X); drawMap(e); drawFocus(e, X); drawVerdict(e);
+  const pre = e.stations.filter(s => s.tc.some((t, i) => t + 50 < 0 && Math.max(s.ps[i][0], s.ps[i][1], s.ps[i][3]) >= 0.5));
+  $("#rec-say").textContent = `Background check: in windows that end before the onset, ${pre.length} of ${e.stations.length} stations still cross 0.5 for a non-noise class at least once (${pre.map(s => s.id.split(".")[1]).join(", ") || "none"}). Each of those would be a single-station false alarm; the event only exists because many stations agree at the onset.`;
+}
+
+function drawRec(e, X) {
+  const cv = $("#rec"), cx = cv.getContext("2d"), dpr = window.devicePixelRatio || 1;
+  const S = e.stations, rowH = 34, top = 22, Hh = top + S.length * rowH + 8, W = cv.clientWidth;
+  cv.style.height = Hh + "px"; cv.width = W * dpr; cv.height = Hh * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const L = 92, R = 96, pw = W - L - R, t0 = -e.pre, t1 = e.post, sx = pw / (t1 - t0), X0 = t => L + (t - t0) * sx;
+  cx.clearRect(0, 0, W, Hh);
+  // window band
+  cx.fillStyle = css("--accent-soft"); cx.fillRect(X0(exT - 50), top - 4, 100 * sx, S.length * rowH + 4);
+  cx.fillStyle = css("--accent"); cx.fillRect(X0(exT - 50), top - 4, 1.5, S.length * rowH + 4); cx.fillRect(X0(exT + 50) - 1.5, top - 4, 1.5, S.length * rowH + 4);
+  // axis
+  cx.font = `11px ${css("--f-mono")}`; cx.textBaseline = "middle"; cx.textAlign = "center";
+  for (let t = -200; t <= 250; t += 50) { const x = X0(t); cx.fillStyle = css("--grid"); cx.fillRect(x, top - 4, 1, S.length * rowH + 4); cx.fillStyle = t === 0 ? css("--ink") : css("--ink-3"); cx.fillText(t === 0 ? "onset" : (t > 0 ? "+" : "") + t + " s", x, 9); }
+  S.forEach((s, i) => {
+    const yc = top + i * rowH + rowH / 2, hl = hoverSta === s.id;
+    if (hl) { cx.fillStyle = css("--grid"); cx.fillRect(0, yc - rowH / 2, W, rowH); }
+    cx.textAlign = "left"; cx.fillStyle = css("--ink"); cx.font = `600 12px ${css("--f-mono")}`; cx.fillText(s.id.split(".")[1], 4, yc - 6);
+    cx.font = `11px ${css("--f-mono")}`; cx.fillStyle = css("--ink-3"); cx.fillText(`${s.d} km · ${s.band}`, 4, yc + 8);
+    const d = X.disp[i];
+    if (d) { cx.fillStyle = css("--trace"); const n = d.length / 2, a = (rowH / 2 - 2) / 127;
+      for (let j = 0; j < n; j++) { const x = L + j * e.dt * sx, y1 = yc - d[2 * j + 1] * a, y2 = yc - d[2 * j] * a; cx.fillRect(x, y1, Math.max(1, e.dt * sx), Math.max(1, y2 - y1)); } }
+    // probability bar for the current window
+    const k = near(s.tc, exT), p = s.p[k]; let x = W - R + 8; const bw = R - 14;
+    PC.forEach(([c, tok], j) => { const w = p[j] * bw; if (w > 0) { cx.fillStyle = css(tok); cx.fillRect(x, yc - 7, w, 14); x += w; } });
+  });
+}
+
+function drawMap(e) {
+  const svg = $("#ex-map"); svg.replaceChildren();
+  const P = (la, lo) => [(lo - MAP.w) / (MAP.e - MAP.w) * 520, (MAP.n - la) / (MAP.n - MAP.s) * 520];
+  svg.append(sv("image", { href: MAP.img, x: 0, y: 0, width: 520, height: 520, preserveAspectRatio: "none", style: "opacity:var(--hs-op)" }));
+  const [sxp, syp] = P(46.85194, -121.76009), kmpx = 520 / 52;
+  for (const r of [5, 10, 20]) { svg.append(sv("circle", { cx: sxp, cy: syp, r: r * kmpx, style: "fill:none;stroke:var(--ink-3);stroke-dasharray:3 4;stroke-width:1" })); svg.append(sv("text", { x: sxp + r * kmpx * .707 + 3, y: syp - r * kmpx * .707 - 3, style: "font-size:11px;fill:var(--ink-2)" }, r + " km")); }
+  svg.append(sv("path", { d: `M${sxp},${syp - 8} l7,12 h-14 z`, style: "fill:var(--ink)" }));
+  for (const s of e.stations) {
+    const [x, y] = P(s.lat, s.lon), c = s.vote.cls;
+    const g = sv("g", { style: "cursor:pointer" });
+    g.append(sv("circle", { cx: x, cy: y, r: hoverSta === s.id ? 10 : 7.5, style: `fill:var(--${c});stroke:var(--sheet);stroke-width:2` }));
+    g.append(sv("text", { x: x + 10, y: y + 4, style: "font-size:12px;font-weight:600;fill:var(--ink)" }, s.id.split(".")[1]));
+    g.addEventListener("mouseenter", () => { hoverSta = s.id; if (exCache[exI]) drawRec(e, exCache[exI]); }); g.addEventListener("mouseleave", () => { hoverSta = null; if (exCache[exI]) drawRec(e, exCache[exI]); });
+    hover(g, [`${s.id} · ${s.d} km from the event`, `Vote: ${PNAME[c]} (p ${s.vote.p.toFixed(2)})`]);
+    svg.append(g);
+  }
+  let [ex, ey] = P(e.ev.lat, e.ev.lon); const out = ex < 0 || ex > 520 || ey < 0 || ey > 520;
+  if (out) { const dx = ex - sxp, dy = ey - syp, lim = (c, d) => d > 0 ? (496 - c) / d : d < 0 ? (24 - c) / d : Infinity, f = Math.min(1, lim(sxp, dx), lim(syp, dy)); ex = sxp + dx * f; ey = syp + dy * f;
+    svg.append(sv("text", { x: ex, y: ey + 22, "text-anchor": "middle", style: "font-size:12px;font-weight:600;fill:var(--ink)" }, `event off map, ${e.pnsn.dist} km`)); }
+  svg.append(sv("text", { x: ex, y: ey + 7, "text-anchor": "middle", style: "font-size:22px;fill:var(--ink);stroke:var(--sheet);stroke-width:3px;paint-order:stroke" }, "★"));
+}
+
+const SPEC_RAMP = [[13, 8, 135], [84, 2, 163], [139, 10, 165], [185, 50, 137], [219, 92, 104], [244, 136, 73], [254, 188, 43], [240, 249, 33]];
+function ramp(v) { const x = v / 255 * (SPEC_RAMP.length - 1), i = Math.min(SPEC_RAMP.length - 2, Math.floor(x)), f = x - i, a = SPEC_RAMP[i], b = SPEC_RAMP[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+function drawFocus(e, X) {
+  const B = $("#focus-btns"); B.replaceChildren();
+  e.focus.forEach((f, i) => { const s = e.stations.find(s => s.id === f.id);
+    B.append(el("button", { type: "button", "aria-pressed": String(i === focI), onclick: () => { focI = i; drawEx(); } }, el("span", { class: "mono" }, f.id), el("span", { class: "pill " + s.vote.cls }, s.vote.cls), el("span", { class: "small muted" }, i === 0 ? "votes with the label" : "votes otherwise"))); });
+  const f = e.focus[focI], s = e.stations.find(s => s.id === f.id), sp = X.specs[focI], [Wn, C, F, T] = f.shape;
+  const wi = near(f.w0.map(w => w + 50), exT), box = $("#specs"); box.replaceChildren();
+  [[2, "Vertical (Z)"], [1, "North (N)"], [0, "East (E)"]].forEach(([c, nm]) => {
+    const cvs = el("canvas", { width: T, height: F }), g = cvs.getContext("2d"), img = g.createImageData(T, F);
+    for (let fi = 0; fi < F; fi++) for (let ti = 0; ti < T; ti++) { const v = 255 * Math.sqrt(sp[((wi * C + c) * F + fi) * T + ti] / 255), [r, gg, b] = ramp(v), o = ((F - 1 - fi) * T + ti) * 4; img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255; }
+    g.putImageData(img, 0, 0);
+    box.append(el("figure", {}, cvs, el("figcaption", {}, `${nm} · 0–25 Hz`)));
+  });
+  drawFocusCurve(e, s);
+  const k = near(s.tc, exT);
+  const p = s.p[k], top = PC.map(([c], j) => [c, p[j]]).sort((a, b) => b[1] - a[1])[0];
+  $("#focus-say").textContent = `${f.id}, window centred at ${exT >= 0 ? "+" : ""}${exT} s: the model says ${PNAME[top[0]]} (p ${top[1].toFixed(2)}). ` +
+    (exT + 50 < 0 ? "This window ends before the event, so it holds only background. Look at the curves left of the onset: some stations stay near noise, others flicker to other classes. That is why one station's call is never trusted alone." : `Over the whole record its strongest call near the onset is ${PNAME[s.vote.cls]} (p ${s.vote.p.toFixed(2)}), in the window centred at +${Math.round(s.vote.t)} s.`);
+}
+
+function drawVerdict(e) {
+  const cnt = { su: 0, eq: 0, px: 0 }; e.stations.forEach(s => cnt[s.vote.cls]++);
+  const V = $("#votes"); V.replaceChildren(el("div", { class: "eyebrow" }, `Station votes · ${e.stations.length} stations`));
+  for (const c of ["su", "eq", "px"]) V.append(el("div", { class: "vbar" }, el("span", {}, NAME[c]), el("span", { class: "bar" }, el("i", { style: `width:${cnt[c] / e.stations.length * 100}%;background:var(--${c})` })), el("span", { class: "mono" }, cnt[c])));
+  V.append(el("div", { class: "small muted" }, e.stations.map(s => `${s.id.split(".")[1]} ${s.vote.cls}`).join(" · ")));
+  const F = $("#final"), cp = e.cat.p; F.replaceChildren(el("div", { class: "eyebrow" }, `Stage 2 · tier ${e.cat.tier} · M ${e.cat.M.toFixed(1)}`));
+  for (const c of ["su", "eq", "px"]) F.append(el("div", { class: "vbar" }, el("span", {}, NAME[c]), el("span", { class: "bar" }, el("i", { style: `width:${cp[c] * 100}%;background:var(--${c})` })), el("span", { class: "mono" }, cp[c].toFixed(2))));
+  const ok = e.cat.label === e.pnsn.type;
+  F.append(el("div", { class: "check " + (ok ? "ok" : "no") }, ok ? `✓ Matches PNSN (${NAME[e.pnsn.type].toLowerCase()})` : `✗ PNSN says ${NAME[e.pnsn.type].toLowerCase()}; the catalog says ${NAME[e.cat.label].toLowerCase()}`));
+  if (e.key === "hard") F.append(el("div", { class: "small muted" }, `${e.stations.filter(s => s.vote.cls === "su").length} of ${e.stations.length} stations call it a surface event, and so does the event model. PNSN analysts located it as an earthquake. Summit events like this are why the catalog ships its confidence and a quake-like flag instead of a hard cut.`));
+}
+new ResizeObserver(() => drawEx()).observe($("#rec"));
+drawEx();
+
+/* ---------- association worked example ---------- */
+const AS = D.assoc;
+const ASTEPS = [
+  ["Station detections", "Each bar is one station-level detection from step 0 above: from the ▲ where the smoothed probability rose to 0.15 to the ▼ where it fell back below 0.15, kept because its peak reached 0.50. Coloured by class. The grey trace behind each row is that station's 1–20 Hz energy (dB above its own background). Five rows are empty because those stations were not yet installed in 2020."],
+  ["Peak times", "Association uses only the time of each detection's probability peak (dots; bigger = higher probability). Start times scatter by tens of seconds between stations, peaks line up much better."],
+  ["Time windows", "Take the earliest peak not yet used as an anchor. Every peak from 20 s before to 80 s after it joins that group. Then move to the next unused peak. Each band is one group."],
+  ["Merge check", "Two neighbouring groups that share a station and sit within 90 s are merged if the stations stay quiet between them (an energy check on the continuous envelopes). Here it joins one event that the time windows had cut in two."],
+  ["One vote per station", "A station can detect the same signal twice, for example once as surface event and once as earthquake. Only its highest-probability detection votes; the others are struck out."],
+  ["At least 3 stations", "Groups seen by fewer than 3 stations are dropped. In these 40 minutes that removes 8 of 13 groups, most of them single-station false alarms."],
+  ["Label", "Each remaining group becomes an event. Its label is the class with the largest sum of probability × weight, where the weight grows with the station's signal-to-noise ratio. Click an event to see the sum."],
+];
+let aStep = 0, aSel = null, aZoom = false;
+const AG = Object.fromEntries(AS.groups.map(g => [g.cid, g]));
+const AEV = Object.fromEntries(AS.events.map(e => [e.cid, e]));
+const rawGroups = [...new Set(AS.dets.map(d => d.raw))].sort((a, b) => a - b);
+const rawAnchor = Object.fromEntries(rawGroups.map(r => [r, Math.min(...AS.dets.filter(d => d.raw === r).map(d => d.tp))]));
+const hms = t => new Date(t * 1000).toISOString().slice(11, 19);
+
+/* ---------- the station detection rule (daily_detection_gpu.detect_with_peak) ---------- */
+const ENTER = 0.15, EXIT = 0.15, PEAK = 0.50;
+function ruleSegs(x) {          // every rise above ENTER, kept or not
+  const out = []; let inside = false, st = 0, mx = 0, mi = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = x[i];
+    if (!inside && v >= ENTER) { inside = true; st = i; mx = v; mi = i; }
+    else if (inside) { if (v > mx) { mx = v; mi = i; } if (v < EXIT) { out.push({ si: st, ei: i, pi: mi, mx, ok: mx >= PEAK }); inside = false; } }
+  }
+  if (inside) out.push({ si: st, ei: x.length - 1, pi: mi, mx, ok: mx >= PEAK });
+  return out;
+}
+// draws curves + thresholds + entry/exit/peak markers into an SVG; series = [{cls, t:[...], v:[...]}]
+function ruleChart(svg, { W, Hh, L, R, T, B, t0, t1, series, onPick, tickFmt, tickStep, extra, hid, short, noHatch }) {
+  const sx = (W - L - R) / (t1 - t0), sy = Hh - T - B, X = t => L + (t - t0) * sx, Yv = v => T + (1 - v) * sy;
+  for (const g of [0, 1]) { svg.append(sv("line", { x1: L, x2: W - R, y1: Yv(g), y2: Yv(g), class: "gridl" })); svg.append(sv("text", { x: L - 5, y: Yv(g) + 4, "text-anchor": "end" }, g)); }
+  if (extra) extra(X, Yv);
+  // segments first (behind curves)
+  const marks = [];
+  for (const s of series) for (const seg of ruleSegs(s.v)) {
+    const a = s.t[seg.si], b = s.t[seg.ei], p = s.t[seg.pi];
+    if (b < t0 || a > t1) continue;
+    if (seg.ok || !noHatch) svg.append(sv("rect", { x: X(a), y: T, width: Math.max(1, X(b) - X(a)), height: sy, style: seg.ok ? `fill:var(--${s.cls}-bg)` : `fill:url(#${hid})` }));
+    marks.push({ s, seg, a, b, p });
+  }
+  svg.append(sv("line", { x1: L, x2: W - R, y1: Yv(ENTER), y2: Yv(ENTER), style: "stroke:var(--ink-2);stroke-width:1.2;stroke-dasharray:5 4" }));
+  svg.append(sv("line", { x1: L, x2: W - R, y1: Yv(PEAK), y2: Yv(PEAK), style: "stroke:var(--ink);stroke-width:1.4" }));
+  const lab = (y, t1_, t2_, c) => { const tx = sv("text", { x: W - R + 6, y: y - 2, style: `fill:var(${c});font-size:11.5px;font-weight:600` }); tx.append(sv("tspan", { x: W - R + 6 }, t1_)); tx.append(sv("tspan", { x: W - R + 6, dy: 13, style: "font-weight:400;fill:var(--ink-2)" }, t2_)); svg.append(tx); };
+  lab(Yv(ENTER), "0.15", short ? "in / out" : "enter ▲ and exit ▼", "--ink-2");
+  lab(Yv(PEAK), "0.50", short ? "min peak" : "peak ● must reach", "--ink");
+  for (const s of series) {
+    const d = s.v.map((v, i) => `${i ? "L" : "M"}${X(s.t[i]).toFixed(1)},${Yv(v).toFixed(1)}`).join("");
+    svg.append(sv("path", { d, style: `fill:none;stroke:var(${s.cls === "no" ? "--ink-3" : "--" + s.cls});stroke-width:${s.cls === "no" ? 1.2 : 2};${s.cls === "no" ? "stroke-dasharray:2 3" : ""}` }));
+  }
+  for (const m of marks) {
+    const c = `var(--${m.s.cls})`, g = sv("g", { style: "cursor:pointer" });
+    g.append(sv("path", { d: `M${X(m.a)},${Yv(ENTER) - 1} l-5,9 h10 z`, style: `fill:${c};stroke:var(--sheet);stroke-width:1` }));
+    g.append(sv("path", { d: `M${X(m.b)},${Yv(EXIT) + 1} l-5,-9 h10 z`, style: `fill:${c};stroke:var(--sheet);stroke-width:1` }));
+    g.append(sv("circle", { cx: X(m.p), cy: Yv(m.seg.mx), r: m.seg.ok ? 5 : 4, style: m.seg.ok ? `fill:${c};stroke:var(--sheet);stroke-width:1.5` : `fill:var(--sheet);stroke:${c};stroke-width:1.5` }));
+    hover(g, m.seg.ok ? [`Detection · ${PNAME[m.s.cls]}`, `enters 0.15 at ${tickFmt(m.a)}, exits at ${tickFmt(m.b)}`, `peak ${m.seg.mx.toFixed(2)} at ${tickFmt(m.p)} ≥ 0.50 → kept`]
+      : [`No detection · ${PNAME[m.s.cls]}`, `rose above 0.15 (${tickFmt(m.a)}–${tickFmt(m.b)})`, `but peaked at ${m.seg.mx.toFixed(2)} < 0.50 → ignored`]);
+    if (onPick) g.addEventListener("click", () => onPick(m));
+    svg.append(g);
+  }
+  for (let t = Math.ceil(t0 / tickStep) * tickStep; t <= t1; t += tickStep) svg.append(sv("text", { x: X(t), y: Hh - 6, "text-anchor": "middle" }, tickFmt(t)));
+  return marks;
+}
+const HATCH = id => { const d = sv("defs"), p = sv("pattern", { id, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }); p.append(sv("rect", { width: 6, height: 6, style: "fill:var(--grid)" })); p.append(sv("line", { x1: 0, y1: 0, x2: 0, y2: 6, style: "stroke:var(--ink-3);stroke-width:1.5" })); d.append(p); return d; };
+
+/* association: one station's probabilities */
+let ruleSta = "CC.OBSR";
+(() => {
+  const S = $("#rule-sta");
+  for (const s of AS.stations) if (AS.prob[s.id] && AS.prob[s.id].length) S.append(el("option", { value: s.id }, `${s.id} · ${s.d} km`));
+  S.value = ruleSta; S.addEventListener("change", e => { ruleSta = e.target.value; drawRule(); });
+})();
+function drawRule() {
+  const segs = AS.prob[ruleSta] || [], [v0, v1] = aView();
+  const svg = sv("svg", { viewBox: `0 0 1000 250`, width: "100%", role: "img", "aria-label": "Smoothed stage-1 probabilities of one station with detection thresholds" });
+  svg.append(HATCH("hatch-a"));
+  const series = [];
+  for (const g of segs) for (const c of ["eq", "px", "su"]) series.push({ cls: c, t: g[c].map((_, i) => g.t0 + 10 * i), v: g[c] });
+  const kept = [], miss = [];
+  const marks = ruleChart(svg, { W: 1000, Hh: 250, L: 34, R: 130, T: 12, B: 24, t0: v0, t1: v1, series, hid: "hatch-a", tickStep: (v1 - v0) > 1200 ? 300 : 60, tickFmt: t => hms(t).slice(0, (v1 - v0) > 1200 ? 5 : 8),
+    onPick: m => { const d = AS.dets.find(d => d.sta === ruleSta && d.cls === m.s.cls && Math.abs(d.tp - m.p) < 1); if (d) { aSel = d.cid; drawAssoc(); } } });
+  $("#rule-chart").replaceChildren(svg);
+  const inView = marks.filter(m => m.p >= v0 && m.p <= v1), k = inView.filter(m => m.seg.ok).length;
+  $("#rule-say").textContent = `${ruleSta.split(".")[1]} in this view: ${inView.length} rise${inView.length === 1 ? "" : "s"} above 0.15, ${k} reach 0.50 and become detections (shaded), ${inView.length - k} stay below 0.50 and are ignored (hatched). Click a detection's peak to select its group below.`;
+}
+
+/* inside-one-event curve, redrawn with the rule */
+function drawFocusCurve(e, s) {
+  const svg = sv("svg", { viewBox: `0 0 460 210`, width: "100%", role: "img", "aria-label": "Smoothed stage-1 probabilities with detection thresholds" });
+  svg.append(HATCH("hatch-b"));
+  const series = [["eq", 0], ["px", 1], ["su", 3]].map(([c, j]) => ({ cls: c, t: s.tc, v: s.ps.map(r => r[j]) }));
+  series.push({ cls: "no", t: s.tc, v: s.ps.map(r => r[2]) });
+  ruleChart(svg, { W: 460, Hh: 210, L: 26, R: 62, T: 10, B: 24, t0: -e.pre, t1: e.post, series: series.slice(0, 3), hid: "hatch-b", short: true, noHatch: true, tickStep: 100, tickFmt: t => t === 0 ? "onset" : (t > 0 ? "+" : "") + Math.round(t) + " s",
+    extra: (X, Yv) => { svg.append(sv("rect", { x: X(exT - 50), y: 10, width: X(exT + 50) - X(exT - 50), height: 176, style: "fill:var(--accent-soft)" })); svg.append(sv("line", { x1: X(exT), x2: X(exT), y1: 10, y2: 186, style: "stroke:var(--accent);stroke-width:1.5" }));
+      const nd = s.ps.map(r => r[2]).map((v, i) => `${i ? "L" : "M"}${X(s.tc[i]).toFixed(1)},${Yv(v).toFixed(1)}`).join(""); svg.append(sv("path", { d: nd, style: "fill:none;stroke:var(--ink-3);stroke-width:1.2;stroke-dasharray:2 3" })); } });
+  $("#pcurve").replaceChildren(svg);
+}
+
+(() => {
+  const S = $("#as-steps");
+  ASTEPS.forEach(([nm], i) => S.append(el("button", { type: "button", "data-i": i, "aria-pressed": String(i === aStep), onclick: () => { aStep = i; drawAssoc(); } }, el("span", { class: "mono" }, i + 1), " " + nm)));
+  $("#as-prev").addEventListener("click", () => { aStep = Math.max(0, aStep - 1); drawAssoc(); });
+  $("#as-next").addEventListener("click", () => { aStep = Math.min(ASTEPS.length - 1, aStep + 1); drawAssoc(); });
+  $("#as-zoom").addEventListener("click", () => { aZoom = !aZoom; drawAssoc(); });
+  const n1 = AS.groups.filter(g => g.n_sta >= 3).length;
+  const chips = [[AS.dets.length, "station detections"], [rawGroups.length, "time windows"], [AS.merges.length, "merge"], [AS.dets.filter(d => !d.vote).length, "extra detections struck out"], [AS.groups.length - n1, "groups with < 3 stations dropped"], [AS.events.length, "events"]];
+  const C = $("#as-chips"); chips.forEach(([v, k], i) => { if (i) C.append(el("span", { class: "muted" }, "→")); C.append(el("span", { class: "chip" }, el("b", { class: "num" }, v), " " + k)); });
+})();
+function aView() {
+  if (aZoom && aSel != null) { const g = AG[aSel]; return [g.lo - 150, g.hi + 170]; }
+  return [AS.lo, AS.hi];
+}
+function drawAssoc() {
+  $("#as-steps").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.i === aStep)));
+  $("#as-say").textContent = ASTEPS[aStep][1];
+  $("#as-zoom").textContent = aZoom ? "Show all 40 minutes" : "Zoom on selected group";
+  $("#as-zoom").disabled = aSel == null;
+  const cv = $("#as-cv"), cx = cv.getContext("2d"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth;
+  const rowH = 28, top = 24, nS = AS.stations.length, extra = 2, Hh = top + (nS + extra) * rowH + 22;
+  cv.style.height = Hh + "px"; cv.width = W * dpr; cv.height = Hh * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, Hh);
+  const L = 74, R = 10, [v0, v1] = aView(), sx = (W - L - R) / (v1 - v0), X = t => L + (t - v0) * sx;
+  const rowOf = Object.fromEntries(AS.stations.map((s, i) => [s.id, i])), Y = i => top + i * rowH;
+  cx.save(); cx.beginPath(); cx.rect(L, 0, W - L - R, Hh); cx.clip();
+  // group bands
+  if (aStep >= 2) {
+    const bands = aStep === 2 || aStep === 3 ? rawGroups.map(r => ({ key: r, a: rawAnchor[r] - 20, b: rawAnchor[r] + 80, cid: AS.dets.find(d => d.raw === r).cid }))
+      : AS.groups.map(g => ({ key: g.cid, a: g.lo - 10, b: g.hi + 10, cid: g.cid }));
+    bands.forEach((b, i) => {
+      const g = AG[b.cid], dead = aStep >= 5 && g.n_sta < 3, sel = b.cid === aSel;
+      const ev = AEV[b.cid], col = aStep >= 6 && ev ? css(`--${ev.label}-bg`) : (dead ? css("--grid") : (i % 2 ? css("--accent-soft") : css("--grid")));
+      cx.fillStyle = col; cx.fillRect(X(b.a), top - 6, (b.b - b.a) * sx, nS * rowH + 6);
+      if (sel) { cx.strokeStyle = css("--accent"); cx.lineWidth = 2; cx.strokeRect(X(b.a), top - 6, (b.b - b.a) * sx, nS * rowH + 6); }
+      if (aStep >= 5 && aStep < 6 || (aStep >= 6 && !ev)) { if (dead && (b.b - b.a) * sx > 26) { cx.fillStyle = css("--ink-3"); cx.font = `10px ${css("--f-mono")}`; cx.textAlign = "center"; cx.fillText(`${g.n_sta} sta ✗`, X((b.a + b.b) / 2), top + nS * rowH - 6); } }
+      if (aStep >= 6 && ev) { cx.fillStyle = css(`--${ev.label}`); cx.fillRect(X(b.a), top - 6, (b.b - b.a) * sx, 3); }
+    });
+    if (aStep === 3) AS.merges.forEach(m => { const a = rawAnchor[m.a], b = rawAnchor[m.b], y = top + nS * rowH - 12; cx.strokeStyle = css("--accent"); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(X(a + 30), y); cx.lineTo(X(b + 10), y); cx.stroke(); cx.fillStyle = css("--accent"); cx.beginPath(); cx.moveTo(X(b + 10), y - 5); cx.lineTo(X(b + 18), y); cx.lineTo(X(b + 10), y + 5); cx.fill(); cx.font = `600 11px ${css("--f-body")}`; cx.textAlign = "center"; cx.fillText("merged", X((a + b) / 2 + 20), y - 8); });
+  }
+  // envelopes
+  AS.stations.forEach((s, i) => {
+    const yb = Y(i) + rowH - 3;
+    if (!s.env) { cx.fillStyle = css("--ink-3"); cx.font = `11px ${css("--f-body")}`; cx.textAlign = "left"; cx.fillText("not installed in 2020", L + 6, Y(i) + rowH / 2 + 4); return; }
+    cx.fillStyle = css("--nodata"); cx.strokeStyle = css("--ink-3"); cx.lineWidth = 1;
+    cx.beginPath(); s.env.forEach((v, j) => { const t = AS.lo + j * AS.env_dt; if (t < v0 - 10 || t > v1 + 10) return; const x = X(t), y = yb - Math.max(0, v) / 40 * (rowH - 6); j ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.stroke();
+  });
+  // detections
+  for (const d of AS.dets) {
+    const i = rowOf[d.sta]; if (i == null) continue;
+    const yc = Y(i) + rowH / 2, off = { eq: -5, px: 0, su: 5 }[d.cls], g = AG[d.cid];
+    const dead = (aStep >= 4 && !d.vote) || (aStep >= 5 && g.n_sta < 3);
+    cx.globalAlpha = dead ? 0.22 : 1;
+    if (aStep === 0) { cx.fillStyle = css(`--${d.cls}`); cx.globalAlpha = 0.35 + 0.65 * d.mx; cx.fillRect(X(d.ts), yc + off - 3, Math.max(2, ((d.te ?? d.tp + 30) - d.ts) * sx), 6); }
+    else { cx.fillStyle = css(`--${d.cls}`); cx.globalAlpha *= 0.25; cx.fillRect(X(d.ts), yc + off - 1, Math.max(2, ((d.te ?? d.tp + 30) - d.ts) * sx), 2); cx.globalAlpha = dead ? 0.25 : 1;
+      cx.beginPath(); cx.arc(X(d.tp), yc + off, 2.5 + 3.5 * d.mx, 0, 7); cx.fill(); cx.strokeStyle = css("--sheet"); cx.lineWidth = 1.2; cx.stroke(); }
+    if (aStep >= 4 && !d.vote) { cx.globalAlpha = 0.9; cx.strokeStyle = css("--ink"); cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(X(d.tp) - 6, yc + off - 6); cx.lineTo(X(d.tp) + 6, yc + off + 6); cx.stroke(); }
+    cx.globalAlpha = 1;
+  }
+  // catalog and PNSN rows
+  const yF = Y(nS) + rowH / 2 + 4, yP = Y(nS + 1) + rowH / 2 + 4;
+  cx.fillStyle = css("--rule"); cx.fillRect(L, Y(nS) + 2, W - L - R, 1);
+  if (aStep >= 6) for (const f of AS.final) { cx.fillStyle = css(`--${f.label}`); cx.beginPath(); cx.moveTo(X(f.t), yF - 7); cx.lineTo(X(f.t) + 6, yF); cx.lineTo(X(f.t), yF + 7); cx.lineTo(X(f.t) - 6, yF); cx.fill(); cx.fillStyle = css("--ink"); cx.font = `600 10px ${css("--f-mono")}`; cx.textAlign = "left"; cx.fillText(f.tier, X(f.t) + 8, yF + 4); }
+  for (const p of AS.pnsn) { cx.fillStyle = css("--ink"); cx.beginPath(); cx.moveTo(X(p.t) - 6, yP - 6); cx.lineTo(X(p.t) + 6, yP - 6); cx.lineTo(X(p.t), yP + 5); cx.fill(); }
+  cx.restore();
+  // labels and axis
+  cx.textAlign = "left"; cx.font = `600 11.5px ${css("--f-mono")}`;
+  AS.stations.forEach((s, i) => { cx.fillStyle = s.env ? css("--ink") : css("--ink-3"); cx.fillText(s.id.split(".")[1], 4, Y(i) + rowH / 2 - 1); cx.font = `10px ${css("--f-mono")}`; cx.fillStyle = css("--ink-3"); cx.fillText(s.d + " km", 4, Y(i) + rowH / 2 + 11); cx.font = `600 11.5px ${css("--f-mono")}`; });
+  cx.font = `11px ${css("--f-body")}`; cx.fillStyle = css("--ink-2"); cx.fillText(aStep >= 6 ? "Final catalog" : "Final catalog", 4, yF + 4); cx.fillText("PNSN", 4, yP + 4);
+  cx.font = `11px ${css("--f-mono")}`; cx.fillStyle = css("--ink-3"); cx.textAlign = "center";
+  const stepT = (v1 - v0) > 1200 ? 300 : 60;
+  for (let t = Math.ceil(v0 / stepT) * stepT; t <= v1; t += stepT) cx.fillText(hms(t).slice(0, stepT >= 300 ? 5 : 8), X(t), 12);
+  aGeo = { L, sx, v0, top, rowH, nS, rowOf };
+  drawAsDetail();
+  if (typeof drawRule === "function" && AS.prob) drawRule();
+}
+let aGeo = null;
+function aHit(mx, my) {
+  if (!aGeo) return null; const { L, sx, v0, top, rowH, nS } = aGeo; if (mx < L) return null;
+  const t = v0 + (mx - L) / sx, i = Math.floor((my - top) / rowH);
+  let best = null, bd = 1e9;
+  for (const d of AS.dets) { const r = aGeo.rowOf[d.sta]; if (r !== i) continue; const dd = Math.abs(d.tp - t) * sx; if (dd < bd && dd < 12) { bd = dd; best = d; } }
+  if (best) return { det: best, cid: best.cid };
+  const g = AS.groups.find(g => t >= g.lo - 12 && t <= g.hi + 12 && i >= 0 && i < nS);
+  return g ? { cid: g.cid } : null;
+}
+$("#as-cv").addEventListener("mousemove", ev => {
+  const r = ev.target.getBoundingClientRect(), h = aHit(ev.clientX - r.left, ev.clientY - r.top);
+  if (!h || !h.det) { tip.hidden = true; return; }
+  const d = h.det, g = AG[d.cid];
+  tip.replaceChildren(el("div", { style: "font-weight:600" }, `${d.sta} · ${PNAME[d.cls]}`), el("div", { class: "muted" }, `peak ${hms(d.tp)} UTC · p ${d.mx.toFixed(2)} · SNR ${d.snr ?? "n/a"}`), el("div", { class: "muted" }, `${d.vote ? "votes" : "struck out (station already votes)"} · group of ${g.n_sta} station${g.n_sta === 1 ? "" : "s"}`));
+  tip.hidden = false; tip.style.left = Math.min(ev.clientX + 14, innerWidth - 290) + "px"; tip.style.top = (ev.clientY + 14) + "px";
+});
+$("#as-cv").addEventListener("mouseleave", () => tip.hidden = true);
+$("#as-cv").addEventListener("click", ev => { const r = ev.target.getBoundingClientRect(), h = aHit(ev.clientX - r.left, ev.clientY - r.top); if (h) { aSel = h.cid; if (aStep < 6 && AEV[h.cid]) {} drawAssoc(); } });
+function drawAsDetail() {
+  const box = $("#as-detail"); box.replaceChildren();
+  if (aSel == null) { box.append(el("div", { class: "muted small" }, "Click a group or a dot to see its detections, the votes and how the label is computed.")); return; }
+  const g = AG[aSel], ds = AS.dets.filter(d => d.cid === aSel).sort((a, b) => a.tp - b.tp), ev = AEV[aSel];
+  box.append(el("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap" }, ev ? el("span", { class: "pill " + ev.label }, ev.label) : el("span", { class: "pill", style: "background:var(--ink-3)" }, "dropped"),
+    el("h3", {}, ev ? `Event at ${hms(ev.t)} UTC` : `Group at ${hms(g.lo)} UTC`), el("span", { class: "small muted" }, `${g.n_sta} station${g.n_sta === 1 ? "" : "s"} · ${ds.length} detection${ds.length === 1 ? "" : "s"}${g.raw.length > 1 ? " · merged from 2 windows" : ""}`)));
+  const tb = el("table", { class: "as-tab" }); tb.append(el("tr", {}, ...["Station", "Class", "Peak (UTC)", "p", "SNR", "Weight", "p × weight"].map(h => el("th", {}, h))));
+  for (const d of ds) tb.append(el("tr", { class: d.vote ? "" : "out" }, el("td", { class: "mono" }, d.sta.split(".")[1]), el("td", {}, el("span", { class: "pill " + d.cls }, d.cls)), el("td", { class: "mono" }, hms(d.tp)), el("td", { class: "mono" }, d.mx.toFixed(2)), el("td", { class: "mono" }, d.snr ?? "–"), el("td", { class: "mono" }, d.w.toFixed(2)), el("td", { class: "mono" }, d.vote ? (d.mx * d.w).toFixed(2) : "not counted")));
+  box.append(el("div", { style: "overflow-x:auto" }, tb));
+  if (!ev) { box.append(el("div", { class: "small muted" }, g.n_sta < 3 ? `Only ${g.n_sta} station${g.n_sta === 1 ? "" : "s"}: dropped. A single station flagging background is common (see the examples above), so these never become events.` : "")); return; }
+  const mxS = Math.max(...Object.values(ev.s)), V = el("div", { class: "votes" });
+  V.append(el("div", { class: "eyebrow" }, "Sum of p × weight by class"));
+  for (const c of ["su", "eq", "px"]) V.append(el("div", { class: "vote", style: "grid-template-columns:96px minmax(0,1fr) 44px" }, el("span", {}, NAME[c]), el("span", { class: "bar" }, el("i", { style: `width:${ev.s[c] / mxS * 100}%;background:var(--${c})` })), el("span", { class: "mono small" }, ev.s[c].toFixed(2))));
+  box.append(V);
+  const sv2 = Object.values(ev.s).sort((a, b) => b - a);
+  box.append(el("div", { class: "small muted" }, `Label ${NAME[ev.label].toLowerCase()}. Confidence score = (top sum − runner-up) / √stations = (${sv2[0].toFixed(2)} − ${sv2[1].toFixed(2)}) / √${ev.n_sta} = ${ev.score.toFixed(2)}. Stage 2 then refines this label with picks and amplitudes, and the onset split finds the true start time (diamonds in the "Final catalog" row; letter = tier).`));
+}
+aSel = AS.events.reduce((a, b) => (b.n_sta > a.n_sta ? b : a)).cid;
+new ResizeObserver(() => drawAssoc()).observe($("#as-cv"));
+drawAssoc();
+
+/* ---------- stage 2 worked example ---------- */
+const S2 = D.stage2;
+const FDESC = {
+  q_eq_mean: "Mean CNN p(earthquake) over stations that detect", q_px_mean: "Mean CNN p(explosion) over stations that detect", q_su_mean: "Mean CNN p(surface) over stations that detect",
+  q_eq_vote: "Share of detecting stations voting earthquake", q_px_vote: "Share voting explosion", q_su_vote: "Share voting surface event",
+  q_eq_top3: "CNN p(earthquake) at the 3 loudest stations", q_px_top3: "CNN p(explosion) at the 3 loudest stations", q_su_top3: "CNN p(surface) at the 3 loudest stations",
+  top_d_summit: "How far the 3 loudest stations are from the summit (km)", amp_decay: "Amplitude fall-off with distance from the loudest station (log10 per km)",
+  amp_corr: "How well amplitude follows that distance (r)", n_snr10: "Stations with SNR ≥ 10 dB", n_det: "Stations the CNN calls not-noise (p ≥ 0.5, SNR ≥ 6 dB)",
+  nS: "Stations ≤ 15 km with a PhaseNet S pick (p ≥ 0.5)", nE: "Stations ≤ 15 km where the surface picker sees an earthquake-type onset", nP: "Stations with a surface-event first-arrival pick",
+  ps_share: "Share of stations with both a P and an S pick", sp_med: "Median S − P time (s)", p_slowness: "P-pick delay per km from the loudest station (s/km)", p_corr: "How well P delays follow distance (r)",
+};
+const FGROUPS = [["QuakeXNet summary (the stations' CNN, re-run on fixed windows)", S2.cols.filter(c => c.startsWith("q_"))],
+  ["Amplitudes", ["top_d_summit", "amp_decay", "amp_corr", "n_snr10", "n_det"]],
+  ["Phase pickers", ["nS", "nE", "nP", "ps_share", "sp_med", "p_slowness", "p_corr"]]];
+let s2I = 0;
+(() => {
+  S2.examples.forEach((e, i) => $("#s2-tabs").append(el("button", { class: "ex-tab", type: "button", "aria-pressed": String(i === s2I), "data-i": i, onclick: () => { s2I = i; $("#s2-tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.i === s2I))); drawS2(); } },
+    el("span", { class: "eyebrow" }, EXNAME[e.key]), el("span", { class: "nm" }, EXS[i].title), el("span", { class: "sub" }, `PNSN: ${({ eq: "earthquake", su: "surface event", px: "explosion" })[EXS[i].pnsn.type]} · ${({ train: "in stage-2 training", test: "held-out test event", "not used": "not in training" })[e.split]}`))));
+  const xs = $("#s2-x"), ys = $("#s2-y");
+  for (const c of Object.keys(S2.pts).filter(k => k !== "cls")) { xs.append(el("option", { value: c }, c)); ys.append(el("option", { value: c }, c)); }
+  xs.value = "q_su_mean"; ys.value = "nE";
+  xs.addEventListener("change", drawScatter); ys.addEventListener("change", drawScatter);
+})();
+function drawS2() { drawS2Stations(); drawS2Evidence(); drawS2Finger(); drawS2Answer(); drawScatter(); }
+
+function drawS2Stations() {
+  const e = S2.examples[s2I], box = $("#s2-sta"); box.replaceChildren();
+  const amax = Math.max(...e.stations.map(s => s.amp)), amin = amax / 1e3;
+  const head = el("div", { class: "s2row s2head" }, ...["Station", "km", "CNN (v13) probabilities", "Amplitude", "SNR", "P", "S", "su onset", "quake onset", ""].map(h => el("span", {}, h)));
+  box.append(head);
+  const dot = (v, c) => { const s = el("span", { class: "pdot" }); if (v == null) { s.textContent = "–"; return s; } s.style.background = `color-mix(in srgb, var(${c}) ${Math.round(v * 100)}%, transparent)`; if (v >= 0.5) s.style.outline = `2px solid var(${c})`; s.title = v.toFixed(2); return s; };
+  for (const s of e.stations) {
+    const bar = el("span", { class: "pbar" }); [["eq", 0], ["px", 1], ["no", 2], ["su", 3]].forEach(([c, j]) => { const v = s.p[j] || 0; bar.append(el("i", { style: `width:${v * 100}%;background:var(${c === "no" ? "--rule" : "--" + c})` })); });
+    const aw = Math.max(0, Math.log10(s.amp / amin) / 3);
+    const tags = el("span", { class: "tags" }); if (s.det) tags.append(el("b", { class: "tg" }, "detects")); if (s.top3) tags.append(el("b", { class: "tg loud" }, "top-3 loud"));
+    const row = el("div", { class: "s2row" + (s.det ? "" : " dim") }, el("span", { class: "mono" }, s.sta.split(".")[1]), el("span", { class: "mono" }, s.d), bar,
+      el("span", { class: "abar" }, el("i", { style: `width:${aw * 100}%` })), el("span", { class: "mono" }, s.snr == null ? "–" : Math.round(s.snr)),
+      dot(s.vP, "--eq"), dot(s.vS, "--eq"), dot(s.aP, "--su"), dot(s.aE, "--eq"), tags);
+    hover(row, [`${s.sta} · ${s.d} km from the summit`, `CNN: eq ${s.p[0]} · px ${s.p[1]} · noise ${s.p[2]} · su ${s.p[3]}`, `peak velocity ${(s.amp * 1e6).toFixed(3)} µm/s · SNR ${s.snr} dB`, `PhaseNet P ${s.vP ?? "–"} · S ${s.vS ?? "–"} · surface picker: su onset ${s.aP ?? "–"}, quake onset ${s.aE ?? "–"}`]);
+    box.append(row);
+  }
+}
+
+function theilJS(x, y) { const s = []; for (let i = 0; i < x.length; i++) for (let j = i + 1; j < x.length; j++) if (x[j] !== x[i]) s.push((y[j] - y[i]) / (x[j] - x[i])); s.sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : NaN; }
+function miniScatter(pts, { xl, yl, fit, title, note }) {
+  const W = 330, Hh = 230, L = 42, R = 10, T = 26, B = 34;
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y), x0 = 0, x1 = Math.max(1, ...xs) * 1.05, y0 = Math.min(...ys), y1 = Math.max(...ys), pad = (y1 - y0) * 0.1 || 1;
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => T + (1 - (v - (y0 - pad)) / (y1 - y0 + 2 * pad)) * (Hh - T - B);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: "100%", role: "img", "aria-label": title });
+  svg.append(sv("text", { x: 0, y: 14, style: "fill:var(--ink);font-weight:600;font-size:13px" }, title));
+  svg.append(sv("line", { x1: L, x2: W - R, y1: Hh - B, y2: Hh - B, class: "gridl" })); svg.append(sv("line", { x1: L, x2: L, y1: T, y2: Hh - B, class: "gridl" }));
+  svg.append(sv("text", { x: (L + W - R) / 2, y: Hh - 6, "text-anchor": "middle" }, xl)); svg.append(sv("text", { x: 12, y: (T + Hh - B) / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${(T + Hh - B) / 2})` }, yl));
+  for (const v of [x0, (x0 + x1) / 2, x1]) svg.append(sv("text", { x: X(v), y: Hh - B + 14, "text-anchor": "middle", class: "num" }, v.toFixed(0)));
+  for (const v of [y0, y1]) svg.append(sv("text", { x: L - 4, y: Y(v) + 4, "text-anchor": "end", class: "num" }, v.toFixed(1)));
+  if (fit != null && isFinite(fit.slope)) { const b = fit.icpt; svg.append(sv("line", { x1: X(x0), x2: X(x1), y1: Y(b + fit.slope * x0), y2: Y(b + fit.slope * x1), style: "stroke:var(--accent);stroke-width:2;stroke-dasharray:6 4" })); }
+  for (const p of pts) { const c = sv("circle", { cx: X(p.x), cy: Y(p.y), r: 5, style: `fill:var(${p.c || "--ink-2"});stroke:var(--sheet);stroke-width:1.5` }); hover(c, p.tip); svg.append(c); }
+  const fig = el("figure", { class: "s2fig" }, svg); if (note) fig.append(el("figcaption", {}, note)); return fig;
+}
+function drawS2Evidence() {
+  const e = S2.examples[s2I], f = e.feats, box = $("#s2-ev"); box.replaceChildren();
+  const S = e.stations, amx = Math.max(...S.map(s => s.amp));
+  const ap = S.map(s => ({ x: s.d_loud, y: Math.log10(s.amp / amx), c: s.top3 ? "--accent" : null, tip: [`${s.sta}`, `${s.d_loud} km from the loudest station`, `amplitude ${(Math.log10(s.amp / amx)).toFixed(2)} (log10, loudest = 0)`] }));
+  const sl = theilJS(ap.map(p => p.x), ap.map(p => p.y)), ic = ap.map(p => p.y - sl * p.x).sort((a, b) => a - b)[Math.floor(ap.length / 2)];
+  box.append(miniScatter(ap, { title: "Amplitude vs distance", xl: "km from the loudest station", yl: "log10 amplitude", fit: { slope: sl, icpt: ic }, note: `amp_decay = ${f.amp_decay?.toFixed(3)} per km. Steep decay = small source close to a few stations; a slow, even decay = a distant or deep source seen by all.` }));
+  const pp = S.filter(s => s.vP_t != null && s.vP >= 0.3).map(s => ({ x: s.d_loud, y: s.vP_t, c: "--eq", tip: [s.sta, `${s.d_loud} km from the loudest station`, `P pick at ${s.vP_t.toFixed(2)} s (p ${s.vP})`] }));
+  if (pp.length >= 2) { const sl2 = theilJS(pp.map(p => p.x), pp.map(p => p.y)), ic2 = pp.map(p => p.y - sl2 * p.x).sort((a, b) => a - b)[Math.floor(pp.length / 2)];
+    box.append(miniScatter(pp, { title: "P-pick time vs distance", xl: "km from the loudest station", yl: "P pick (s)", fit: { slope: sl2, icpt: ic2 }, note: `p_slowness = ${f.p_slowness?.toFixed(3)} s/km from ${pp.length} picks. A clean line means a real P wave moving out across the network.` })); }
+  else box.append(el("figure", { class: "s2fig" }, el("div", { class: "muted small", style: "padding:30px 10px" }, `Only ${pp.length} PhaseNet P pick${pp.length === 1 ? "" : "s"} ≥ 0.3: no P-wave moveout to measure. That alone points away from an earthquake.`)));
+  const cnt = [["nS", "S picks near the summit"], ["nE", "earthquake-type onsets near the summit"], ["nP", "surface-event first arrivals"]];
+  const W = 330, Hh = 230, svg = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: "100%", role: "img", "aria-label": "Picker counts" });
+  svg.append(sv("text", { x: 0, y: 14, style: "fill:var(--ink);font-weight:600;font-size:13px" }, "Picker counts vs training classes"));
+  cnt.forEach(([k, nm], i) => { const y = 40 + i * 62, q = S2.quant[k], mx = Math.max(16, f[k] || 0), X = v => 10 + v / mx * (W - 60);
+    svg.append(sv("text", { x: 10, y, style: "fill:var(--ink);font-size:12px" }, `${k}: ${nm}`));
+    ["eq", "px", "su"].forEach((c, j) => { const yy = y + 10 + j * 9; svg.append(sv("line", { x1: X(q[c][1]), x2: X(q[c][3]), y1: yy, y2: yy, style: `stroke:var(--${c});stroke-width:6;stroke-linecap:round;opacity:.55` })); svg.append(sv("line", { x1: X(q[c][2]), x2: X(q[c][2]), y1: yy - 4, y2: yy + 4, style: `stroke:var(--${c});stroke-width:2` })); });
+    const xv = X(f[k] || 0); svg.append(sv("path", { d: `M${xv},${y + 4} l6,6 -6,6 -6,-6 z`, style: "fill:var(--ink)" })); svg.append(sv("text", { x: xv + 9, y: y + 15, class: "num", style: "fill:var(--ink);font-weight:600" }, f[k] ?? "–")); });
+  box.append(el("figure", { class: "s2fig" }, svg, el("figcaption", {}, "Bars: middle half of training events per class (eq blue, px magenta, su amber); tick = median; ◆ = this event.")));
+}
+
+function drawS2Finger() {
+  const e = S2.examples[s2I], box = $("#s2-fp"); box.replaceChildren();
+  for (const [g, cols] of FGROUPS) {
+    box.append(el("div", { class: "eyebrow", style: "margin-top:6px" }, g));
+    for (const c of cols) {
+      const q = S2.quant[c], v = e.feats[c];
+      const all = ["eq", "px", "su"].flatMap(k => [q[k][0], q[k][4]]).concat(v == null ? [] : [v]).filter(x => x != null);
+      let lo = Math.min(...all), hi = Math.max(...all); if (hi === lo) { hi = lo + 1; }
+      const W = 260, X = x => 4 + (x - lo) / (hi - lo) * (W - 8), svg = sv("svg", { viewBox: `0 0 ${W} 34`, width: "100%", preserveAspectRatio: "none", style: "height:34px" });
+      ["eq", "px", "su"].forEach((k, j) => { const y = 6 + j * 9; if (q[k][0] == null) return; svg.append(sv("line", { x1: X(q[k][0]), x2: X(q[k][4]), y1: y, y2: y, style: `stroke:var(--${k});stroke-width:1.5;opacity:.6` })); svg.append(sv("line", { x1: X(q[k][1]), x2: X(q[k][3]), y1: y, y2: y, style: `stroke:var(--${k});stroke-width:6;opacity:.55` })); svg.append(sv("line", { x1: X(q[k][2]), x2: X(q[k][2]), y1: y - 4, y2: y + 4, style: `stroke:var(--${k});stroke-width:2` })); });
+      if (v != null) { svg.append(sv("line", { x1: X(v), x2: X(v), y1: 0, y2: 34, style: "stroke:var(--ink);stroke-width:2" })); }
+      const row = el("div", { class: "fp-row" }, el("span", { class: "mono small" }, c), el("span", { class: "small muted" }, FDESC[c] || ""), el("span", { class: "fp-svg" }, svg), el("span", { class: "mono small", style: "text-align:right" }, v == null ? "n/a" : (+v).toFixed(Math.abs(v) < 10 ? 2 : 0)));
+      hover(row, [c + (v == null ? " = n/a" : ` = ${v}`), FDESC[c] || "", ...["eq", "px", "su"].map(k => `${NAME[k]}s in training: median ${q[k][2]}, middle half ${q[k][1]}–${q[k][3]}`)]);
+      box.append(row);
+    }
+  }
+}
+
+function drawS2Answer() {
+  const e = S2.examples[s2I], box = $("#s2-ans"); box.replaceChildren();
+  const P = el("div", { style: "display:grid;gap:6px" }, el("div", { class: "eyebrow" }, "Stage 2 output"));
+  ["su", "eq", "px"].forEach(c => { const j = ["eq", "px", "su"].indexOf(c); P.append(el("div", { class: "vbar" }, el("span", {}, NAME[c]), el("span", { class: "bar" }, el("i", { style: `width:${e.p[j] * 100}%;background:var(--${c})` })), el("span", { class: "mono" }, e.p[j].toFixed(2)))); });
+  const pt = EXS[s2I].pnsn.type, ok = pt === e.label;
+  P.append(el("div", { class: "check " + (ok ? "ok" : "no") }, ok ? `✓ Matches PNSN (${NAME[pt].toLowerCase()})` : `✗ PNSN says ${NAME[pt].toLowerCase()}`));
+  box.append(P);
+  const G = el("div", { style: "display:grid;gap:6px" }, el("div", { class: "eyebrow" }, "If one kind of evidence is hidden"), el("div", { class: "small muted" }, "Its features are replaced by typical training values; the bar shows what the model would then say."));
+  for (const [g, p] of Object.entries(e.groups)) { const bar = el("span", { class: "pbar", style: "height:16px" }); [["eq", 0], ["px", 1], ["su", 2]].forEach(([c, j]) => bar.append(el("i", { style: `width:${p[j] * 100}%;background:var(--${c})` })));
+    const lab = ["eq", "px", "su"][p.indexOf(Math.max(...p))];
+    G.append(el("div", { class: "grp-row" }, el("span", { class: "small" }, "without " + g), bar, el("span", { class: "mono small" }, `${lab} ${Math.max(...p).toFixed(2)}`))); }
+  box.append(G);
+  const top = e.abl.filter(a => a.dp < 0).sort((a, b) => a.dp - b.dp).slice(0, 6), m = Math.max(0.01, ...top.map(a => -a.dp));
+  const T = el("div", { style: "display:grid;gap:5px" }, el("div", { class: "eyebrow" }, `Single features that matter most for "${e.label}"`), el("div", { class: "small muted" }, "Drop in p(" + e.label + ") when only that feature is set to its typical value."));
+  for (const a of top) T.append(el("div", { class: "vbar", style: "grid-template-columns:110px minmax(0,1fr) 56px" }, el("span", { class: "mono small" }, a.f), el("span", { class: "bar" }, el("i", { style: `width:${-a.dp / m * 100}%;background:var(--${e.label})` })), el("span", { class: "mono small" }, a.dp.toFixed(3))));
+  if (!top.length) T.append(el("div", { class: "small muted" }, "No single feature moves it: the evidence is redundant."));
+  box.append(T);
+}
+
+function drawScatter() {
+  const xk = $("#s2-x").value, yk = $("#s2-y").value, P = S2.pts, W = 560, Hh = 380, L = 48, R = 12, T = 12, B = 40;
+  const xv = P[xk], yv = P[yk], ok = xv.map((x, i) => x != null && yv[i] != null);
+  const ex = S2.examples.map(e => [e.feats[xk], e.feats[yk]]);
+  const allx = xv.filter((x, i) => ok[i]).concat(ex.map(p => p[0]).filter(v => v != null)), ally = yv.filter((y, i) => ok[i]).concat(ex.map(p => p[1]).filter(v => v != null));
+  const q = (a, f) => { const s = [...a].sort((u, v) => u - v); return s[Math.floor(f * (s.length - 1))]; };
+  let x0 = q(allx, 0.01), x1 = q(allx, 0.99), y0 = q(ally, 0.01), y1 = q(ally, 0.99); if (x1 === x0) x1 = x0 + 1; if (y1 === y0) y1 = y0 + 1;
+  const px = (x1 - x0) * .05, py = (y1 - y0) * .05; x0 -= px; x1 += px; y0 -= py; y1 += py;
+  const X = v => L + (Math.min(x1, Math.max(x0, v)) - x0) / (x1 - x0) * (W - L - R), Y = v => T + (1 - (Math.min(y1, Math.max(y0, v)) - y0) / (y1 - y0)) * (Hh - T - B);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: "100%", role: "img", "aria-label": "Training events scatter" });
+  for (const g of [0, .5, 1]) { const vx = x0 + g * (x1 - x0), vy = y0 + g * (y1 - y0); svg.append(sv("line", { x1: X(vx), x2: X(vx), y1: T, y2: Hh - B, class: "gridl" })); svg.append(sv("line", { x1: L, x2: W - R, y1: Y(vy), y2: Y(vy), class: "gridl" })); svg.append(sv("text", { x: X(vx), y: Hh - B + 14, "text-anchor": "middle", class: "num" }, (+vx.toFixed(1)))); svg.append(sv("text", { x: L - 5, y: Y(vy) + 4, "text-anchor": "end", class: "num" }, (+vy.toFixed(1)))); }
+  svg.append(sv("text", { x: (L + W - R) / 2, y: Hh - 6, "text-anchor": "middle", style: "fill:var(--ink)" }, xk + " · " + (FDESC[xk] || ""))); svg.append(sv("text", { x: 12, y: (T + Hh - B) / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${(T + Hh - B) / 2})`, style: "fill:var(--ink)" }, yk));
+  const jit = (i, s) => ((Math.sin(i * 12.9898 + s) * 43758.5453) % 1) * 4;
+  P.cls.forEach((c, i) => { if (!ok[i]) return; svg.append(sv("circle", { cx: X(xv[i]) + jit(i, 1), cy: Y(yv[i]) + jit(i, 2), r: 2.2, style: `fill:var(--${c});opacity:.35` })); });
+  S2.examples.forEach((e, i) => { const [a, b] = ex[i]; if (a == null || b == null) return; const g = sv("g", { style: "cursor:pointer" }); const cur = i === s2I;
+    g.append(sv("text", { x: X(a), y: Y(b) + 7, "text-anchor": "middle", style: `font-size:${cur ? 26 : 18}px;fill:var(--${e.label});stroke:var(--ink);stroke-width:${cur ? 1.5 : 1}px;paint-order:stroke` }, "★"));
+    g.append(sv("text", { x: Math.min(X(a) + 12, W - R - 80), y: Math.max(T + 12, Y(b) - 6), style: `font-size:12px;font-weight:${cur ? 700 : 500};fill:var(--ink);paint-order:stroke;stroke:var(--sheet);stroke-width:3px` }, EXNAME[e.key]));
+    g.addEventListener("click", () => { s2I = i; $("#s2-tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.i === s2I))); drawS2(); });
+    hover(g, [EXNAME[e.key], `${xk} = ${a} · ${yk} = ${b}`, `stage 2 says ${NAME[e.label].toLowerCase()} (p ${Math.max(...e.p).toFixed(2)})`]); svg.append(g); });
+  $("#s2-scatter").replaceChildren(svg);
+}
+
+(() => {   // why a second stage: PNSN 2021-22 held-out (event_net fair_v13.txt, set A)
+  const L = [["Average of the station CNN probabilities (no stage 2)", 0.861, 0.121], ["Stage 2 with CNN summary only", 0.914, 0.016], ["+ amplitude features", 0.942, 0.004], ["+ phase-picker features (production)", 0.946, 0.000]];
+  const box = $("#s2-ladder");
+  L.forEach(([nm, f1, sp], i) => box.append(el("div", { class: "lad" + (i === 3 ? " on" : "") }, el("span", { class: "small" }, nm),
+    el("span", { class: "bar" }, el("i", { style: `width:${(f1 - 0.8) / 0.2 * 100}%;background:var(--accent)` })), el("span", { class: "mono" }, f1.toFixed(3)),
+    el("span", { class: "mono small muted" }, `su→px ${(sp * 100).toFixed(1)}%`))));
+})();
+drawS2();
+
+/* ---------- running it at PNSN ---------- */
+const IM = D.impl;
+const STAGE1_CALL = 80, STAGE2_DATA = 170;    // s after onset: first window holding the onset 40 s in ends at +60, +20 s smoothing look-ahead; stage 2 reads to onset + 170 s
+let rRule = "fixed", rLat = 10, rSta = 16;
+const pctHist = (h, f) => { const n = h.reduce((a, b) => a + b, 0); let c = 0; for (let i = 0; i < h.length; i++) { c += h[i]; if (c >= f * n) return i * 10 + 5; } return 600; };
+function drawLatency() {
+  const h = IM.hist[rRule], W = 900, Hh = 250, L = 190, R = 20, T = 18, B = 30, tmax = 600, sx = (W - L - R) / tmax, X = t => L + Math.min(t, tmax) * sx;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: "100%", role: "img", "aria-label": "Latency after the onset" });
+  for (let t = 0; t <= tmax; t += 60) { svg.append(sv("line", { x1: X(t), x2: X(t), y1: T, y2: Hh - B, class: "gridl" })); svg.append(sv("text", { x: X(t), y: Hh - 10, "text-anchor": "middle", class: "num" }, t === 0 ? "onset" : `${t / 60} min`)); }
+  const rows = [["Data reaches PNSN", rLat, rLat], ["First stable stage-1 call", STAGE1_CALL + rLat, STAGE1_CALL + rLat], ["Event closed (association)", null, null], ["Stage-2 data complete", STAGE2_DATA + rLat, STAGE2_DATA + rLat], ["Final label (stage 2)", null, null]];
+  const rowY = i => T + 14 + i * 42;
+  rows.forEach(([nm], i) => svg.append(sv("text", { x: 0, y: rowY(i) + 5, style: "fill:var(--ink);font-size:13px" }, nm)));
+  // single points
+  [[0, rLat], [1, STAGE1_CALL + rLat], [3, STAGE2_DATA + rLat]].forEach(([i, t]) => { svg.append(sv("line", { x1: X(0), x2: X(t), y1: rowY(i), y2: rowY(i), style: "stroke:var(--rule);stroke-width:2" })); const c = sv("circle", { cx: X(t), cy: rowY(i), r: 6, style: "fill:var(--ink)" }); hover(c, [rows[i][0], `${Math.round(t)} s after the onset`]); svg.append(c); svg.append(sv("text", { x: X(t) + 10, y: rowY(i) + 4, class: "num", style: "fill:var(--ink-2)" }, `${Math.round(t)} s`)); });
+  // distributions
+  const mx = Math.max(...h);
+  const fin = new Array(61).fill(0); h.forEach((v, i) => { const t = Math.max(i * 10 + 5, STAGE2_DATA) + 1; fin[Math.min(60, Math.floor(t / 10))] += v; });
+  [[2, h, 0], [4, fin, 0]].forEach(([i, hh]) => { const m = Math.max(...hh);
+    hh.forEach((v, j) => { if (!v) return; const bh = v / m * 26, t = j * 10 + rLat; svg.append(sv("rect", { x: X(t), y: rowY(i) + 12 - bh, width: Math.max(1, 10 * sx - 1), height: bh, style: `fill:var(${i === 4 ? "--accent" : "--ink-3"})` })); });
+    const p50 = pctHist(hh, .5) + rLat, p90 = pctHist(hh, .9) + rLat;
+    svg.append(sv("text", { x: X(p90) + 8, y: rowY(i) + 4, class: "num", style: "fill:var(--ink)" }, `median ${(p50 / 60).toFixed(1)} min · 90% by ${(p90 / 60).toFixed(1)} min`)); });
+  $("#r-lat").replaceChildren(svg);
+  const f50 = pctHist(fin, .5) + rLat, f90 = pctHist(fin, .9) + rLat, c50 = pctHist(h, .5) + rLat;
+  $("#r-lat-say").textContent = `With ${rLat} s of data latency and the ${rRule === "fixed" ? "fixed-window" : "wait-for-every-station"} rule: a provisional label (stage 1 + association) about ${(c50 / 60).toFixed(1)} min after the onset, the final stage-2 label about ${(f50 / 60).toFixed(1)} min (90% within ${(f90 / 60).toFixed(1)} min). Measured on ${IM.n.toLocaleString()} events from 30 random days, 2019–2022, on the 16-station Rainier network (9–15 of them recording on those days, median 12; events seen by 3–14 stations, median 3). The fixed-window time does not depend on the number of stations; waiting for every station does (median 3.6 min at 3–4 stations, 4.3 min at 8 or more).`;
+}
+function drawCompute() {
+  const n = rSta, rt = n * 22.3 / 86400, gpuDay = n * 0.8, cpuDay = n * 7.0;
+  const f = s => s < 120 ? `${Math.round(s)} s` : s < 7200 ? `${(s / 60).toFixed(0)} min` : `${(s / 3600).toFixed(1)} h`;
+  const items = [[`${(rt * 100).toFixed(rt < .1 ? 1 : 0)}%`, `of one CPU core to keep the stage-1 model running live on ${n} stations (22 s of 1-core CPU per station-day, measured; reading the data is extra, see below)`],
+    [f(cpuDay), `to process one full day of ${n} stations in a nightly batch on a 4-core CPU (7 s per station-day, measured)`],
+    [f(gpuDay), `for the same day on one GPU (0.8 s per station-day, measured)`],
+    ["~1 min", "stage 2 for a whole Rainier day (28 Jul 2020, 121 events: ~50 s cutting waveforms on 32 CPU processes, 13 s of GPU models, 1 s features and GBM)"],
+    ["0.12 s", "association for a whole day of detections, merge and energy check included (28 Jul 2020, 1 CPU thread)"]];
+  $("#r-comp").replaceChildren(...items.map(([v, k]) => el("div", { class: "panel", style: "display:grid;gap:4px" }, el("span", { class: "num", style: "font:600 28px/1 var(--f-display)" }, v), el("span", { class: "small muted" }, k))));
+}
+(() => {
+  $("#r-latency").addEventListener("input", e => { rLat = +e.target.value; $("#r-latency-v").textContent = rLat + " s"; drawLatency(); });
+  [["fixed", "Close after a fixed window"], ["wait", "Wait for every station"]].forEach(([k, nm]) => $("#r-rule").append(el("button", { type: "button", "aria-pressed": String(k === rRule), "data-k": k, onclick: () => { rRule = k; $("#r-rule").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === rRule))); drawLatency(); } }, nm)));
+  const sl = $("#r-sta"), steps = [16, 30, 50, 100, 200, 300, 500, 750, 1000];
+  sl.addEventListener("input", e => { rSta = steps[+e.target.value]; $("#r-sta-v").textContent = rSta + " stations"; drawCompute(); });
+  drawLatency(); drawCompute();
+})();
+
+/* one day, step by step (28 Jul 2020; bench_read.py re-timing + production logs) */
+const DAY_STA = [ // id, channels, read, clean (incl. resample to 100 Hz), envelope, GPU model + rule, in the 16-station set
+  ["UW.STAR", "EH 3-comp", .06, .01, .06, .22, 1], ["UW.RCS", "EH Z", .07, 0, .30, .47, 1], ["UW.RER", "EH Z", .08, .04, .30, .45, 1],
+  ["UW.RVC", "EH Z", .08, .04, .30, .48, 0], ["UW.LO2", "EH Z", .05, 0, .30, .43, 0], ["UW.FMW", "HH 100 Hz", .19, .10, .29, .62, 1],
+  ["UW.LON", "EN 100 Hz", .16, .29, .30, .57, 1], ["UW.RCM", "HH 100 Hz", .26, .24, .30, .62, 1],
+  ["CC.OBSR", "BH", .10, 3.10, .31, .60, 1], ["CC.PANH", "BH", .09, 6.06, .31, .60, 1], ["CC.PR04", "BH", .08, 1.73, .31, .58, 1],
+  ["CC.PR05", "BH", .08, 3.80, .31, .57, 1], ["CC.RUSH", "BH", .09, 3.26, .31, .57, 1], ["CC.CARB", "BH", .08, 4.56, .31, .57, 0],
+  ["CC.PR01", "BH", .10, 1.73, .31, .58, 0], ["CC.PR02", "BH", .09, 1.73, .31, .57, 0], ["CC.PR03", "BH", .12, 1.73, .31, .58, 0],
+  ["CC.SIFT", "BH", .07, 1.71, .32, .58, 0]];
+const DAY_SEG = [["Read from pnwstore", "--ink-2"], ["Clean (pick location, resample to 100 Hz, merge gaps)", "--warn"], ["Envelope for SNR", "--ink-3"], ["Stage-1 model + rule (GPU)", "--accent"]];
+let daySort = "total";
+function drawDay() {
+  const rows = DAY_STA.map(r => ({ id: r[0], ch: r[1], t: r.slice(2, 6), in16: r[6], tot: r[2] + r[3] + r[4] + r[5] }));
+  rows.sort(daySort === "total" ? (a, b) => b.tot - a.tot : (a, b) => a.id.localeCompare(b.id));
+  const W = 640, L = 132, R = 58, rowH = 20, Hh = rows.length * rowH + 30, mx = 7.5, sx = (W - L - R) / mx, X = v => L + v * sx;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: "100%", role: "img", "aria-label": "Stage-1 seconds per station-day by step, 28 Jul 2020" });
+  for (let g = 0; g <= 7; g++) { svg.append(sv("line", { x1: X(g), x2: X(g), y1: 0, y2: Hh - 22, class: "gridl" })); svg.append(sv("text", { x: X(g), y: Hh - 6, "text-anchor": "middle" }, g + (g === 7 ? " s" : ""))); }
+  rows.forEach((r, i) => {
+    const y = i * rowH + 4;
+    svg.append(sv("text", { x: 0, y: y + 12, style: `fill:var(${r.in16 ? "--ink" : "--ink-3"})${r.in16 ? ";font-weight:600" : ""}` }, r.id));
+    svg.append(sv("text", { x: 70, y: y + 12, style: "font-size:10.5px" }, r.ch));
+    let x0 = 0;
+    r.t.forEach((v, k) => { if (v <= 0) return; const b = sv("rect", { x: X(x0), y, width: Math.max(1, v * sx - (k < 3 ? 1.5 : 0)), height: 14, rx: 2, style: `fill:var(${DAY_SEG[k][1]})` });
+      hover(b, [`${r.id} (${r.ch})`, `${DAY_SEG[k][0]}: ${v.toFixed(2)} s`, `Whole station-day: ${r.tot.toFixed(2)} s`, r.in16 ? "In the catalog's 16-station set" : "Ran stage 1, not in the 16-station set"]); svg.append(b); x0 += v; });
+    svg.append(sv("text", { x: X(r.tot) + 6, y: y + 12, class: "num", style: "fill:var(--ink)" }, r.tot.toFixed(1) + " s"));
+  });
+  $("#r-day").replaceChildren(svg);
+  const sum = k => DAY_STA.reduce((a, r) => a + r[2 + k], 0), uw = DAY_STA.filter(r => r[0].startsWith("UW")), cc = DAY_STA.filter(r => r[0].startsWith("CC"));
+  const rng = (a, f) => `${Math.min(...a.map(f)).toFixed(1)}–${Math.max(...a.map(f)).toFixed(1)} s`, totf = r => r[2] + r[3] + r[4] + r[5];
+  $("#r-day-say").textContent = `Reading from pnwstore takes 0.05–0.3 s per station-day. The time goes into cleaning the CC stations: their BH data are not at 100 Hz, so the whole day is resampled to 100 Hz (obspy's FFT resample), 1.7–6 s each. UW stations take ${rng(uw, totf)} in all, CC stations ${rng(cc, totf)}. A faster polyphase resampler would likely cut the CC time (not tested). All 18 stations, one after another: ${(sum(0) + sum(1) + sum(2)).toFixed(0)} s of CPU to read and clean plus ${sum(3).toFixed(0)} s of GPU.`;
+  const T = [["Step", "What runs", "Time for the whole day"],
+    ["Stage 1", "Read, clean, envelope: 18 station-days, CPU", `${(sum(0) + sum(1) + sum(2)).toFixed(0)} s in a row (UW 0.1–0.8 s, CC 2–6.5 s each)`],
+    ["", "Model + 0.15/0.50 rule: 18 station-days, GPU", `${sum(3).toFixed(0)} s (about 0.6 s each)`],
+    ["Association", "1,736 detections into windows, merge + energy check, one vote, label", "0.12 s (merge + energy check 0.10 s)"],
+    ["Stage 2", "Read and cut 170 s around 121 events at 11 stations (1,267 event-stations)", "~50 s on 32 CPU processes (74 CPU-s)"],
+    ["", "QuakeXNet v13 + a4 picker + PhaseNet (stead, volpick), GPU", "13.4 s (1.7 + 7.2 + 4.5)"],
+    ["", "21 features + GBM", "0.9 s + 0.015 s"],
+    ["Retrain", "Stage 2 refit (one-time, not daily)", "~27 s"]];
+  $("#r-day-tab").replaceChildren(...T.map((r, i) => el("tr", {}, ...r.map(c => el(i ? "td" : "th", {}, c)))));
+}
+(() => {
+  $("#r-day-key").append(...DAY_SEG.map(([nm, c]) => el("span", { style: "display:inline-flex;gap:6px;align-items:center" }, el("span", { style: `width:12px;height:12px;border-radius:2px;background:var(${c})` }), nm)),
+    el("span", { class: "muted" }, "Bold = in the 16-station set"));
+  [["total", "Slowest first"], ["name", "By name"]].forEach(([k, nm]) => $("#r-day-sort").append(el("button", { type: "button", "aria-pressed": String(k === daySort), "data-k": k, onclick: () => { daySort = k; $("#r-day-sort").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === daySort))); drawDay(); } }, nm)));
+  drawDay();
+})();
+
+/* output products */
+const OUTS = {
+  record: () => { const r = IM.row, pr = { event_id: r.event_id, status: "final (nightly re-run)", onset_utc: r.onset_utc, label: r.label, p: { su: r.p_su, eq: r.p_eq, px: r.p_px }, tier: r.tier, n_sta: r.n_sta, stations: r.stations,
+      location: { lat: r.lat, lon: r.lon, basis: r.loc_basis }, magnitude: { M: r.M, unc: r.M_unc, n: r.n_mag }, flags: { multi_event: r.qc_multi, bad_station: r.qc_bad_sta, quake_like: r.qc_quake_like },
+      model: { stage1: "QuakeXNet v3 weights", stage2: "event_net v13 GBM (16 stations)" } };
+    return el("div", { style: "display:grid;gap:8px" }, el("p", { class: "small muted" }, "The rockfall from the examples, as one record. Values are the real catalog values; status and model fields are what a live service would add."), el("pre", { class: "code" }, JSON.stringify(pr, null, 2))); },
+  daily: () => { const d = IM.day, W = 560, Hh = 170, L = 30, B = 22, T = 8, mx = Math.max(...d.hours.su.map((v, i) => v + d.hours.eq[i] + d.hours.px[i])), sx = (W - L - 6) / 24, sy = (Hh - T - B) / mx;
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: "100%", role: "img", "aria-label": "Events per hour" });
+    for (let hh = 0; hh < 24; hh++) { let y = Hh - B; for (const c of ["su", "eq", "px"]) { const v = d.hours[c][hh]; if (!v) continue; const r = sv("rect", { x: L + hh * sx + 1, y: y - v * sy, width: sx - 2, height: v * sy - 1, style: `fill:var(--${c})` }); hover(r, [`${String(hh).padStart(2, "0")}:00 UTC`, `${v} ${NAME[c].toLowerCase()}${v > 1 ? "s" : ""}`]); svg.append(r); y -= v * sy; }
+      if (hh % 3 === 0) svg.append(sv("text", { x: L + hh * sx + sx / 2, y: Hh - 6, "text-anchor": "middle", class: "num" }, String(hh).padStart(2, "0"))); }
+    svg.append(sv("text", { x: L - 4, y: T + 8, "text-anchor": "end", class: "num" }, mx));
+    const tiers = ["A", "B", "C"].map(t => `${t}: ${["su", "eq", "px"].map(c => `${d.by[t][c] || 0} ${c}`).join(", ")}`).join(" · ");
+    const tb = el("table", { class: "as-tab" }); tb.append(el("tr", {}, ...["Onset (UTC)", "Label", "p", "Tier", "Stations", "M"].map(h => el("th", {}, h))));
+    for (const r of d.top) tb.append(el("tr", {}, el("td", { class: "mono" }, r.onset_utc.slice(11, 19)), el("td", {}, el("span", { class: "pill " + r.label }, r.label)), el("td", { class: "mono" }, Math.max(r.p_su, r.p_eq, r.p_px).toFixed(2)), el("td", {}, r.tier), el("td", { class: "mono" }, r.n_sta), el("td", { class: "mono" }, r.M.toFixed(1))));
+    return el("div", { style: "display:grid;gap:10px" }, el("p", { class: "small muted" }, `A real day, ${d.date}: ${d.n} events. Per hour (UTC), coloured by label; by tier ${tiers}. Largest five below.`), svg, el("div", { style: "overflow-x:auto" }, tb)); },
+  queue: () => el("div", { style: "display:grid;gap:8px" }, el("p", { class: "small muted" }, "What an analyst would see each morning: only events that need a person, ranked."),
+    ...[["Disagrees with the analyst type", "PNSN typed it one class, the classifier another (about 2 a week at Rainier, see below)."], ["Low confidence", "Stage-2 margin small, or station votes split."], ["Quake-like surface event", "A surface label with clear P and S near the summit (flagged, not relabelled)."], ["Large surface event", "Tier A surface events above a size threshold, for the daily CVO note."]].map(([h, p]) => el("div", { class: "q" }, el("span", { class: "pill su", style: "width:16px;height:16px;padding:0" }), el("div", {}, el("b", {}, h), el("span", { class: "why" }, p))))),
+};
+let rOut = "record";
+[["record", "Event record"], ["daily", "Daily summary"], ["queue", "Analyst review queue"]].forEach(([k, nm]) => $("#r-out-tabs").append(el("button", { type: "button", "aria-pressed": String(k === rOut), "data-k": k, onclick: () => { rOut = k; $("#r-out-tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === rOut))); $("#r-out").replaceChildren(OUTS[rOut]()); } }, nm)));
+$("#r-out").replaceChildren(OUTS[rOut]());
+
+/* feedback loop */
+const LOOP = [
+  ["Classify", "Every event gets a label, probabilities and the model version that produced them, so any later disagreement can be traced to a model."],
+  ["Analyst types the event", "PNSN analysts keep typing events as they do now. Nothing changes in their workflow."],
+  ["Compare", "Each night, events with both an analyst type and a classifier label are compared. At Rainier that is ~1,800 events a year; about 65 get a different label and 45 are missed by the classifier (~2 a week in all), based on the 2021–25 PNSN match."],
+  ["Disagreement queue", "Disagreements go to a review page with waveforms, spectrograms and station votes, like the review pages used to check this catalog."],
+  ["Adjudicate", "A second look decides who is right. Disagreement is not always a model error: blind reviews of this catalog found analyst types that a second reviewer would change. The decision and the reason are stored."],
+  ["Label store", "Versioned table of adjudicated labels (who, when, why), plus a small random sample of events PNSN does not catalogue, so weak events also get checked."],
+  ["Retrain", "Stage 2 refits in about 26 s (measured), so it can be refitted monthly. Stage 1 (the CNN) took about 17 min of GPU time for v13 once the training set was built; retrain it yearly or when the network changes."],
+  ["Gate, shadow, deploy", "A new model must not get worse on a fixed benchmark, on the last quarter's adjudicated events, or on any station set. Then it runs in shadow for a few weeks before it replaces the old one; the nightly re-run can relabel history with a version tag."],
+];
+let rLoop = 2;
+function drawLoop() {
+  const W = 520, Hh = 400, cx0 = 260, cy0 = 200, Rr = 150, svg = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: "100%", role: "img", "aria-label": "Feedback and retraining loop" });
+  svg.append(sv("circle", { cx: cx0, cy: cy0, r: Rr, style: "fill:none;stroke:var(--rule);stroke-width:2;stroke-dasharray:4 6" }));
+  LOOP.forEach(([nm], i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / LOOP.length, x = cx0 + Rr * Math.cos(a), y = cy0 + Rr * Math.sin(a), on = i === rLoop;
+    const g = sv("g", { style: "cursor:pointer" }); g.append(sv("circle", { cx: x, cy: y, r: on ? 22 : 18, style: `fill:var(${on ? "--accent" : "--sheet"});stroke:var(--accent);stroke-width:2` }));
+    g.append(sv("text", { x, y: y + 5, "text-anchor": "middle", style: `font-weight:700;font-size:14px;fill:var(${on ? "--sheet" : "--accent"})` }, i + 1));
+    const lx = cx0 + (Rr + 34) * Math.cos(a), ly = cy0 + (Rr + 34) * Math.sin(a), anc = Math.cos(a) > 0.3 ? "start" : Math.cos(a) < -0.3 ? "end" : "middle";
+    g.append(sv("text", { x: anc === "start" ? lx - 8 : anc === "end" ? lx + 8 : lx, y: ly + (Math.sin(a) > 0.5 ? 10 : Math.sin(a) < -0.5 ? -2 : 4), "text-anchor": anc, style: `font-size:13px;font-weight:${on ? 700 : 500};fill:var(--ink)` }, nm));
+    g.addEventListener("click", () => { rLoop = i; drawLoop(); }); svg.append(g); });
+  svg.append(sv("text", { x: cx0, y: cy0 - 4, "text-anchor": "middle", style: "font:600 18px var(--f-display);fill:var(--ink)" }, "Analyst feedback"));
+  svg.append(sv("text", { x: cx0, y: cy0 + 16, "text-anchor": "middle", style: "font-size:12px;fill:var(--ink-3)" }, "click a step"));
+  $("#r-loop").replaceChildren(svg);
+  $("#r-loop-detail").replaceChildren(el("div", { class: "eyebrow" }, `Step ${rLoop + 1} of ${LOOP.length}`), el("h3", {}, LOOP[rLoop][0]), el("p", {}, LOOP[rLoop][1]));
+}
+drawLoop();
+(() => {   // expected disagreements per year at Rainier (PNSN 2021-25 counts x v3 match rates)
+  const D_ = [["Earthquakes ≤ 22 km", "eq", 41, 25], ["Surface events", "su", 18, 10], ["Explosions ≤ 100 km", "px", 6, 10]], W = 460, Hh = 150, L = 150, mx = 70, sx = (W - L - 60) / mx;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: "100%", role: "img", "aria-label": "Expected disagreements per year" });
+  D_.forEach(([nm, c, a, m], i) => { const y = 12 + i * 40; svg.append(sv("text", { x: 0, y: y + 13, style: "fill:var(--ink);font-size:13px" }, nm));
+    const r1 = sv("rect", { x: L, y, width: a * sx, height: 18, rx: 2, style: `fill:var(--${c})` }); hover(r1, [nm, `${a} a year labelled differently`]); svg.append(r1);
+    const r2 = sv("rect", { x: L + a * sx + 2, y, width: m * sx, height: 18, rx: 2, style: `fill:var(--${c});opacity:.4` }); hover(r2, [nm, `${m} a year not detected`]); svg.append(r2);
+    svg.append(sv("text", { x: L + (a + m) * sx + 8, y: y + 13, class: "num", style: "fill:var(--ink)" }, a + m)); });
+  svg.append(sv("text", { x: L, y: Hh - 4, style: "fill:var(--ink-3);font-size:12px" }, "solid = labelled differently · faded = missed"));
+  $("#r-dis").replaceChildren(svg);
+})();
+</script>

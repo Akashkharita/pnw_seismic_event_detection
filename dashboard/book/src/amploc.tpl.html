@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AmpLoc Locations</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same system as the ENVELOC page (book/src/enveloc.html): one bench on real events driving four steps, then changes,
+   accuracy and assumptions. --src marks sources and amplitudes, --heat the R² ramp, --accent AmpLoc's answer. */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#6b7682; --line:#d8dee3; --grid:#e8ecef;
+  --accent:#2357a6; --accentbg:#e3ebf7; --src:#c4561d; --srcbg:#fbe9df; --ok:#1d7a4a; --okbg:#e2f2e9;
+  --bad:#a3342b; --badbg:#f8e3e1; --heat0:#f3f6fb; --heat1:#1f4f99;
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --src:#f08a52; --srcbg:#3a2418; --ok:#6fd39c; --okbg:#16301f;
+  --bad:#f08a80; --badbg:#3a1d1a; --heat0:#18202a; --heat1:#8fb8f0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --src:#f08a52; --srcbg:#3a2418; --ok:#6fd39c; --okbg:#16301f;
+  --bad:#f08a80; --badbg:#3a1d1a; --heat0:#18202a; --heat1:#8fb8f0; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:22px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:34px}
+h2{font-family:var(--f-display);font-weight:780;font-stretch:108%;font-size:clamp(19px,2.2vw,24px);line-height:1.2;margin:0;text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:720;font-size:16.5px;line-height:1.25;margin:0;text-wrap:balance}
+p{margin:0}
+.eyebrow{font:600 11.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{max-width:72ch;color:var(--ink2);font-size:16px}
+section{display:grid;gap:14px}
+.head{display:grid;gap:6px}
+.intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 32px;align-items:end}
+.intro h1{font-family:var(--f-display);font-weight:800;font-stretch:112%;font-size:clamp(26px,3.6vw,40px);line-height:1.08;margin:0;text-wrap:balance}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:grid;gap:2px}
+.stat b{font:700 26px/1.1 var(--f-display);font-stretch:105%;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--ink2)}
+@media (max-width:820px){.intro{grid-template-columns:1fr}}
+.bench{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.step{font:500 13px var(--f-body);padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;display:flex;gap:7px;align-items:center}
+.step i{font:600 11px var(--f-mono);font-style:normal;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:var(--grid);color:var(--ink2)}
+.step[aria-pressed="true"]{border-color:var(--accent);background:var(--accentbg);color:var(--ink);font-weight:600}
+.step[aria-pressed="true"] i{background:var(--accent);color:var(--panel)}
+.btn{font:500 12.5px var(--f-mono);padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer}
+.btn:hover,.step:hover{border-color:var(--accent);color:var(--ink)}
+.btn.primary{border-color:var(--src);background:var(--srcbg);color:var(--ink);font-weight:600}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.exbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.exbar .lab{font:600 11.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.mapbox{border-right:1px solid var(--line);padding:10px;display:grid;gap:6px;align-content:start}
+.mapbox svg{width:100%;height:auto;display:block;touch-action:none;user-select:none}
+.hint{font-size:12.5px;color:var(--muted)}
+.trace{padding:12px 14px 14px;display:grid;gap:10px;align-content:start;min-width:0}
+.trace svg{width:100%;height:auto;display:block}
+.say{display:grid;gap:6px;min-width:0}
+.say h3{font-size:18px}
+.say p{color:var(--ink2);max-width:66ch}
+.facts{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 12px var(--f-mono);padding:3px 9px;border-radius:6px;background:var(--grid);color:var(--ink2);font-variant-numeric:tabular-nums}
+.chip.ok{background:var(--okbg);color:var(--ok)}
+.chip.bad{background:var(--badbg);color:var(--bad)}
+.chip.src{background:var(--srcbg);color:var(--src)}
+.chip.acc{background:var(--accentbg);color:var(--accent)}
+@media (max-width:860px){.cols{grid-template-columns:1fr}.mapbox{border-right:0;border-bottom:1px solid var(--line)}}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;display:grid;gap:9px;align-content:start;min-width:0}
+.card svg{width:100%;height:auto;display:block}
+.card p{color:var(--ink2);font-size:14px}
+.card .was{font-size:13px;color:var(--muted)}
+.tag{justify-self:start;font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:5px;background:var(--okbg);color:var(--ok)}
+.tag.same{background:var(--grid);color:var(--ink2)}
+@media (max-width:980px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.cards{grid-template-columns:1fr}}
+.acc{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0;display:grid;gap:8px;align-content:start}
+.box svg{width:100%;height:auto;display:block;overflow:visible}
+.box p{color:var(--ink2);font-size:14px}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font:12px/1.4 var(--f-mono);padding:6px 9px;border-radius:6px;z-index:5;max-width:260px}
+@media (max-width:860px){.acc{grid-template-columns:1fr}}
+.role{background:var(--accentbg);border:1px solid var(--line);border-radius:12px;padding:14px 18px;display:grid;gap:6px}
+.role p{color:var(--ink2);max-width:100ch}
+.assume{display:grid;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.arow{display:grid;grid-template-columns:56px minmax(0,1.05fr) minmax(0,1.25fr);gap:14px;padding:13px 16px;border-top:1px solid var(--line);align-items:start}
+.arow:first-child{border-top:0}
+.arow.th{background:var(--grid);font:600 11.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding-block:8px}
+.arow svg{width:48px;height:40px}
+.arow b{font-weight:600}
+.arow .rn{color:var(--ink2);font-size:14px}
+@media (max-width:700px){.arow{grid-template-columns:44px minmax(0,1fr)}.arow .rn{grid-column:2}.arow.th{display:none}}
+.foot{font-size:12.5px;color:var(--muted);display:grid;gap:4px;max-width:110ch}
+.foot code{font-family:var(--f-mono);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="intro">
+  <div class="head">
+    <span class="eyebrow">Location · AmpLoc</span>
+    <h1>Where did it happen? Find the spot from which the shaking fades most smoothly.</h1>
+    <p class="lede">AmpLoc ignores arrival times. It measures how <em>strong</em> the shaking was at each station. Shaking weakens with distance, so the source sits where the amplitudes fall off in the most regular way.</p>
+  </div>
+  <div class="stats" aria-label="Key numbers">
+    <div class="stat"><b>2.6 km</b><span>median error against 124 PNSN surface events with a real location</span></div>
+    <div class="stat"><b>6.6 km</b><span>90% of those events are within this distance</span></div>
+    <div class="stat"><b>6%</b><span>of catalog surface events have an AmpLoc location</span></div>
+    <div class="stat"><b>≥ 5</b><span>stations with shaking at least twice the noise are needed</span></div>
+  </div>
+</header>
+
+<section aria-labelledby="h-how">
+  <div class="head">
+    <span class="eyebrow">How it works</span>
+    <h2 id="h-how">Four steps, run on real events</h2>
+  </div>
+  <div class="bench">
+    <div class="exbar"><span class="lab">Event</span><span id="exBtns" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
+    <div class="steps" role="group" aria-label="Steps">
+      <button class="step" type="button" data-s="1" aria-pressed="true"><i>1</i>One number per station</button>
+      <button class="step" type="button" data-s="2" aria-pressed="false"><i>2</i>Try a source point</button>
+      <button class="step" type="button" data-s="3" aria-pressed="false"><i>3</i>Score every point</button>
+      <button class="step" type="button" data-s="4" aria-pressed="false"><i>4</i>Zoom in and compare</button>
+    </div>
+    <div class="cols">
+      <div class="mapbox">
+        <svg id="map" viewBox="0 0 460 356" role="img" aria-label="Map of the stations around Mount Rainier for the chosen event"></svg>
+        <p class="hint" id="mapHint">Map in km from the summit. Dashed square: AmpLoc's fixed 30 × 30 km search grid.</p>
+      </div>
+      <div class="trace">
+        <div class="say" aria-live="polite">
+          <h3 id="sayH"></h3>
+          <p id="sayP"></p>
+          <div class="facts" id="facts"></div>
+        </div>
+        <svg id="panel" viewBox="0 0 520 300" role="img" aria-label="Panel for the current step"></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-chg">
+  <div class="head">
+    <span class="eyebrow">What we changed</span>
+    <h2 id="h-chg">Since the first atlas run</h2>
+  </div>
+  <div class="cards">
+    <article class="card">
+      <span class="tag">Fixed</span>
+      <h3>Measure the event, not the noise before it</h3>
+      <svg viewBox="0 0 300 110" aria-hidden="true" id="winCard"></svg>
+      <p>Eight back-to-back 15 s windows now cover two minutes from 5 s before the event start. Each window gets its own location, and the catalog keeps the strongest 6 Hz one. For 79% of events that is one of the first two windows.</p>
+      <p class="was">Was: one 15 s window ending 10 s after the catalog time. Real shaking began a median ~40 s later, so it mostly measured noise.</p>
+    </article>
+    <article class="card">
+      <span class="tag">New</span>
+      <h3>Only stations clearly above the noise</h3>
+      <svg viewBox="0 0 300 110" aria-hidden="true" id="gateCard"></svg>
+      <p>A station counts only if its shaking is at least twice its noise, and at least 5 such stations are needed. On the same 119 reference events the median barely moves (2.56 → 2.41 km), but the wild misses halve: the 90th percentile drops from 12.3 to 6.4 km.</p>
+      <p class="was">Was: no gate. Weak events were "located" from noise. The gate comes from surfcat's ESEC test (1.9 vs 2.6 km).</p>
+    </article>
+    <article class="card">
+      <span class="tag">Changed</span>
+      <h3>Locate at 6 Hz; 9 Hz dropped</h3>
+      <svg viewBox="0 0 300 110" aria-hidden="true" id="bandCard"></svg>
+      <p>Each band was run alone and compared with ENVELOC on a 400-event sample. 6 Hz agreed best (median 1.9 km apart), 3 Hz less well (5.1 km), and 9 Hz was far off (17 km). Amplitudes are measured at 3 and 6 Hz, and the location uses 6 Hz.</p>
+      <p class="was">Was: 6, 9, 12 and 15 Hz. Few events per band, so this is a direction, not a settled number.</p>
+    </article>
+    <article class="card">
+      <span class="tag">New</span>
+      <h3>Same answers, fast enough for the whole catalog</h3>
+      <svg viewBox="0 0 300 110" aria-hidden="true" id="fastCard"></svg>
+      <p>AmpLoc was rewritten in numpy: the instrument response is computed once per channel and the grid fit is vectorised. On 346 ESEC window fits it lands on AmpLoc's own answer (median difference 0.6 m), and one fit takes ~0.01 s instead of ~4.5 s.</p>
+      <p class="was">Was: AmpLoc's database pipeline, one event at a time.</p>
+    </article>
+    <article class="card">
+      <span class="tag">Fixed</span>
+      <h3>Old years locate again</h3>
+      <svg viewBox="0 0 300 110" aria-hidden="true" id="eraCard"></svg>
+      <p>Early runs located no event before 2019. The cause was the pipeline's station gate, not the old data. The station list now also carries the older channel names (RCM ran EHZ before 2015, FMW until 2018). Every network era locates, and coverage grows with the network: 4.6% → 8.0% of surface events.</p>
+      <p class="was">Was: no event before 2019 located.</p>
+    </article>
+    <article class="card">
+      <span class="tag">New</span>
+      <h3>An honest uncertainty radius</h3>
+      <svg viewBox="0 0 300 110" aria-hidden="true" id="calCard"></svg>
+      <p>Each location is recomputed many times, each time dropping a random set of stations, and the spread gives a 90% radius. Unlike ENVELOC's, AmpLoc's raw radius is too <em>large</em> (median 11.8 km). It contains the PNSN location 93% of the time, so it is scaled by 0.84.</p>
+      <p class="was">Was: no uncertainty.</p>
+    </article>
+  </div>
+</section>
+
+<section aria-labelledby="h-acc">
+  <div class="head">
+    <span class="eyebrow">How close does it get?</span>
+    <h2 id="h-acc">Distance from the PNSN location, the same 120 surface events for every method</h2>
+  </div>
+  <div class="acc">
+    <div class="box">
+      <svg id="accChart" viewBox="0 0 640 240" role="img" aria-label="Median and 90th percentile error per method on the same 120 events"></svg>
+      <p>Dot: median error. Line: out to the 90th percentile. These are the 120 PNSN surface events with a real (not station-pinned) location within 15 km of the summit that both AmpLoc and ENVELOC located. ENVELOC is closer for 63% of them. Resampling the events puts the AmpLoc − ENVELOC median difference at 0.25 to 1.22 km (90% range), so AmpLoc really is less accurate.</p>
+    </div>
+    <div class="box">
+      <h3>More stations, smaller error</h3>
+      <svg id="nstaChart" viewBox="0 0 320 200" role="img" aria-label="Median AmpLoc error by number of stations used"></svg>
+      <p>With only 5–6 stations the median miss is 3.3 km; with 7 or more it is about 2–2.5 km. The amplitude fit has two free numbers (size and decay), so a handful of stations leaves it loose.</p>
+    </div>
+  </div>
+  <div class="box">
+    <p><b>Same warning as for ENVELOC.</b> Simply answering "the summit" for every event misses these 120 references by a median 2.25 km, less than AmpLoc's 2.60 km. Most references sit within a few km of the summit, so they rank locators coarsely. They do show that AmpLoc trails the timing methods.</p>
+  </div>
+  <div class="role">
+    <h3>What the catalog uses</h3>
+    <p>AmpLoc does <b>not</b> set the catalog location. The catalog uses the median of the four timing methods (ENVELOC, the surface-event picker, envelope onsets and analyst picks), which is more accurate (1.9 km) and covers far more events (45% of surface events vs AmpLoc's 6%). AmpLoc is kept as an independent second estimate based on amplitude rather than time, with its window-by-window track.</p>
+  </div>
+</section>
+
+<section aria-labelledby="h-as">
+  <div class="head">
+    <span class="eyebrow">What it assumes</span>
+    <h2 id="h-as">Assumptions, and where Rainier breaks them</h2>
+  </div>
+  <div class="assume" id="assume"></div>
+</section>
+
+<footer class="foot">
+  <p>Numbers: <code>/data/wsd01/ak287/locate/uncert/ref_errors.csv</code> (method <code>amp_max_snr2</code>, PNSN su more than 0.1 km from every station and within 15 km of the summit) and <code>calibration.csv</code> (k90 0.84, coverage of the raw radius 0.93); coverage from <code>locate/days/*/locations.csv</code> joined to <code>final/catalog.parquet</code> labels. Example events: <code>locate/days/&lt;date&gt;/amps.csv</code> and <code>amploc_windows.csv</code>, refitted with <code>src/locate/amploc_fast.py</code> (reproduces each stored location exactly). Method: <code>src/locate/extract.py</code> (eight 15 s windows from start − 5 s, noise = 120 s before), <code>locate.py</code> (<code>amp_max_snr2</code>: strongest 6 Hz window, stations SNR ≥ 2, ≥ 5 stations), <code>amploc_fast.py</code>, <code>amploc_fast_verify.py</code>; AmpLoc 1.0.0 <code>config/rainier_config_full.yaml</code> (Q 200, β 3.5 km/s, 3 and 6 Hz, sara 15 s, LS fit, slope −10..0, R² ≥ 0.1, 30 × 30 km grid at 0.5 km, 5 depths 4.3–0.3 km above sea level, subset grid 1.5 km at 0.25 km). Band test: <code>review/stage_d_sample400.csv</code>, 2026-09-08.</p>
+  <p>Demo: the map uses flat km from the summit (AmpLoc uses geodesic distances, a difference of metres here). The fit for a dragged point tries AmpLoc's five depths and keeps the best R², as AmpLoc does on its coarse grid.</p>
+</footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function () {
+'use strict';
+const D = __DATA__;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
+const txt = (g, x, y, s, cls, at) => { const t = el('text', Object.assign({ x, y, class: cls || 't-s' }, at || {}), g); t.textContent = s; return t; };
+function mix(a, b, t) {
+  const p = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); };
+  const A = p(a), B = p(b); return 'rgb(' + A.map((x, i) => Math.round(x + (B[i] - x) * t)).join(',') + ')';
+}
+function hover(node, text) {
+  const tip = $('tip'), show = e => { tip.hidden = false; tip.textContent = typeof text === 'function' ? text() : text; const r = e.target.getBoundingClientRect();
+    tip.style.left = Math.min(innerWidth - 270, (e.clientX || r.left) + 12) + 'px'; tip.style.top = ((e.clientY || r.top) + 12) + 'px'; };
+  node.setAttribute('tabindex', 0);
+  node.addEventListener('pointermove', show); node.addEventListener('focus', show);
+  node.addEventListener('pointerleave', () => tip.hidden = true); node.addEventListener('blur', () => tip.hidden = true);
+}
+const sty = document.createElement('style');
+sty.textContent = `.t-s{font:11px var(--f-mono);fill:var(--muted)}.t-m{font:600 12px var(--f-mono);fill:var(--ink2)}
+.t-l{font:13px var(--f-body);fill:var(--ink2)}.t-b{font:600 13.5px var(--f-body);fill:var(--ink)}.t-big{font:700 22px var(--f-display);fill:var(--ink)}`;
+document.head.appendChild(sty);
+
+// ---------- event fits (same formula as amploc_fast._ls_surface) ----------
+const B = D.B6, LN10 = Math.LN10;
+let ev = 2, step = 1, trial = [-8, 8];
+const E = () => D.ev[ev];
+function gated(e) { return e.st.filter(s => s[3] && D.sta[s[0]]); }
+function fitAt(e, x, y) {
+  const g = gated(e); let best = null;
+  D.deps.forEach(dep => {
+    const X = [], Y = [];
+    g.forEach(([n, la]) => { const p = D.sta[n], h = Math.hypot(x - p[0], y - p[1]), r = Math.hypot(h, dep + D.el[n]); X.push(Math.log(r)); Y.push(la * LN10 + B * r); });
+    const n = X.length, xm = X.reduce((a, b) => a + b, 0) / n, ym = Y.reduce((a, b) => a + b, 0) / n;
+    let sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < n; i++) { const dx = X[i] - xm, dy = Y[i] - ym; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+    const slope = sxy / sxx, r2 = (slope < 0 && slope >= -10) ? sxy * sxy / (sxx * syy) : 0;
+    if (!best || r2 > best.r2) best = { r2, slope, icpt: ym - slope * xm, X, Y, dep, names: g.map(s => s[0]) };
+  });
+  return best;
+}
+function coarseBest(e) {
+  let bi = 0, bj = 0, bv = -1; e.r2.forEach((row, i) => row.forEach((v, j) => { if (v > bv) { bv = v; bi = i; bj = j; } }));
+  return { i: bi, j: bj, v: bv / 100, xy: nodeXY(bi, bj) };
+}
+const G = D.grid, dxg = (G.x1[0] - G.x0[0]) / (G.nlon - 1), dyg = (G.x1[1] - G.x0[1]) / (G.nlat - 1);
+const nodeXY = (i, j) => [G.x0[0] + j * dxg, G.x0[1] + i * dyg];
+const km = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+// ---------- map ----------
+const XMIN = -25.5, XMAX = 21, YMIN = -16, YMAX = 18.5, MK = 420 / (XMAX - XMIN);
+const MX = x => 20 + (x - XMIN) * MK, MY = y => 14 + (YMAX - y) * MK;
+const star = (g, x, y, R, fill) => { const p = []; for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? R * .45 : R; p.push((x + rr * Math.cos(a)).toFixed(1) + ',' + (y + rr * Math.sin(a)).toFixed(1)); }
+  return el('polygon', { points: p.join(' '), fill, stroke: 'var(--panel)', 'stroke-width': 1.5 }, g); };
+function drawMap() {
+  const g = $('map'); g.innerHTML = ''; const e = E();
+  el('rect', { x: 20, y: 14, width: 420, height: (YMAX - YMIN) * MK, fill: 'var(--grid)', rx: 6, opacity: .55 }, g);
+  if (step >= 3) {
+    const h0 = css('--heat0'), h1 = css('--heat1'), w = Math.abs(dxg) * MK + 0.4, hgt = Math.abs(dyg) * MK + 0.4;
+    e.r2.forEach((row, i) => row.forEach((v, j) => { if (v <= 0) return; const [x, y] = nodeXY(i, j);
+      el('rect', { x: MX(x) - w / 2, y: MY(y) - hgt / 2, width: w, height: hgt, fill: mix(h0, h1, Math.pow(v / 100, 1.5)) }, g); }));
+  }
+  el('rect', { x: MX(G.x0[0]), y: MY(G.x1[1]), width: (G.x1[0] - G.x0[0]) * MK, height: (G.x1[1] - G.x0[1]) * MK, fill: 'none', stroke: 'var(--muted)', 'stroke-dasharray': '5 4' }, g);
+  el('path', { d: `M${MX(0) - 7} ${MY(0) + 6} l7 -12 l7 12z`, fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.4 }, g);
+  txt(g, MX(0) - 9, MY(0) + 4, 'summit', 't-s', { 'text-anchor': 'end' });
+  // scale bar
+  el('line', { x1: 30, x2: 30 + 5 * MK, y1: 28, y2: 28, stroke: 'var(--ink2)', 'stroke-width': 2 }, g); txt(g, 30 + 2.5 * MK, 22, '5 km', 't-s', { 'text-anchor': 'middle' });
+  const used = new Map(e.st.map(s => [s[0], s]));
+  const las = e.st.filter(s => s[3]).map(s => s[1]), lo = Math.min(...las), hi = Math.max(...las);
+  const fit = step === 2 ? fitAt(e, trial[0], trial[1]) : null;
+  if (fit) gated(e).forEach(([n]) => { const p = D.sta[n]; el('line', { x1: MX(trial[0]), y1: MY(trial[1]), x2: MX(p[0]), y2: MY(p[1]), stroke: 'var(--src)', 'stroke-width': 1, opacity: .35 }, g); });
+  const seen = new Set();
+  Object.entries(D.sta).forEach(([n, p]) => {
+    const key = p.join(','); const s = used.get(n);
+    if (seen.has(key) && !s) return; seen.add(key);
+    const x = MX(p[0]), y = MY(p[1]);
+    if (!s) { el('path', { d: `M${x - 4} ${y + 3.5} l4 -7 l4 7z`, fill: 'var(--line)' }, g); return; }
+    const gg = el('g', {}, g);
+    if (s[3]) { const t = hi > lo ? (s[1] - lo) / (hi - lo) : 1, r = 5 + 6 * t;
+      el('path', { d: `M${x - r} ${y + r * .85} l${r} ${-r * 1.75} l${r} ${r * 1.75}z`, fill: mix(css('--srcbg'), css('--src'), 0.25 + 0.75 * t), stroke: 'var(--src)', 'stroke-width': 1.2 }, gg); }
+    else { el('path', { d: `M${x - 5} ${y + 4} l5 -9 l5 9z`, fill: 'var(--panel)', stroke: 'var(--muted)', 'stroke-width': 1.2, 'stroke-dasharray': '2 1.5' }, gg); }
+    if (step === 1) txt(gg, x + 8, y + 4, n, 't-s');
+    hover(gg, `${n}: amplitude 10^${s[1].toFixed(2)} m/s, SNR ${s[2]}${s[3] ? ' (kept)' : ' (dropped: < 2)'}`);
+  });
+  if (step === 2) {
+    const h = el('g', { style: 'cursor:grab' }, g);
+    el('circle', { cx: MX(trial[0]), cy: MY(trial[1]), r: 14, fill: 'transparent' }, h);
+    el('circle', { cx: MX(trial[0]), cy: MY(trial[1]), r: 7.5, fill: 'var(--src)', stroke: 'var(--panel)', 'stroke-width': 2 }, h);
+  }
+  if (step >= 3) {
+    const cb = coarseBest(e);
+    el('circle', { cx: MX(cb.xy[0]), cy: MY(cb.xy[1]), r: 7, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.4 }, g);
+  }
+  if (step === 4) {
+    e.traj.forEach(([w, x, y]) => { if (w === e.win) return; el('circle', { cx: MX(x), cy: MY(y), r: 4, fill: 'var(--panel)', stroke: 'var(--accent)', 'stroke-width': 1.4 }, g);
+      txt(g, MX(x) + 6, MY(y) - 4, 'w' + (w + 1), 't-s', { fill: 'var(--accent)' }); });
+    if (e.env) el('circle', { cx: MX(e.env[0]), cy: MY(e.env[1]), r: 6, fill: 'none', stroke: 'var(--ink2)', 'stroke-width': 2 }, g);
+    el('line', { x1: MX(e.amp[0]), y1: MY(e.amp[1]), x2: MX(e.pnsn[0]), y2: MY(e.pnsn[1]), stroke: 'var(--accent)', 'stroke-width': 2 }, g);
+    el('circle', { cx: MX(e.amp[0]), cy: MY(e.amp[1]), r: 6.5, fill: 'var(--accent)', stroke: 'var(--panel)', 'stroke-width': 2 }, g);
+    star(g, MX(e.pnsn[0]), MY(e.pnsn[1]), 9, 'var(--src)');
+  }
+  // legend
+  const lg = el('g', {}, g), ly = 14 + (YMAX - YMIN) * MK + 20;
+  const items = step <= 2 ? [['tri', 'kept (size = amplitude)'], ['triD', 'dropped: SNR < 2']] : step === 3 ? [['heat', 'R² (darker = straighter)'], ['ring', 'best node']] : [['dot', 'AmpLoc'], ['star', 'PNSN'], ['ringK', 'ENVELOC']];
+  let lx = 28; items.forEach(([k, s]) => {
+    if (k === 'tri') el('path', { d: `M${lx} ${ly + 4} l5 -9 l5 9z`, fill: 'var(--src)' }, lg);
+    if (k === 'triD') el('path', { d: `M${lx} ${ly + 4} l5 -9 l5 9z`, fill: 'var(--panel)', stroke: 'var(--muted)', 'stroke-dasharray': '2 1.5' }, lg);
+    if (k === 'heat') el('rect', { x: lx, y: ly - 6, width: 10, height: 10, fill: 'var(--heat1)' }, lg);
+    if (k === 'ring') el('circle', { cx: lx + 5, cy: ly - 1, r: 5, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2 }, lg);
+    if (k === 'dot') el('circle', { cx: lx + 5, cy: ly - 1, r: 5, fill: 'var(--accent)' }, lg);
+    if (k === 'star') star(lg, lx + 5, ly - 1, 6.5, 'var(--src)');
+    if (k === 'ringK') el('circle', { cx: lx + 5, cy: ly - 1, r: 5, fill: 'none', stroke: 'var(--ink2)', 'stroke-width': 2 }, lg);
+    const t = txt(lg, lx + 14, ly + 3, s); lx += 22 + s.length * 6.4;
+  });
+}
+(function drag() {
+  const g = $('map'); let on = false;
+  const at = ev2 => { const r = g.getBoundingClientRect(), sx = (ev2.clientX - r.left) / r.width * 460, sy = (ev2.clientY - r.top) / r.height * 356;
+    trial = [Math.max(G.x0[0], Math.min(G.x1[0], XMIN + (sx - 20) / MK)), Math.max(G.x0[1], Math.min(G.x1[1], YMAX - (sy - 14) / MK))]; };
+  g.addEventListener('pointerdown', e => { if (step !== 2) return; on = true; g.setPointerCapture(e.pointerId); at(e); render(); });
+  g.addEventListener('pointermove', e => { if (!on) return; at(e); render(); });
+  g.addEventListener('pointerup', () => on = false); g.addEventListener('pointercancel', () => on = false);
+})();
+
+// ---------- right panel ----------
+const say = (h, p, chips) => { $('sayH').textContent = h; $('sayP').innerHTML = p; $('facts').innerHTML = (chips || []).map(c => `<span class="chip ${c[1] || ''}">${c[0]}</span>`).join(''); };
+const winText = w => `${-5 + 15 * w >= 0 ? '+' : ''}${-5 + 15 * w} to +${10 + 15 * w} s`;
+function panelSNR(e) {
+  const g = $('panel'); g.innerHTML = '';
+  const S = e.st.slice().sort((a, b) => b[2] - a[2]), l = 70, r = 500, t = 18, rh = 14, lx = v => l + (Math.log10(Math.max(v, 0.3)) - Math.log10(0.3)) / (Math.log10(3000) - Math.log10(0.3)) * (r - l);
+  g.setAttribute('viewBox', `0 0 520 ${t + rh * S.length + 44}`);
+  [2, 10, 100, 1000].forEach(v => { el('line', { x1: lx(v), x2: lx(v), y1: t - 6, y2: t + rh * S.length, stroke: v === 2 ? 'var(--src)' : 'var(--grid)', 'stroke-width': v === 2 ? 1.6 : 1, 'stroke-dasharray': v === 2 ? '4 3' : '' }, g);
+    txt(g, lx(v), t + rh * S.length + 14, v, 't-s', { 'text-anchor': 'middle' }); });
+  txt(g, lx(2) + 5, t - 6, 'keep ≥ 2 ×', 't-m', { fill: 'var(--src)' });
+  S.forEach(([n, la, snr, k], i) => { const y = t + i * rh + rh / 2, gg = el('g', {}, g);
+    txt(gg, l - 8, y + 3.5, n, 't-s', { 'text-anchor': 'end' });
+    el('line', { x1: lx(0.3), x2: lx(snr), y1: y, y2: y, stroke: k ? 'var(--src)' : 'var(--line)', 'stroke-width': Math.max(2, rh * .45), 'stroke-linecap': 'round' }, gg);
+    hover(gg, `${n}: SNR ${snr}, amplitude 10^${la.toFixed(2)} m/s`); });
+  txt(g, (l + r) / 2, t + rh * S.length + 34, 'shaking ÷ noise at 6 Hz in the chosen 15 s window (log scale)', 't-s', { 'text-anchor': 'middle' });
+}
+function panelFit(f, label) {
+  const g = $('panel'); g.innerHTML = ''; g.setAttribute('viewBox', '0 0 520 300');
+  const l = 54, r = 500, t = 40, b = 250;
+  const xs = f.X, ys = f.Y, x0 = Math.min(...xs) - .15, x1 = Math.max(...xs) + .15, yl = Math.min(...ys), yh = Math.max(...ys), pad = (yh - yl) * .15 + .2;
+  const X = v => l + (v - x0) / (x1 - x0) * (r - l), Y = v => b - (v - (yl - pad)) / ((yh + pad) - (yl - pad)) * (b - t);
+  el('rect', { x: l, y: t, width: r - l, height: b - t, fill: 'var(--grid)', opacity: .5, rx: 4 }, g);
+  [1, 2, 5, 10, 20, 30].forEach(d => { const v = Math.log(d); if (v < x0 || v > x1) return; el('line', { x1: X(v), x2: X(v), y1: t, y2: b, stroke: 'var(--panel)' }, g); txt(g, X(v), b + 15, d, 't-s', { 'text-anchor': 'middle' }); });
+  txt(g, (l + r) / 2, b + 32, 'distance r from the trial point, km (log scale)', 't-s', { 'text-anchor': 'middle' });
+  const yt = txt(g, 16, (t + b) / 2, 'ln A + B·r', 't-s', { 'text-anchor': 'middle', transform: `rotate(-90 16 ${(t + b) / 2})` });
+  if (f.r2 > 0) el('line', { x1: X(x0), y1: Y(f.icpt + f.slope * x0), x2: X(x1), y2: Y(f.icpt + f.slope * x1), stroke: 'var(--accent)', 'stroke-width': 2.2 }, g);
+  xs.forEach((v, i) => { const c = el('circle', { cx: X(v), cy: Y(ys[i]), r: 5, fill: 'var(--src)', stroke: 'var(--panel)', 'stroke-width': 1.5 }, g);
+    hover(c, `${f.names[i]}: r = ${Math.exp(v).toFixed(1)} km`); if (xs.length <= 16) txt(g, X(v) + 7, Y(ys[i]) - 5, f.names[i], 't-s'); });
+  txt(g, l, 22, label, 't-m'); txt(g, r, 24, 'R² ' + f.r2.toFixed(2), 't-big', { 'text-anchor': 'end', fill: f.r2 > .6 ? 'var(--accent)' : 'var(--bad)' });
+}
+function panelZoom(e) {
+  const g = $('panel'); g.innerHTML = ''; g.setAttribute('viewBox', '0 0 520 300');
+  const c = [(e.amp[0] + e.pnsn[0]) / 2, (e.amp[1] + e.pnsn[1]) / 2], H = Math.max(3, km(e.amp, e.pnsn) / 2 + 1.5), k = 280 / (2 * H), ox = 120, oy = 10, PX = x => ox + (x - c[0] + H) * k, PY = y => oy + (c[1] + H - y) * k;
+  el('rect', { x: ox, y: oy, width: 280, height: 280, fill: 'var(--grid)', rx: 6, opacity: .55 }, g);
+  const cp = el('clipPath', { id: 'zc' }, g); el('rect', { x: ox, y: oy, width: 280, height: 280 }, cp);
+  const v = el('g', { 'clip-path': 'url(#zc)' }, g);
+  const cb = coarseBest(e);
+  for (let i = 0; i < G.nlat; i++) for (let j = 0; j < G.nlon; j++) { const p = nodeXY(i, j); if (Math.abs(p[0] - c[0]) < H + 1 && Math.abs(p[1] - c[1]) < H + 1) el('circle', { cx: PX(p[0]), cy: PY(p[1]), r: 2, fill: 'var(--muted)', opacity: .55 }, v); }
+  const bx = cb.xy, hb = 0.75;
+  el('rect', { x: PX(bx[0] - hb), y: PY(bx[1] + hb), width: 2 * hb * k, height: 2 * hb * k, fill: 'var(--accentbg)', stroke: 'var(--accent)', 'stroke-dasharray': '3 2' }, v);
+  for (let a = -hb; a <= hb + 1e-6; a += 0.25) for (let b2 = -hb; b2 <= hb + 1e-6; b2 += 0.25) el('circle', { cx: PX(bx[0] + a), cy: PY(bx[1] + b2), r: 1.4, fill: 'var(--accent)', opacity: .7 }, v);
+  if (e.env) el('circle', { cx: PX(e.env[0]), cy: PY(e.env[1]), r: 7, fill: 'none', stroke: 'var(--ink2)', 'stroke-width': 2 }, v);
+  el('line', { x1: PX(e.amp[0]), y1: PY(e.amp[1]), x2: PX(e.pnsn[0]), y2: PY(e.pnsn[1]), stroke: 'var(--accent)', 'stroke-width': 2.2 }, v);
+  el('circle', { cx: PX(e.amp[0]), cy: PY(e.amp[1]), r: 7, fill: 'var(--accent)', stroke: 'var(--panel)', 'stroke-width': 2 }, v);
+  star(v, PX(e.pnsn[0]), PY(e.pnsn[1]), 10, 'var(--src)');
+  el('line', { x1: ox + 10, x2: ox + 10 + k, y1: oy + 270, y2: oy + 270, stroke: 'var(--ink2)', 'stroke-width': 2 }, g); txt(g, ox + 10 + k / 2, oy + 264, '1 km', 't-s', { 'text-anchor': 'middle' });
+  txt(g, 10, 30, 'grey dots:', 't-s'); txt(g, 10, 44, '0.5 km grid', 't-s');
+  txt(g, 10, 70, 'blue box:', 't-s', { fill: 'var(--accent)' }); txt(g, 10, 84, '0.25 km zoom', 't-s', { fill: 'var(--accent)' });
+  txt(g, 410, 30, 'error', 't-s'); txt(g, 410, 52, e.err.toFixed(1) + ' km', 't-big', { fill: 'var(--accent)' });
+  if (e.env_err != null) { txt(g, 410, 84, 'ENVELOC', 't-s'); txt(g, 410, 104, e.env_err.toFixed(1) + ' km', 't-m'); }
+}
+
+function render() {
+  const e = E();
+  document.querySelectorAll('.step').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === step)));
+  document.querySelectorAll('#exBtns .btn').forEach((b, q) => b.classList.toggle('primary', q === ev));
+  drawMap();
+  const kept = e.st.filter(s => s[3]).length;
+  if (step === 1) {
+    say('1 · One number per station: how strong was the shaking?',
+      `For each station AmpLoc removes the instrument response, keeps 5–7 Hz, takes the envelope and its median over a 15 s window: one amplitude. The noise is the same measure over the 120 s before the event. Stations whose shaking is less than twice their noise are dropped (dashed), and at least 5 must remain.`,
+      [[`${e.date}, M ${e.M}`], [`window ${e.win + 1} of 8: ${winText(e.win)} from start`], [`${kept} of ${e.st.length} stations kept`, 'src']]);
+    panelSNR(e);
+  } else if (step === 2) {
+    const f = fitAt(e, trial[0], trial[1]);
+    say('2 · Try a source point',
+      `<b>Drag the orange point.</b> From it, each station's distance r is known. If the source really is there, amplitude falls by spreading (r to some power) and by absorption (e<sup>−B·r</sup>), so ln A + B·r against ln r is a straight line. R² says how straight: 1 is perfect.`,
+      [['R² ' + f.r2.toFixed(2), f.r2 > .6 ? 'acc' : 'bad'], ['slope ' + f.slope.toFixed(2)], [`B = π·6 Hz ÷ (200 · 3.5 km/s) = ${B.toFixed(4)} /km`]]);
+    panelFit(f, 'fit at the orange point (best of 5 depths)');
+  } else if (step === 3) {
+    const cb = coarseBest(e), f = fitAt(e, cb.xy[0], cb.xy[1]);
+    say('3 · Score every point of the grid',
+      `AmpLoc repeats step 2 at every node of a fixed 30 × 30 km grid around the summit (0.5 km apart, 5 depths) and keeps the node with the highest R². Darker = straighter line. ${cb.v < .3 ? '<b>Here no node fits well: the amplitudes barely fall with distance, so the answer is weak.</b>' : 'A compact dark patch means the amplitudes point clearly to one area.'}`,
+      [['best R² ' + cb.v.toFixed(2), cb.v > .6 ? 'acc' : 'bad'], [`${G.nlat} × ${G.nlon} × ${D.deps.length} nodes`]]);
+    panelFit(f, 'fit at the best node');
+  } else {
+    say('4 · Zoom in, then compare with PNSN',
+      `Around the best node AmpLoc searches again at 0.25 km spacing (blue box). The answer is compared with the PNSN analyst location (star). Hollow circle: ENVELOC for the same event. ${e.traj.length > 1 ? 'Small circles: the other 15 s windows that also passed the gate; a moving source would drift between them.' : ''}`,
+      [[`AmpLoc → PNSN ${e.err.toFixed(1)} km`, 'acc'], e.env_err != null ? [`ENVELOC → PNSN ${e.env_err.toFixed(1)} km`] : ['no ENVELOC location'], [`R² ${e.fit.r2.toFixed(2)}`]]);
+    panelZoom(e);
+  }
+}
+$('exBtns').innerHTML = D.ev.map((e, q) => `<button class="btn" type="button" data-i="${q}">${['good', 'better than median', 'median', 'worse', 'bad'][q]} · ${e.err.toFixed(1)} km</button>`).join('');
+$('exBtns').onclick = x => { const b = x.target.closest('[data-i]'); if (b) { ev = +b.dataset.i; render(); } };
+document.querySelectorAll('.step').forEach(b => b.onclick = () => { step = +b.dataset.s; render(); });
+
+// ---------- change cards ----------
+function winCard() {
+  const g = $('winCard'); g.innerHTML = ''; const x = s => 20 + (s + 40) / 190 * 270, base = 78;
+  let d = `M${x(-40)} ${base}`; for (let s = -40; s <= 150; s += 1) { const t = s - 5, a = t > 0 ? Math.pow(t / 30, 1.4) * Math.exp(-t / 30 * 1.4) * 2.6 : 0; d += ` L${x(s)} ${base - 4 - a * 52 - (Math.sin(s * 1.7) + 1) * 1.2}`; }
+  el('path', { d, fill: 'none', stroke: 'var(--ink2)', 'stroke-width': 1.4 }, g);
+  for (let w = 0; w < 8; w++) { const a = -5 + 15 * w; el('rect', { x: x(a) + .5, y: base + 6, width: x(a + 15) - x(a) - 1, height: 9, rx: 2, fill: w === 1 ? 'var(--src)' : 'var(--srcbg)' }, g); }
+  el('rect', { x: x(-35), y: base + 20, width: x(-20) - x(-35), height: 9, rx: 2, fill: 'var(--muted)' }, g);
+  txt(g, x(-17), base + 28, 'old: one window, before the shaking', 't-s');
+  txt(g, x(118), base + 2, 'new: 8 windows', 't-s', { 'text-anchor': 'end', fill: 'var(--src)' });
+}
+function bars(id, rows, max, unit, w0) {
+  const g = $(id); g.innerHTML = ''; const l = w0 || 100, r = 236, rh = 22;
+  rows.forEach(([lab, v, c, note], i) => { const y = 10 + i * rh;
+    txt(g, l - 8, y + 12, lab, 't-s', { 'text-anchor': 'end' });
+    el('rect', { x: l, y: y + 2, width: Math.max(2, v / max * (r - l)), height: 13, rx: 3, fill: c }, g);
+    txt(g, l + v / max * (r - l) + 5, y + 13, (note || v) + unit, 't-m'); });
+}
+function cards() {
+  winCard();
+  bars('gateCard', [['no gate, median', 2.56, 'var(--muted)'], ['gated, median', 2.41, 'var(--ok)'], ['no gate, 90%', 12.34, 'var(--muted)', '12.3'], ['gated, 90%', 6.36, 'var(--ok)', '6.4']], 14, ' km', 110);
+  bars('bandCard', [['3 Hz', 5.08, 'var(--muted)', '5.1'], ['6 Hz (used)', 1.88, 'var(--ok)', '1.9'], ['9 Hz', 17.27, 'var(--bad)', '17.3']], 19, ' km', 90);
+  bars('eraCard', [['2010–17', 4.6, 'var(--accent)'], ['2018–20', 6.5, 'var(--accent)'], ['2020–22', 7.4, 'var(--accent)'], ['2022–25', 8.0, 'var(--accent)', '8.0']], 9, '%', 70);
+  const g = $('fastCard'); g.innerHTML = '';
+  txt(g, 20, 40, '0.6 m', 't-big', { fill: 'var(--ok)' }); txt(g, 20, 58, 'median gap to AmpLoc', 't-s');
+  txt(g, 165, 40, '~450×', 't-big', { fill: 'var(--ok)' }); txt(g, 165, 58, 'faster grid fit', 't-s');
+  txt(g, 20, 92, '346 window fits on ESEC Rainier events', 't-s');
+  bars('calCard', [['raw radius', 93, 'var(--muted)'], ['× 0.84', 90, 'var(--ok)']], 100, '%', 90);
+  const c = $('calCard'); el('line', { x1: 90 + .9 * 146, x2: 90 + .9 * 146, y1: 6, y2: 58, stroke: 'var(--ok)', 'stroke-dasharray': '3 3' }, c); txt(c, 90 + .9 * 146, 74, 'target 90%', 't-s', { 'text-anchor': 'middle', fill: 'var(--ok)' });
+}
+
+// ---------- accuracy ----------
+const ACC = [['ENVELOC', 1.84, 5.25, 0], ['Combined timing (catalog location)', 1.88, 4.40, 0], ['AmpLoc, first gated window', 2.40, 6.52, 0],
+  ['AmpLoc, strongest gated window (used)', 2.60, 6.69, 1], ['Always guess the summit', 2.25, 4.32, 2]];
+function accChart() {
+  const g = $('accChart'); g.innerHTML = ''; const left = 268, right = 590, top = 12, rh = 38, x = v => left + v / 8 * (right - left);
+  [0, 2, 4, 6, 8].forEach(v => { el('line', { x1: x(v), x2: x(v), y1: top - 4, y2: top + rh * ACC.length, stroke: 'var(--grid)' }, g);
+    txt(g, x(v), top + rh * ACC.length + 16, v + (v === 8 ? ' km' : ''), 't-s', { 'text-anchor': 'middle' }); });
+  ACC.forEach(([n, m, p90, hl], i) => { const y = top + i * rh + rh / 2, gg = el('g', {}, g), c = hl === 1 ? 'var(--accent)' : hl === 2 ? 'var(--src)' : 'var(--muted)';
+    el('rect', { x: 0, y: y - rh / 2, width: right + 40, height: rh, fill: 'transparent' }, gg);
+    txt(gg, left - 12, y + 4, n, hl === 1 ? 't-b' : 't-l', { 'text-anchor': 'end' });
+    el('line', { x1: x(m), x2: x(p90), y1: y, y2: y, stroke: c, 'stroke-width': 2.5, 'stroke-linecap': 'round' }, gg);
+    el('line', { x1: x(p90), x2: x(p90), y1: y - 6, y2: y + 6, stroke: c, 'stroke-width': 2 }, gg);
+    el('circle', { cx: x(m), cy: y, r: hl === 1 ? 6.5 : 5, fill: hl ? c : 'var(--ink2)', stroke: 'var(--panel)', 'stroke-width': 2 }, gg);
+    txt(gg, x(p90) + 9, y + 4, `${m.toFixed(1)} / ${p90.toFixed(1)}`, 't-s');
+    hover(gg, `${n}: median ${m.toFixed(2)} km, 90% within ${p90.toFixed(2)} km (same 120 events)`); });
+}
+function nstaChart() {
+  const g = $('nstaChart'); g.innerHTML = ''; const R = [['5–6', 3.28, 55], ['7–9', 2.01, 39], ['10+', 2.51, 30]], b = 150, t = 18, y = v => b - v / 4 * (b - t);
+  [0, 1, 2, 3, 4].forEach(v => { el('line', { x1: 40, x2: 310, y1: y(v), y2: y(v), stroke: 'var(--grid)' }, g); txt(g, 34, y(v) + 4, v, 't-s', { 'text-anchor': 'end' }); });
+  R.forEach(([lab, v, n], i) => { const x0 = 70 + i * 82, gg = el('g', {}, g);
+    el('path', { d: `M${x0} ${b} V${y(v) + 4} q0 -4 4 -4 h44 q4 0 4 4 V${b} Z`, fill: 'var(--accent)' }, gg);
+    txt(gg, x0 + 26, y(v) - 7, v.toFixed(1) + ' km', 't-m', { 'text-anchor': 'middle' });
+    txt(gg, x0 + 26, b + 16, lab, 't-m', { 'text-anchor': 'middle' }); txt(gg, x0 + 26, b + 30, n + ' events', 't-s', { 'text-anchor': 'middle' });
+    hover(gg, `${lab} stations: median error ${v} km over ${n} events`); });
+  txt(g, 175, 196, 'stations used', 't-s', { 'text-anchor': 'middle' });
+}
+
+// ---------- assumptions ----------
+const ICON = {
+  point: '<circle cx="24" cy="20" r="4" fill="var(--src)"/><path d="M8 32 Q24 4 40 32" fill="none" stroke="var(--muted)" stroke-dasharray="2 3"/>',
+  decay: '<path d="M4 6 Q10 30 44 34" fill="none" stroke="var(--accent)" stroke-width="2"/><g fill="var(--src)"><circle cx="9" cy="16" r="2.2"/><circle cx="17" cy="26" r="2.2"/><circle cx="30" cy="30" r="2.2"/><circle cx="41" cy="31" r="2.2"/></g>',
+  site: '<path d="M4 34 H44" stroke="var(--muted)" stroke-width="2"/><path d="M10 34 l6 -10 l6 10z" fill="var(--src)"/><path d="M28 34 l6 -10 l6 10z" fill="var(--srcbg)" stroke="var(--src)"/><path d="M16 20 v-12 M34 20 v-6" stroke="var(--accent)" stroke-width="3"/>',
+  straight: '<path d="M4 34 L16 14 L22 22 L30 6 L44 34 Z" fill="var(--grid)" stroke="var(--muted)"/><path d="M8 30 L40 30" stroke="var(--accent)" stroke-width="2" stroke-dasharray="3 2"/>',
+  grid: '<rect x="6" y="4" width="34" height="32" fill="none" stroke="var(--muted)" stroke-dasharray="3 2"/><circle cx="44" cy="20" r="3" fill="var(--src)"/><circle cx="39" cy="20" r="3" fill="var(--accent)"/>',
+  five: '<g fill="var(--src)"><path d="M4 32 l4 -8 l4 8z"/><path d="M13 22 l4 -8 l4 8z"/><path d="M22 32 l4 -8 l4 8z"/><path d="M31 22 l4 -8 l4 8z"/><path d="M38 34 l4 -8 l4 8z"/></g>',
+  win: '<path d="M4 30 Q12 30 16 12 Q22 4 30 20 Q36 30 44 30" fill="none" stroke="var(--ink2)" stroke-width="1.6"/><rect x="12" y="32" width="10" height="5" fill="var(--src)"/>'
+};
+const ASSUME = [
+  ['point', 'One source, at one point, during each 15 s window', 'Rockfalls, avalanches and debris flows move kilometres while they shake. The answer is where the strongest shaking came from in that window, roughly the most energetic part of the flow.'],
+  ['decay', 'Amplitude falls as r<sup>s</sup> · e<sup>−πfr/(Qβ)</sup>, with Q = 200 and β = 3.5 km/s everywhere', "Rainier's ice, loose rock and steep terrain scatter and absorb energy unevenly. One Q for the whole volcano is a simplification; the spreading power s is free (between −10 and 0)."],
+  ['site', 'One fixed correction per station and band removes site effects', 'Site amplification also depends on direction and frequency within the band. A station that shakes extra for one source direction pulls the answer toward itself.'],
+  ['straight', 'Distance is the straight line from source to station, including elevation', 'Ridges and valleys between source and station are ignored. Energy reaching a station behind a ridge is weaker than the straight-line distance predicts.'],
+  ['grid', 'The answer lies on a fixed 30 × 30 km grid centred on the summit, refined to 0.25 km', 'After the zoom, the grid adds at most ~0.2 km of error. A source outside the box is placed on its edge; edge answers are kept, not flagged.'],
+  ['five', 'At least 5 stations with shaking at least twice the noise', 'Only 6% of catalog surface events pass: 13–15% of those between M 0 and 1.5, but 4% of the many below M 0. With 5–6 stations the fit is loose (median error 3.3 km).'],
+  ['win', 'The strongest window locates the event best', 'On the references the first gated window does slightly better (2.40 vs 2.60 km), within the noise of 120 events. Either way the window is an assumption about which part of the event is located.']
+];
+function assume() {
+  $('assume').innerHTML = '<div class="arow th"><span></span><span>Assumes</span><span>On Rainier</span></div>' +
+    ASSUME.map(([ic, a, r]) => `<div class="arow"><svg viewBox="0 0 48 40" aria-hidden="true">${ICON[ic]}</svg><b>${a}</b><span class="rn">${r}</span></div>`).join('');
+}
+
+const all = () => { render(); cards(); accChart(); nstaChart(); };
+assume(); all();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
+new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+</script>
+</body>
+</html>

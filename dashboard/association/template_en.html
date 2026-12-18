@@ -1,0 +1,1554 @@
+<title>Rainier Event Association</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; the simulator breaks out wider, chart on top, story + votes side by side below.
+   Tokens follow the "QuakeXNet Event Labelling" page so the two read as one family. */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#6b7682; --line:#d8dee3; --grid:#e8ecef;
+  --accent:#2357a6; --accentbg:#e3ebf7; --band:#2357a61f; --bandold:#76818c14; --bandA:#c4780026;
+  --eq:#8a5cc7; --px:#e0602a; --su:#159b6c;
+  --good:#1d7a4a; --goodbg:#e2f2e9; --bad:#b3261e; --badbg:#fbe4e2; --warn:#9a5b00; --warnbg:#fbefd9;
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --band:#86b1ec26; --bandold:#87929d14; --bandA:#f0b65a24;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c;
+  --good:#6fd39c; --goodbg:#16301f; --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --band:#86b1ec26; --bandold:#87929d14; --bandA:#f0b65a24;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c;
+  --good:#6fd39c; --goodbg:#16301f; --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:56px}
+.col{max-width:720px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;font-weight:800;font-stretch:112%}
+h2{font-size:clamp(22px,3vw,28px);line-height:1.2;font-weight:750;font-stretch:108%}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+.eyebrow{font:500 12px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:18px;color:var(--ink2);max-width:66ch}
+.stack{display:grid;gap:14px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.cap{font-size:13px;color:var(--muted)}
+code{font:13px var(--f-mono);background:var(--grid);padding:1px 5px;border-radius:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.k{font:500 11px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+/* hero verdict strip */
+.verdicts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.verdict{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:4px}
+.verdict .big{font:700 22px/1.2 var(--f-display);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-mono);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.ok{background:var(--goodbg);color:var(--good)} .tag.no{background:var(--badbg);color:var(--bad)} .tag.wa{background:var(--warnbg);color:var(--warn)}
+.cls{display:inline-flex;align-items:center;gap:5px;font:600 13px var(--f-mono)}
+.cls i{width:10px;height:10px;display:inline-block}
+.cls.eq i{background:var(--eq);border-radius:50%} .cls.px i{background:var(--px);transform:rotate(45deg) scale(.85)} .cls.su i{background:var(--su);border-radius:2px}
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;color:var(--ink2);font:500 14px var(--f-body);padding:8px 14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accentbg);color:var(--accent);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 14px var(--f-body);padding:8px 14px;border-radius:8px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink2);font:500 13px var(--f-mono);padding:4px 10px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accentbg)}
+.stepper{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dots{display:flex;gap:4px;flex-wrap:wrap}
+.dots span{width:18px;height:6px;border-radius:3px;background:var(--line);cursor:pointer}
+.dots span.on{background:var(--accent)} .dots span.past{background:var(--muted);opacity:.5}
+/* charts */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+svg text{fill:var(--ink2);font:12px var(--f-mono)}
+svg .ax line,svg .ax path{stroke:var(--line)}
+svg .gridl{stroke:var(--grid)}
+.sim-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media (max-width:820px){.sim-grid{grid-template-columns:minmax(0,1fr)}}
+.story h3{font-size:18px}
+.story .body{color:var(--ink2);display:grid;gap:10px}
+.story .body b{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:middle}
+td.num,th.num{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+tr.lose td{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--muted)}
+.tally{display:grid;gap:8px}
+.tally .row{display:grid;grid-template-columns:44px 1fr 56px;gap:10px;align-items:center}
+.tally .bar{height:14px;background:var(--grid);border-radius:4px;overflow:hidden}
+.tally .bar i{display:block;height:100%;border-radius:0 4px 4px 0}
+.tip{position:fixed;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 var(--f-mono);color:var(--ink);box-shadow:0 6px 20px #0002;z-index:20;max-width:260px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px;color:var(--ink2)}
+.legend .sw{display:inline-flex;align-items:center;gap:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.formula{font:500 15px/1.7 var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;overflow-x:auto}
+.steps{counter-reset:s;display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.steps li::before{content:counter(s);font:600 13px/26px var(--f-mono);text-align:center;width:26px;height:26px;border-radius:50%;background:var(--accentbg);color:var(--accent)}
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.compare .panel{display:grid;gap:8px;align-content:start}
+.status{display:grid;gap:10px}
+.status .it{display:grid;grid-template-columns:auto minmax(0,1fr);overflow-wrap:anywhere;gap:12px;align-items:start}
+/* story timeline */
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:500 12px var(--f-mono);color:var(--ink2)}
+.chain span{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.chain i{font-style:normal;color:var(--muted)}
+.tl{list-style:none;margin:0;padding:0 0 0 22px;display:grid;gap:14px;border-left:2px solid var(--line);margin-left:12px;max-width:820px}
+.tl li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;display:grid;gap:8px;position:relative}
+.tl-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tl-n{position:absolute;left:-37px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--accentbg);color:var(--accent);font:600 13px/28px var(--f-mono);text-align:center;border:2px solid var(--bg)}
+.tl-l{margin-left:auto;font:500 12px var(--f-mono);color:var(--accent);text-decoration:none}
+.tl h3{font-size:18px}
+.tl dl{margin:0;display:grid;grid-template-columns:92px 1fr;gap:6px 12px;font-size:15px}
+.tl dt{font:500 11px/1.9 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tl dd{margin:0;color:var(--ink2)}
+.tl dd b{color:var(--ink)}
+.tl-next{border-style:dashed!important}
+.tl-next .tl-n{background:var(--warnbg);color:var(--warn)}
+@media (max-width:560px){.tl dl{grid-template-columns:1fr}.tl dt{line-height:1.4}}
+/* phone width: let grid items shrink, scale fixed-width charts down (charts inside .scroll keep their width and scroll) */
+.wrap>*,.stack>*,.two>*,.sim-grid>*,.compare>*{min-width:0}
+.two>.panel,.sim-grid>.panel{align-content:start}
+svg{max-width:100%;height:auto} .scroll svg{max-width:none}
+/* story figures */
+.tl .fig .stack{align-content:start}
+.tl li,.tl .fig,.tl .fig>*{min-width:0}
+.tl .fig svg{max-width:100%;height:auto}
+.vgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:560px){.vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tl .fig .scroll svg{max-width:none}
+.tl .two{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+@media (max-width:560px){.tl{padding-left:14px;margin-left:4px}.tl li{padding:12px}.tl-n{left:-29px;width:24px;height:24px;line-height:24px}}
+.tl .fig{margin-top:6px;border-top:1px dashed var(--line);padding-top:12px}
+.tl{max-width:1080px}
+.bm-d{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bm-l{display:none}:root:not([data-theme="light"]) .bm-d{display:inline}}
+:root[data-theme="dark"] .bm-l{display:none} :root[data-theme="dark"] .bm-d{display:inline}
+.vcard{display:grid;gap:2px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel);transition:opacity .4s,transform .4s,box-shadow .3s}
+.vcard.off{opacity:0;transform:translateY(-10px)}
+.vcard.win{box-shadow:0 0 0 2px var(--accent)}
+.tline{transition:opacity .4s;color:var(--ink2)} .tline.off{opacity:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+
+<header class="stack col" style="max-width:820px">
+  <span class="eyebrow">Mt. Rainier · QuakeXNet catalog · association</span>
+  <h1>How detections from different stations become one event</h1>
+  <p class="lede">Each station produces its own detections. <b>Association</b> is the step that decides which detections belong to the same event. Their votes then produce the label. Below, the full process is run step by step on a real blast: first with the old method, then with the new one.</p>
+  <div class="verdicts" id="heroVerdicts"></div>
+  <p class="cap" id="heroCap"></p>
+</header>
+
+<!-- The investigation in order. Numbers: located catalog = data/catalog_output/enveloc_located_all_relabeled.csv
+     (dist_from_summit_km <= 5, most_common_class vs final_class); the rest from data/label_rules/* and src/review/px_waveform_comparison. -->
+<section class="stack" id="story">
+  <div class="stack col">
+    <span class="eyebrow">Story · how we got here</span>
+    <h2>From an odd result to association, step by step</h2>
+    <p>This work did not start with association. It started with a question: why are there so many "blasts" at Rainier's summit? Each step raised the next question. Everything here is in date order: what we saw, what we thought, what we tested, what we found.</p>
+  </div>
+  <div class="chain col" aria-label="Summary">
+    <span>many px at summit</span><i>→</i><span>waveforms look like su</span><i>→</i><span>tie bug</span><i>→</i><span>all voting rules equal</span><i>→</i><span>wrong detections in window</span><i>→</i><span>peak key + SNR</span><i>→</i><span>ghost groups</span><i>→</i><span>merge fixes</span>
+  </div>
+  <ol class="tl">
+    <li><div class="tl-h"><span class="tl-n">1</span><span class="k">May–Jun 2026 · catalog locate</span></div>
+      <h3>Many px near the summit</h3>
+      <dl>
+        <dt>Did</dt><dd>Located the QuakeXNet catalog su/px events with the amplitude envelope locator (amploc/enveloc): 128,541 events, <code>enveloc_located_all.csv</code>.</dd>
+        <dt>Saw</dt><dd>101,497 events were within 5 km of the summit, and <b>8,486 (8.4%) of them were labelled px</b>.</dd>
+        <dt>Why odd</dt><dd>px means blast. There is no quarry at the summit. PNSN blasts occur at quarries 35–50 km away, during weekday working hours.</dd>
+        <dt>Question</dt><dd>What are these summit px actually?</dd>
+      </dl>
+      <div class="fig two"><div class="stack"><span class="k">px events per 1 km cell (before the tie fix)</span><div id="sf1map"></div></div><div class="stack"><span class="k">px events by distance from summit</span><div id="sf1hist"></div><p class="cap" id="sf1cap"></p></div></div>
+      <p class="cap">Note: these are our own amplitude-based locations, not PNSN hypocentres. Their errors also enter the "within 5 km" selection.</p></li>
+
+    <li><div class="tl-h"><span class="tl-n">2</span><span class="k">~2 Oct · waveforms</span></div>
+      <h3>Their waveforms look like small su, not blasts</h3>
+      <dl>
+        <dt>Hypothesis</dt><dd>If they are real blasts they will look like PNSN blasts. If they are su they will look like small su events.</dd>
+        <dt>Test</dt><dd>Groups of 200 events each: <b>A</b> summit px, <b>B</b> PNSN blasts, <b>C</b> large PNSN su, <b>D</b> small catalog su, <b>E</b> vote-tie events. Compared duration, rise time and frequency index (Holm-corrected tests), plus month and time of day.</dd>
+        <dt>Found</dt><dd>A, D and E cannot be distinguished (p<sub>holm</sub> ≈ 1). A differs from blasts (B): shorter and lower frequency. No weekday working-hours signal.</dd>
+        <dt>Conclusion</dt><dd>By waveform, most summit px are su. The error is somewhere in how the label is made.</dd>
+      </dl>
+      <div class="fig stack"><div class="controls"><span class="k">Group</span><div class="chips" id="sf2g" role="group" aria-label="Group"></div></div><div class="two"><div class="stack"><span class="k">4 example waveforms (Z, aligned on peak)</span><div id="sf2ex"></div></div><div class="stack"><span class="k">Median envelope, peak = 1 (band = 25–75%)</span><div id="sf2env"></div></div></div><div class="two"><div class="stack"><span class="k">Duration and frequency index, each mark one station-trace</span><div id="sf2m"></div></div><div class="stack"><span class="k">Fraction of events in weekday working hours</span><div id="sf2w"></div><span class="k" style="margin-top:6px">Fraction by month</span><div id="sf2mo"></div></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">3</span><span class="k">2 Oct · labelling code</span></div>
+      <h3>px won tied votes</h3>
+      <dl>
+        <dt>Did</dt><dd>Read <code>gen_com_events_v3.py</code>. The event label is the majority of station votes (<code>mode()</code>).</dd>
+        <dt>Found</dt><dd>On a tie, <code>mode().iloc[0]</code> takes the alphabetically first class (eq &lt; px &lt; su). So 2 px + 2 su is always <b>px</b>. 3.5% of events were ties.</dd>
+        <dt>Fix</dt><dd>On a tie, take the class with the highest single-station <code>max_prob</code> (<code>src/relabel_ties.py</code> → <code>final_class</code>). 3,513 / 13,766 px became su. px within 5 km of the summit <b>8.4% → 5.7%</b>.</dd>
+        <dt>But</dt><dd>Some px remained, and the new tie-break was itself an ad hoc choice. What is the right rule?</dd>
+      </dl>
+      <div class="fig two"><div class="stack"><div class="controls" style="justify-content:space-between"><span class="k">Example: 4 stations, 2 px + 2 su (made-up numbers)</span><button class="btn" id="sf3play">▶ Replay</button></div><div id="sf3anim"></div></div><div class="stack"><div class="controls"><span class="k">px events by distance</span><div class="seg" role="group" aria-label="Tie fix"><button id="sf3b0" aria-pressed="true">Before fix</button><button id="sf3b1" aria-pressed="false">After fix</button></div></div><div id="sf3hist"></div><div class="verdicts" id="sf3tiles"></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">4</span><span class="k">3 Oct · voting rules</span></div>
+      <h3>How the votes are counted makes no difference</h3>
+      <dl>
+        <dt>Question</dt><dd>Which station → event rule best matches PNSN labels?</dd>
+        <dt>Test</dt><dd>8 rules on PNSN-labelled eq/px/su events: vote count, sum/mean prob, log-prob, weighted votes. Test 2019–26.</dd>
+        <dt>Found</dt><dd>All rules macro-F1 <b>0.872–0.874</b>. Under every rule only 23–25% of summit px fall in working hours, the same as chance. This test also produced the <code>sum_prob</code> label and an uncertainty score.</dd>
+        <dt>Conclusion</dt><dd>If every rule makes the same error, the error is <b>in the votes</b>, not in the counting. The next question became: where do the votes come from?</dd>
+      </dl>
+      <div class="fig two"><div class="stack"><span class="k">Macro-F1 of each voting rule (test)</span><div id="sf4f1"></div></div><div class="stack"><span class="k">Summit px under each rule: fraction in working hours</span><div id="sf4w"></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">5</span><span class="k">3 Oct · Phase 1</span></div>
+      <h3>Wrong detections are getting into the event window</h3>
+      <dl>
+        <dt>Saw</dt><dd>The event votes included many detections that had already started <b>before</b> the event. These were mostly long su signals at the summit stations (RCM, RCS, FMW, OBSR). Even for true eq, 54% of these already-running detections were su.</dd>
+        <dt>Test</dt><dd>If more such detections are let in (by "overlap" instead of start), does the label get better or worse?</dd>
+        <dt>Found</dt><dd>F1 0.874 → 0.864 (≤400 s ones) → 0.844 (any). The more already-running detections got in, the worse the labels.</dd>
+        <dt>Conclusion</dt><dd>Which detections go into the event is the real problem. This is an <b>association</b> problem, not a voting one.</dd>
+      </dl>
+      <div class="fig two"><div class="stack"><div class="controls"><span class="k">Which detections get in</span><div class="seg" role="group" aria-label="Rule" id="sf5seg"></div></div><div id="sf5anim"></div><p class="cap">Cartoon: one blast, 5 stations. Bar = detection (start to end), mark = peak. Blue band = event window [t0 − 65, t0 + 15] s.</p></div><div class="stack"><span class="k">Test F1 and px → su error</span><div id="sf5f1"></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">6</span><span class="k">4 Oct · Phase 2</span><a class="tl-l" href="#sim">simulator ↓</a></div>
+      <h3>Re-ran QuakeXNet: peak time wins</h3>
+      <dl>
+        <dt>Obstacle</dt><dd>Production logs have only start/end times. No peak time or SNR.</dd>
+        <dt>Did</dt><dd>Re-ran QuakeXNet on 3,205 PNSN events (805 px, 1,200 su, 1,200 eq, 2010–22) and kept the full probability curves. Train 2010–17, test 2018–22 (1,659 events).</dd>
+        <dt>Found</dt><dd>Without origin, production-like: old start-key W120 <b>0.862</b>, peak-key W60 <b>0.879</b>, + SNR <b>0.884</b>. With origin the upper bound was 0.913. Half of the gain up to that came just from knowing the origin.</dd>
+        <dt>Check</dt><dd>Many test events were in QuakeXNet's training set. Peak key also won on events not seen in training: 0.827 → 0.849.</dd>
+      </dl>
+      <div class="fig stack"><span class="k">Macro-F1, test 2018–22 (1,659 events). Hollow = events not seen in training</span><div class="scroll"><div id="sf6"></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">7</span><span class="k">7 Oct · Phase 3</span><a class="tl-l" href="#snrsec">SNR ↓</a></div>
+      <h3>SNR without the origin too</h3>
+      <dl>
+        <dt>Did</dt><dd>Measured SNR from the envelope around each detection: signal = within ±30 s of peak, noise = [start − 200, start − 20] s.</dd>
+        <dt>Found</dt><dd>Peak W60 + detection SNR: <b>0.893</b>. ΔF1 vs old method CI [+0.017, +0.045]. px → su 26% → 17%.</dd>
+        <dt>Obstacle</dt><dd>The catalog logs have no peak time. The start–end midpoint as a proxy gives only 0.872. Not enough.</dd>
+      </dl>
+      <div class="fig two"><div class="stack"><span class="k">How SNR is measured at LON (blast 30148)</span><div id="sf7env"></div></div><div class="stack"><span class="k">px → su error, test</span><div id="sf7err"></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">8</span><span class="k">7–8 Oct · GPU re-run</span></div>
+      <h3>Full catalog re-run, with peak time</h3>
+      <dl>
+        <dt>Did</dt><dd>Rewrote the detection code for GPU, matched it to CPU, and re-ran 2010 to Mar 2026: 94,240 station-days, <b>10.56M detections</b>, with peak time and SNR (<code>data/detection_gpu</code>).</dd>
+        <dt>Bonus</dt><dd>Found that the old logs came from three different code versions. The new run makes them all consistent.</dd>
+      </dl>
+      <div class="fig two"><div class="stack"><span class="k">Station-days per year</span><div id="sf8days"></div></div><div class="stack"><span class="k">Detections per year (millions)</span><div id="sf8det"></div><span class="k" style="margin-top:6px">Which code produced the old logs</span><div id="sf8old"></div></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">9</span><span class="k">25 Oct · ghost groups</span><a class="tl-l" href="#ghost">ghost ↓</a></div>
+      <h3>Side effect of peak key: a spurious group before the event</h3>
+      <dl>
+        <dt>Saw</dt><dd>On blast 30148 the peak key also forms an 8-station su group just before the blast.</dd>
+        <dt>Test</dt><dd>Looked at the envelope: the ground shook only once. Then counted with an energy test on 3,205 events.</dd>
+        <dt>Found</dt><dd>Peak key makes ~8 ghosts per 100 events, the old method ~6. Mostly near blasts, labelled su.</dd>
+      </dl>
+      <div class="fig stack"><span class="k">Estimated ghosts per 100 PNSN events, by class of the real event</span><div id="sf9"></div></div></li>
+
+    <li><div class="tl-h"><span class="tl-n">10</span><span class="k">25–26 Oct · merge</span><a class="tl-l" href="#fix1">Fix 1 ↓</a></div>
+      <h3>Merge the ghost into the next group</h3>
+      <dl>
+        <dt>Fix 1</dt><dd>Merge on station overlap only. F1 unchanged (CI [−0.012, +0.003]). Real groups were removed just as fast. The merge adds the ghost's votes to the event. Blast 30148 turns from px into su.</dd>
+        <dt>Fix 2</dt><dd>Overlap + energy check: merge the earlier group only if it is itself quiet. F1 0.893 → <b>0.899</b>, ghosts 10.4 → 1.1 per 100, ~95% of real groups kept. But the 30148 ghost is not removed, by a margin of one station.</dd>
+      </dl>
+      <div class="fig stack"><span class="k">Ghost vs real groups, each merge rule (test)</span><div id="sf10"></div><div class="legend"><span class="sw"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" style="fill:var(--ink2)"/></svg>Fix 1: overlap only</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><path d="M6 1 L11 11 L1 11 Z" style="fill:var(--accent)"/></svg>Fix 2: overlap + energy</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" style="fill:none;stroke:var(--ink);stroke-width:2"/></svg>no merge</span><span class="cap">A good rule moves straight down: fewer ghosts, real groups kept.</span></div></div></li>
+
+    <li class="tl-next"><div class="tl-h"><span class="tl-n">→</span><span class="k">Next</span><a class="tl-l" href="#next">status ↓</a></div>
+      <h3>Closing the loop</h3>
+      <dl>
+        <dt>1</dt><dd>Test <b>dropping</b> the ghost instead of merging it, so its votes do not enter the event.</dd>
+        <dt>2</dt><dd>Put the new association into production (<code>gen_com_events_v3.py</code>) and relabel the full catalog from <code>data/detection_gpu</code>.</dd>
+        <dt>3</dt><dd>Then ask the first question again: with the new labels, how many px remain within 5 km of the summit? The remaining px → su error belongs to the classifier (single-station accuracy at low SNR only 65%), not to association.</dd>
+      </dl></li>
+  </ol>
+</section>
+
+<section class="stack col" id="a">
+  <span class="eyebrow">Start · one station</span>
+  <h2>First, what a detection is</h2>
+  <p>QuakeXNet runs a 100 s window over each station's data, stepping 10 s at a time. Each time it outputs three probabilities: <span class="cls eq"><i></i>eq</span> earthquake, <span class="cls px"><i></i>px</span> blast, <span class="cls su"><i></i>su</span> surface event (snow, rock). When a class's curve rises above <b>0.15</b> and reaches at least <b>0.5</b>, that is a detection. Each detection has two key times:</p>
+  <ul style="margin:0;padding-left:20px;display:grid;gap:4px">
+    <li><b>start time</b> (open circle): when the curve rose above 0.15</li>
+    <li><b>peak time</b> (filled mark): when the curve was highest</li>
+  </ul>
+  <div class="panel stack" style="max-width:none">
+    <div class="controls"><span class="k">Station</span><div class="chips" id="aSta" role="group" aria-label="Station"></div></div>
+    <div class="scroll"><div id="aChart" style="min-width:520px"></div></div>
+    <p class="cap" id="aCap"></p>
+  </div>
+</section>
+
+<section class="stack" id="sim">
+  <div class="stack col">
+    <span class="eyebrow">Simulator · 13 stations, 23 detections</span>
+    <h2>Association, step by step</h2>
+    <p>Each row is a station. Each detection is a short line from start to peak. The <b>large mark</b> is the time at which association "pins" the detection: start in the old method, peak in the new. Choose a method and keep pressing <b>Next step</b>.</p>
+  </div>
+  <div class="panel stack">
+    <div class="controls" style="justify-content:space-between">
+      <div class="seg" role="group" aria-label="Method">
+        <button id="m-start" data-mode="start" aria-pressed="true">Old: start, 120 s</button>
+        <button id="m-peak" data-mode="peak" aria-pressed="false">New: peak, 60 s</button>
+        <button id="m-snr" data-mode="snr" aria-pressed="false">New + SNR weight</button>
+      </div>
+      <div class="stepper">
+        <button class="btn" id="bPrev">← Back</button>
+        <button class="btn primary" id="bNext">Next step →</button>
+        <button class="btn" id="bPlay">▶ Play</button>
+        <button class="btn" id="bReset">Restart</button>
+      </div>
+    </div>
+    <div class="controls" style="justify-content:space-between">
+      <div class="dots" id="dots" aria-label="Step"></div>
+      <span class="cap mono" id="stepNo"></span>
+    </div>
+    <div class="scroll"><div id="simChart" style="min-width:680px"></div></div>
+    <div class="legend">
+      <span class="sw"><span class="cls eq"><i></i>eq</span></span><span class="sw"><span class="cls px"><i></i>px</span></span><span class="sw"><span class="cls su"><i></i>su</span></span>
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><rect x="0" y="0" width="34" height="12" rx="2" style="fill:var(--band)"/></svg>current window</span>
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><line x1="17" y1="0" x2="17" y2="12" style="stroke:var(--accent);stroke-width:2;stroke-dasharray:3 2"/></svg>anchor</span>
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><line x1="17" y1="0" x2="17" y2="12" style="stroke:var(--ink);stroke-width:1.5"/></svg>PNSN origin (0 s)</span>
+      <span class="sw"><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" style="fill:var(--warn)"/></svg>station near the summit</span>
+    </div>
+  </div>
+  <div class="sim-grid">
+    <div class="panel story stack" aria-live="polite"><span class="k" id="stTag"></span><h3 id="stTitle"></h3><div class="body" id="stBody"></div></div>
+    <div class="panel stack"><span class="k" id="vTag">Votes</span><div id="votes"></div></div>
+  </div>
+</section>
+
+<section class="stack" id="recipe">
+  <div class="stack col">
+    <span class="eyebrow">Recipe · peak key, 60 s</span>
+    <h2>Peak-key W60 association: the full recipe, then a worked example</h2>
+    <p>The simulator above runs one step at a time. Here the new method is written out in one place. First the rules and code, then the full calculation on all detections of this same blast (uw <span class="lidv"></span>), group by group.</p>
+  </div>
+  <div class="two">
+    <div class="panel stack"><h3>Rules</h3>
+      <ol class="steps">
+        <li><div><b>Pin on peak.</b> Each detection gets a single time: <code>tp</code>, when its probability was highest. Start time plays no role.</div></li>
+        <li><div><b>Sort.</b> Put all detections from all stations in one line by <code>tp</code>.</div></li>
+        <li><div><b>Anchor and window.</b> The first remaining detection in the line is the anchor. The window is <span class="mono">[tp<sub>a</sub> − 20, tp<sub>a</sub> + 60 + 20]</span> s. "W60" is this 60 s. There is 20 s of margin on each side, so the total window is 100 s.</div></li>
+        <li><div><b>Take the group.</b> All remaining detections whose <code>tp</code> is in the window go into this group. The window is fixed; it does not grow as members are added. The first detection after the window becomes the next anchor.</div></li>
+        <li><div><b>One station, one vote.</b> If a station has several detections in the group, keep only the one with the highest <code>max_prob</code>.</div></li>
+        <li><div><b>3 or more stations = event.</b> Fewer than that, drop the group.</div></li>
+        <li><div><b>Label.</b> Sum <code>max_prob</code> per class (in the SNR version, each vote × SNR weight). The largest sum is the label. Confidence = (first sum − second sum) / √stations.</div></li>
+      </ol>
+    </div>
+    <div class="panel stack"><h3>Code, from <code>phase2_assoc_blind.py</code></h3>
+<pre class="formula" style="margin:0;font-size:12.5px;line-height:1.6">d = d.sort_values('tp'); k = d.tp.values
+lab = full(len(d), -1); cid = 0; i = 0
+while i &lt; len(d):
+    lo, hi = k[i] - 20, k[i] + 60 + 20
+    j0 = searchsorted(k, lo)
+    j1 = searchsorted(k, hi, side='right')
+    # take only remaining detections
+    lab[j0:j1] = where(lab[j0:j1] == -1, cid, lab[j0:j1])
+    cid += 1; i = j1      # next anchor: after the window
+
+d['cid'] = lab
+g = (d.sort_values('mx', ascending=False)
+      .drop_duplicates(['cid', 'sta']))   # one station, one vote
+ev = g.groupby('cid').filter(lambda x: x.sta.nunique() &gt;= 3)
+s  = {c: ev[ev.cls == c].mx.sum() for c in ('eq','px','su')}
+label = max(s, key=s.get)</pre>
+      <p class="cap">No origin needed. The code looks only at detections, so it will also run in production. The PNSN time is used only at scoring, to pick the right group.</p>
+    </div>
+  </div>
+  <div class="stack col">
+    <h3 style="font-size:20px">Steps 1–2: line up</h3>
+    <p>All detections of the blast, sorted by peak time. The last column shows which group each detection went to after steps 3–4. A struck-through row means another detection from that station took the vote in step 5.</p>
+  </div>
+  <div class="panel scroll" style="max-height:460px;overflow-y:auto"><div id="rSort"></div></div>
+  <div class="stack col">
+    <h3 style="font-size:20px">Steps 3–7: group by group</h3>
+  </div>
+  <div class="compare" id="rGroups"></div>
+  <div class="panel stack col" style="max-width:none"><p id="rTake"></p></div>
+</section>
+
+<section class="stack" id="why">
+  <div class="stack col">
+    <span class="eyebrow">Where the difference comes from</span>
+    <h2>All three methods at a glance</h2>
+    <p>The detections are identical. Only three things changed: where in time they are pinned, how long the window is, and how much each vote weighs.</p>
+  </div>
+  <div class="compare" id="compare"></div>
+</section>
+
+<section class="stack" id="totals">
+  <div class="stack col">
+    <span class="eyebrow">Class totals · sum_prob</span>
+    <h2>How these totals (<span id="wHead"></span>) are built</h2>
+    <p>In the old method the blast event has three totals. Each total is the sum of the votes of the stations that voted for that class. This is the <code>sum_prob</code> rule: each vote counts as much as the station's confidence, not just a show of hands.</p>
+  </div>
+  <ol class="steps col">
+    <li><div><b>Each station's number is <code>max_prob</code>.</b> For each detection QuakeXNet gives a probability curve for that class, smoothed with a 5-step moving average. <code>max_prob</code> is the highest value of the curve during that detection. For example, LON's px detection reaches 0.919.</div></li>
+    <li><div><b>One vote per station.</b> <span id="wWin"></span> For a station with more than one detection, only the detection with the highest <code>max_prob</code> is kept.</div></li>
+    <li><div><b>Sum by class.</b> The largest total wins.</div></li>
+  </ol>
+  <div class="two">
+    <div class="panel stack"><h3>Old method: each station's vote</h3><div class="scroll" id="wTab"></div></div>
+    <div class="panel stack"><h3>Sum</h3><div id="wSum" class="stack"></div></div>
+  </div>
+  <div class="compare" id="wOther"></div>
+</section>
+
+<section class="stack" id="ghost">
+  <div class="stack col">
+    <span class="eyebrow">Open question · Group A</span>
+    <h2>The group before the blast: a real event or a ghost of the blast?</h2>
+    <p>The new method (peak, 60 s) splits this blast's detections into two groups. <b>Group B</b> is the blast and gets the correct label px. But just before it a <b>Group A</b> also forms: 8 stations, label su. In the catalog this would go in as a separate event. The question is whether anything actually happened at the time of Group A.</p>
+  </div>
+  <div class="panel stack"><h3>The new method's two groups</h3><div class="scroll"><div id="gGroups" style="min-width:560px"></div></div></div>
+  <div class="two">
+    <div class="panel stack"><span class="k">Possibility 1</span><h3>Two separate events</h3><div id="gH1"></div><p>Something else happened on the mountain just before the blast, such as snow or rock falling. Then the ground would shake <b>twice</b>, and Group A is a real su event.</p></div>
+    <div class="panel stack"><span class="k">Possibility 2</span><h3>One blast, one ghost</h3><div id="gH2"></div><p>The ground shook only <b>once</b>. The model's 100 s window sees the blast at its leading edge first and calls it su. Then Group A is a <b>spurious</b> event, a shadow of the blast.</p></div>
+  </div>
+  <div class="stack col">
+    <h3 style="font-size:20px">Evidence 1: when did the ground actually shake?</h3>
+    <p>Each station's real seismogram envelope (Z, 1–20 Hz, 1 s RMS), relative to the preceding noise. The higher the line, the stronger the ground motion. The marks at the top are the peak times of each group's detections.</p>
+  </div>
+  <div class="panel stack">
+    <div class="scroll"><div id="gEnv" style="min-width:640px"></div></div>
+    <div class="legend">
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><rect width="34" height="12" rx="2" style="fill:var(--bandA)"/></svg>Group A window</span>
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><rect width="34" height="12" rx="2" style="fill:var(--band)"/></svg>Group B (blast) window</span>
+      <span class="sw"><span class="cls su"><i></i></span><span class="cls px"><i></i></span><span class="cls eq"><i></i></span>&nbsp;detection peak (shape by class)</span>
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><path d="M0 11 L8 10 L12 3 L16 8 L22 2 L28 10 L34 11" style="fill:none;stroke:var(--ink2);stroke-width:1.5"/></svg>envelope, log<sub>10</sub>(RMS ÷ noise)</span>
+    </div>
+    <p class="cap">Grey dashed line = 10× noise. Envelope in 1 s bins, seconds from PNSN origin.</p>
+  </div>
+  <p class="col" id="gEnvTake"></p>
+  <div class="stack col">
+    <h3 style="font-size:20px">Evidence 2: the model's 100 s window</h3>
+    <p>QuakeXNet looks at 100 s of data at a time and writes its answer at the <b>centre</b> time of the window. Move the slider and see what the model says when the blast is at the edge of the window, and when it is in the centre.</p>
+  </div>
+  <div class="panel stack">
+    <div class="controls"><span class="k">Station</span><div class="chips" id="gSta" role="group" aria-label="Station"></div></div>
+    <div class="controls"><label for="gC" class="k">Window centre</label><input type="range" id="gC" min="-60" max="100" step="10" value="0" style="flex:1;min-width:160px"><span class="mono" id="gCv" style="min-width:150px"></span></div>
+    <div class="scroll"><div id="gWin" style="min-width:560px"></div></div>
+    <div class="sim-grid" style="gap:14px"><div class="tally" id="gBars"></div><p id="gWinTxt" style="color:var(--ink2)"></p></div>
+  </div>
+  <div class="stack col"><h3 style="font-size:20px">Group A's 8 votes, one by one</h3></div>
+  <div class="panel scroll"><div id="gTab"></div></div>
+  <div class="stack col">
+    <p id="gVerdict"></p>
+  </div>
+
+  <div class="stack col" id="ghostcat">
+    <span class="eyebrow">Full data · 3,205 PNSN events, 2010–2022</span>
+    <h3 style="font-size:24px">Not one blast but all events: how many ghosts?</h3>
+    <p>The same test was run on every PNSN-labelled event, with both methods. For each event, QuakeXNet curves from −350 to +250 s, and each station's real envelope.</p>
+  </div>
+  <div class="two">
+    <div class="panel stack"><h3>How the test works, at one station</h3><div id="cTest"></div>
+      <ol class="steps" style="font-size:14px">
+        <li><div>Take the extra ≥3-station group that formed <b>just before</b> the event (within 100 s).</div></li>
+        <li><div>At each of its stations, check: <b>before</b> the event energy arrives (blue band), did the ground reach 3× noise?</div></li>
+        <li><div>Fewer than 3 stations did → group is <b>"ghost-like"</b>. The ground only shook when the event itself arrived.</div></li>
+      </ol></div>
+    <div class="panel stack"><h3>Why a simple count does not work</h3><div id="cProf"></div>
+      <div class="legend"><span class="sw"><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" style="stroke:var(--muted);stroke-width:2"/></svg>Old</span><span class="sw"><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" style="stroke:var(--accent);stroke-width:2"/></svg>New</span></div>
+      <p class="cap">Extra groups relative to the event peak, per 20 s, per 100 events. In the background about 7 groups per 100 events per 20 s form everywhere (one every ~5 minutes). There is a dip right around the event, because the event window itself takes those detections. So a "near vs far" count does not reveal ghosts; an energy test is needed. The drop at the edges is due to the data window ending.</p></div>
+  </div>
+  <div class="two">
+    <div class="panel stack"><h3>Calibration: background groups are sometimes "without energy" too</h3><div id="cCal"></div>
+      <div class="legend"><span class="sw"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" style="fill:var(--ink2)"/></svg>groups just before the event, without energy</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" style="fill:var(--ink2);opacity:.4"/></svg>background groups, without energy</span></div>
+      <p class="cap" id="cCalCap"></p></div>
+    <div class="panel stack"><h3>Estimated real ghosts per 100 PNSN events</h3><div id="cEst"></div>
+      <div class="legend"><span class="sw"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" style="fill:var(--muted)"/></svg>Old (start, 120 s)</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" style="fill:var(--accent)"/></svg>New (peak, 60 s)</span></div>
+      <p class="cap">Class = PNSN label of the real event the ghost formed next to. The ghosts themselves are mostly labelled su.</p></div>
+  </div>
+  <div class="verdicts" id="cTiles"></div>
+  <div class="stack col">
+    <p id="cTake"></p>
+    <h3>Caveats</h3>
+    <ul style="margin:0;padding-left:20px;display:grid;gap:6px;color:var(--ink2)">
+      <li>This is an <b>upper estimate</b>. The test window for groups before the event is shorter (it ends at the event arrival), so they fail the test somewhat more easily.</li>
+      <li>PNSN events are larger than typical catalog events. The ghost rate near small events may differ.</li>
+      <li>Fix found: <b>merge + energy check</b>. Merge a group into the next group only if they share at least 1 station, the peaks are within 90 s, and fewer than 3 stations of the first group reach 3× noise in energy. On test, F1 0.893 → 0.899 (CI [+0.001, +0.012]), ghosts 10.4 → 1.1 per 100 events, and ~95% of real groups kept. Merging on station overlap alone did not work, because it also absorbed real groups.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="stack" id="fix1">
+  <div class="stack col">
+    <span class="eyebrow">Fix 1 · station overlap only · <code>merge_rule.py</code></span>
+    <h2>First remedy: merge a group into the next one if it shares that group's stations</h2>
+    <p>The ghost group forms just before the real event and mostly uses <b>the same stations</b>, because it is built from those stations' detections. So a simple idea: if two consecutive groups share enough stations and are close in time, the earlier one is not a separate event but part of the next. This needs no envelope, only the detections.</p>
+  </div>
+  <div class="two">
+    <div class="panel stack"><h3>Rules</h3>
+      <ol class="steps">
+        <li><div>Form groups with peak-key W60 (recipe above). One vote per station in each group.</div></li>
+        <li><div>Walk the groups in time order. Look at each <b>consecutive pair</b> g → h.</div></li>
+        <li><div><b>Overlap:</b> g and h share at least <b>k</b> stations.</div></li>
+        <li><div><b>Distance:</b> the median peak of h is at most <b>D</b> s after the median of g.</div></li>
+        <li><div>Both true → move all of g's detections into h, then redo "one station, one vote" and the label.</div></li>
+      </ol>
+      <p class="cap">A group can absorb only one preceding group, and a group that has absorbed one is not itself merged further (no chains). Grid k ∈ {1, 2, 3}, D ∈ {30, 45, 60, 90} s. Rule chosen on 2010–17, tested on 2018–22.</p>
+    </div>
+    <div class="panel stack"><h3>What happens to the votes on a merge</h3>
+      <div id="m1Cartoon"></div>
+      <p class="cap">After the merge each station's vote again goes to its detection with the highest <code>max_prob</code>, even if that came from the ghost group. The ghost disappears, but its votes leak into the real event.</p>
+    </div>
+  </div>
+
+  <div class="stack col">
+    <h3 style="font-size:20px">Try it on this blast</h3>
+    <p>Choose k and D. In the chart each group is a box and each mark is one vote of that group. For a station shared by two consecutive groups, its two marks are joined by a thin line. The label between them shows whether both merge conditions were met.</p>
+  </div>
+  <div class="panel stack">
+    <div class="controls">
+      <span class="k">k (common stations ≥)</span><div class="chips" id="m1K" role="group" aria-label="k"></div>
+      <span class="k" style="margin-left:8px">D (median distance ≤)</span><div class="chips" id="m1D" role="group" aria-label="D"></div>
+    </div>
+    <div class="scroll"><div id="m1Chart" style="min-width:680px"></div></div>
+    <div class="legend">
+      <span class="sw"><span class="cls eq"><i></i>eq</span></span><span class="sw"><span class="cls px"><i></i>px</span></span><span class="sw"><span class="cls su"><i></i>su</span></span>
+      <span class="sw"><svg width="34" height="12" aria-hidden="true"><line x1="0" y1="6" x2="34" y2="6" style="stroke:var(--ink2);stroke-width:1;stroke-dasharray:2 2"/></svg>common station</span>
+      <span class="sw"><svg width="12" height="12" aria-hidden="true"><line x1="6" y1="0" x2="6" y2="12" style="stroke:var(--ink);stroke-width:2"/></svg>group median peak</span>
+    </div>
+  </div>
+  <div class="sim-grid">
+    <div class="panel stack"><span class="k">Decision, each consecutive pair</span><div id="m1Pairs"></div></div>
+    <div class="panel stack"><span class="k">Result</span><div id="m1Out"></div></div>
+  </div>
+  <div class="panel stack">
+    <h3>Blast votes when G2 + G3 are merged</h3>
+    <div class="two" style="align-items:start">
+      <div class="scroll" id="m1Votes"></div>
+      <div class="stack"><div id="m1Sums"></div><p id="m1VoteTxt" style="color:var(--ink2)"></p></div>
+    </div>
+  </div>
+
+  <div class="stack col">
+    <h3 style="font-size:20px">On all test events (1,659, 2018–22)</h3>
+    <p>One event cannot decide a rule. Each (k, D) was run on the test events and two quantities counted, both per 100 PNSN events: <b>ghosts</b> (energy-free groups just before the event, after background correction) and <b>real groups</b> (groups before the event with their own energy at 3+ stations). A good rule reduces ghosts and keeps real groups, i.e. it moves straight <b>down</b> on the chart.</p>
+  </div>
+  <div class="two">
+    <div class="panel stack"><h3>Ghost vs real groups, one mark per rule</h3><div id="m1Trade"></div>
+      <div class="legend"><span class="sw"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" style="fill:var(--ink2)"/></svg>Fix 1: overlap only</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><path d="M6 1 L11 11 L1 11 Z" style="fill:var(--accent)"/></svg>Fix 2: overlap + energy check</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" style="fill:none;stroke:var(--ink);stroke-width:2"/></svg>no merge</span></div>
+      <p class="cap">Marks with the same k are joined by a line, D from 30 to 90. Hover over a mark to see F1.</p></div>
+    <div class="panel stack"><h3>Change in macro-F1 (merge − no merge)</h3><div id="m1F1"></div>
+      <p class="cap">Green = F1 up, red = down. No-merge test F1 0.893. k = 3 was not in the Fix 2 grid.</p></div>
+  </div>
+  <div class="verdicts" id="m1Tiles"></div>
+  <div class="stack col">
+    <h3>Why it did not work</h3>
+    <ol class="steps">
+      <li><div><b>Common stations are everywhere.</b> The Rainier network is small (about 13 stations), so <i>any</i> two nearby events mostly use the same stations. A real su event that occurred before a blast or eq also passes the overlap test. Overlap cannot separate a ghost from a real group.</div></li>
+      <li><div><b>Merging contaminates the votes.</b> The merge does not discard the ghost's votes; it adds them to the event. On this blast k = 2, D = 90 removes the ghost, but the px label becomes su. One error removed, a new one introduced.</div></li>
+      <li><div><b>Increasing D kills real groups faster.</b> At D = 90 ghosts go from 10.4 to 4.3, but real groups also drop from 8.7 to 3.6 per 100. The best balance was k = 1, D = 45 (ghosts 4.6, real 7.1, F1 0.895). The selection criterion on train was "halve the ghosts", and this narrowly missed it.</div></li>
+    </ol>
+    <p id="m1Bridge"></p>
+  </div>
+  <div class="panel stack">
+    <h3>Fix 2 on this blast: why the energy check did not merge G2</h3>
+    <div class="scroll"><div id="m1Energy" style="min-width:520px"></div></div>
+    <p class="cap" id="m1EnergyCap"></p>
+  </div>
+</section>
+
+<section class="stack" id="snrsec">
+  <div class="stack col">
+    <span class="eyebrow">SNR weight</span>
+    <h2>Trust stations with a clean signal more</h2>
+    <p>SNR = signal power ÷ preceding noise power. The noisier a station, the less we trust its vote. Each vote is multiplied by a weight <i>w</i>:</p>
+  </div>
+  <div class="formula col">w = log<sub>10</sub>(SNR), clipped between 0 and 1<br>vote = max_prob × w&nbsp;&nbsp;&nbsp;→&nbsp;&nbsp;&nbsp;sum votes per class, largest wins</div>
+  <div class="two">
+    <div class="panel stack"><h3>SNR to weight, this blast's 8 stations</h3><div id="snrChart"></div><p class="cap">SNR 1 or less (noise only) → weight 0. SNR 10 or more → full 1. In between, a straight line on a log scale.</p></div>
+    <div class="panel stack">
+      <h3>Where SNR is measured</h3>
+      <ul style="margin:0;padding-left:20px;display:grid;gap:8px;color:var(--ink2)">
+        <li><b>Signal</b>: Z component, 1–20 Hz envelope. Largest 5 s RMS within ±30 s of the peak.</li>
+        <li><b>Noise</b>: median 5 s RMS from 200 s to 20 s before the detection start.</li>
+        <li>This is measured from the detection alone. No PNSN origin needed, so it can run in production.</li>
+      </ul>
+      <p class="cap">The SNR shown in this example is from Phase 2, measured around the PNSN origin. The formula is the same. The numbers below are for the production detection-SNR (Phase 3).</p>
+    </div>
+  </div>
+</section>
+
+<section class="stack" id="res">
+  <div class="stack col">
+    <span class="eyebrow">Results · 1,659 PNSN-labelled test events, 2018–2022</span>
+    <h2>Not one event: improvement across all test events</h2>
+    <p>Each method's label was compared with the PNSN analyst label. Macro-F1 is the average score over the three classes (eq, px, su): 1 means all correct. Training on 2010–2017, test on 2018–2022. The PNSN origin was used only to identify which group is "the" event. Association itself ran without the origin.</p>
+  </div>
+  <div class="two">
+    <div class="panel stack"><h3>Macro-F1 (higher = better)</h3><div id="f1Chart"></div>
+      <div class="legend"><span class="sw"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" style="fill:var(--accent)"/></svg>all test events</span><span class="sw"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" style="fill:var(--panel);stroke:var(--accent);stroke-width:2"/></svg>only events QuakeXNet did not see in training</span></div>
+      <p class="cap">New + SNR vs old: 95% bootstrap CI of ΔF1 [+0.017, +0.045], i.e. the improvement is real. On unseen events most of the gain comes from the peak key. There SNR adds only a little.</p>
+    </div>
+    <div class="panel stack"><h3>Which errors decreased (% of test events)</h3><div id="errTab"></div>
+      <p class="cap">"px → su" means PNSN said blast, the model said surface event. This was the largest error.</p></div>
+  </div>
+</section>
+
+<section class="stack col" id="next">
+  <span class="eyebrow">Where things stand</span>
+  <h2>The new method is not in production yet</h2>
+  <div class="status">
+    <div class="it"><span class="tag ok">done</span><p>Experiment: peak key + 60 s window + detection SNR. Code <code>data/label_rules/phase2_assoc_blind.py</code> and <code>phase3_analyze.py</code>, branch <code>label-rules-phase3</code>.</p></div>
+    <div class="it"><span class="tag ok">done</span><p>GPU re-run of detection on the full catalog (2010 to Mar 2026), with peak time and SNR: 94,240 station-days, 10.56M detections, <code>data/detection_gpu</code>.</p></div>
+    <div class="it"><span class="tag wa">pending</span><p>Production association <code>src/gen_com_events_v3.py</code> still uses start time, 120 s and a simple vote. The new method needs to go in, then the full catalog relabelled.</p></div>
+    <div class="it"><span class="tag wa">open question</span><p>The peak key also forms a separate group before the blast (on this blast 8 stations, su). For this blast the envelope shows it is mostly a ghost of the blast (<a href="#ghost" style="color:var(--accent)">see above</a>). Counted over the full catalog: ~8 ghosts per 100 events (~6 in the old method). Merge + energy check brings this to ~1 and raises F1. Putting it into production is pending.</p></div>
+  </div>
+</section>
+
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const DATA=/*__DATA__*/;
+const CL=['eq','px','su'];
+const MODES={
+  start:{key:'ts',W:120,snr:false,name:'Old',desc:'start time, 120 s window, equal votes'},
+  peak:{key:'tp',W:60,snr:false,name:'New',desc:'peak time, 60 s window, equal votes'},
+  snr:{key:'tp',W:60,snr:true,name:'New + SNR',desc:'peak time, 60 s window, vote × SNR weight'}};
+const GAP=20, SUMMIT=new Set(['RCM','RCS','OBSR','FMW']);
+const ORDER=['RCM','RCS','OBSR','FMW','PR01','PR02','PR03','PR04','PR05','LO2','LON','RER','RVC'];
+const STAS=ORDER.filter(s=>DATA.dets.some(d=>d.sta===s));
+const KEYNAME={ts:'start time',tp:'peak time'};
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const cssv=n=>`var(--${n})`;
+const fmt=(x,n=0)=>(x>0&&n===0?'+':'')+x.toFixed(n);
+const sgn=x=>(x>0?'+':x<0?'−':'')+Math.abs(x);
+
+function el(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(const k in attrs){if(k==='text')e.textContent=attrs[k];else e.setAttribute(k,attrs[k]);}if(parent)parent.appendChild(e);return e;}
+function weight(s){if(s==null||isNaN(s))s=3;return Math.min(1,Math.max(0,Math.log10(Math.max(s,1))));}
+function shape(g,cls,x,y,r,style){
+  if(cls==='eq')return el('circle',{cx:x,cy:y,r:r,style},g);
+  if(cls==='px')return el('rect',{x:x-r*.8,y:y-r*.8,width:r*1.6,height:r*1.6,transform:`rotate(45 ${x} ${y})`,style},g);
+  return el('rect',{x:x-r*.85,y:y-r*.85,width:r*1.7,height:r*1.7,rx:1.5,style},g);
+}
+function clsTag(c){return `<span class="cls ${c}"><i></i>${c}</span>`;}
+
+/* ---------- the association, exactly as phase2_assoc_blind.py does it ---------- */
+function assoc(modeName){
+  const m=MODES[modeName], key=m.key;
+  const d=DATA.dets.slice().sort((a,b)=>a[key]-b[key]||a.id-b.id);
+  const k=d.map(x=>x[key]); const lab=new Array(d.length).fill(-1);
+  const lb=v=>{let i=0;while(i<k.length&&k[i]<v)i++;return i;}, ub=v=>{let i=0;while(i<k.length&&k[i]<=v)i++;return i;};
+  const C=[]; let i=0;
+  while(i<d.length){
+    const lo=k[i]-GAP, hi=k[i]+m.W+GAP, j0=lb(lo), j1=ub(hi), mem=[];
+    for(let j=j0;j<j1;j++) if(lab[j]<0){lab[j]=C.length;mem.push(d[j]);}
+    const by={}; mem.slice().sort((a,b)=>b.mx-a.mx).forEach(x=>{(by[x.sta]=by[x.sta]||[]).push(x);});
+    const winners=Object.values(by).map(a=>a[0]), losers=Object.values(by).flatMap(a=>a.slice(1));
+    const w=winners.map(x=>m.snr?weight(x.snr):1);
+    const sums=CL.map(c=>winners.reduce((s,x,ii)=>s+(x.cls===c?x.mx*w[ii]:0),0));
+    const label=CL[sums.indexOf(Math.max(...sums))];
+    const hits=winners.filter(x=>x.tp>=-30&&x.tp<=120).length;
+    C.push({idx:C.length,anchor:d[i],lo,hi,members:mem,by,winners,losers,w,sums,label,nsta:winners.length,isEvent:winners.length>=3,hits});
+    i=j1;
+  }
+  const ev=C.filter(c=>c.isEvent); let best=null;
+  ev.forEach(c=>{if(!best||c.hits>best.hits||(c.hits===best.hits&&c.nsta>best.nsta))best=c;});
+  return {m,C,best,sorted:d};
+}
+const RUN={start:assoc('start'),peak:assoc('peak'),snr:assoc('snr')};
+// sanity: the page's simulation must reproduce the exported Python result
+for(const k in RUN){const b=RUN[k].best, ch=DATA.check[k];const ids=b.winners.map(x=>x.id).sort((a,b)=>a-b);
+  if(b.label!==ch.label||ids.join()!==ch.chosen.join())console.warn('mismatch with python export',k,b.label,ch.label,ids,ch.chosen);}
+
+/* ---------- steps ---------- */
+function buildSteps(modeName){
+  const R=RUN[modeName], m=R.m, S=[];
+  S.push({ph:'sort',c:null});
+  R.C.forEach(c=>{
+    S.push({ph:'window',c});
+    if(c.losers.length)S.push({ph:'dedup',c});
+    S.push({ph:'check',c});
+  });
+  S.push({ph:'final',c:R.best});
+  return S;
+}
+let mode='start', steps=buildSteps(mode), si=0, timer=null;
+
+function storyFor(st){
+  const R=RUN[mode], m=R.m, key=m.key, c=st.c, kn=KEYNAME[key];
+  const gi=c?c.idx+1:0;
+  if(st.ph==='sort') return {tag:'Step 1 · line up',title:`Line up all ${DATA.dets.length} detections by ${kn}`,
+    body:`<p>Pin each detection at its <b>${kn}</b> (large mark), and sort them all by time. No detection is in a group yet.</p>
+    <p>${mode==='start'?'Note: many detections <b>started</b> well before the blast (0 s), because weak su signal is always present at the summit stations.':'Now the mark is where each detection was strongest. The peak of an already-running signal falls at a different time from the blast peak.'}</p>`};
+  if(st.ph==='window'){const a=c.anchor;
+    return {tag:`Group ${gi} · anchor and window`,title:`Anchor: ${a.sta} ${a.cls} detection, ${kn} ${sgn(a[key])} s`,
+    body:`<p>The first remaining detection in the line becomes the <b>anchor</b>. Open a window from its ${kn}:</p>
+    <p class="mono">[anchor − 20, anchor + ${m.W} + 20] = [${sgn(c.lo)}, ${sgn(c.hi)}] s</p>
+    <p>All detections whose ${kn} falls in this window join this group: <b>${c.members.length} detections</b> from ${Object.keys(c.by).length} stations. The window is fixed; it does not grow as members are added.</p>
+    ${mode==='start'&&c===R.best?`<p>Anchor <b>${a.sta}</b> is a summit station. Its detection started ${Math.abs(a.ts)} s before the blast, which is why the window opened so early.</p>`:''}`};}
+  if(st.ph==='dedup'){const multi=Object.entries(c.by).filter(([s,a])=>a.length>1);
+    return {tag:`Group ${gi} · one station, one vote`,title:`${multi.length} station${multi.length>1?'s':''} with more than one detection`,
+    body:`<p>Each station gives only one vote: its detection with the highest <code>max_prob</code>. The rest are struck out.</p>
+    <p>${multi.map(([s,a])=>`<b>${s}</b>: ${a.map(x=>`${x.cls} ${x.mx.toFixed(2)}`).join(' vs ')} → ${a[0].cls}`).join('<br>')}</p>
+    ${mode==='start'&&c===R.best?'<p><b>This is the actual error.</b> RCM, RCS and PR05 also have a px detection of the blast, but the eq/su detection that started before the blast had a higher max_prob, so it got the vote.</p>':''}`};}
+  if(st.ph==='check'){
+    if(!c.isEvent) return {tag:`Group ${gi} · ≥3 stations?`,title:`Only ${c.nsta} station${c.nsta>1?'s':''}: not an event`,
+      body:`<p>An event needs at least <b>3 different stations</b>. This group is dropped, and the next remaining detection becomes the new anchor.</p>`};
+    return {tag:`Group ${gi} · ≥3 stations? → label`,title:`${c.nsta} stations: event formed, label ${c.label}`,
+      body:`<p>${c.nsta} ≥ 3, so this is an event. Now sum the votes per class${m.snr?' (each vote × SNR weight)':''}. The largest sum wins: <b>${c.label}</b>.</p>
+      ${c===R.best?'':`<p class="cap">This group is not the PNSN blast event. ${c.anchor[key]<0?'It is a group of detections before the blast.':'It is a group after the blast.'}</p>`}`};}
+  // final
+  const b=c, ok=b.label===DATA.etype;
+  let extra='';
+  if(mode==='start') extra=`<p>Detections already running before the blast (eq at RCM, RCS; su at PR04, PR05) fell into this group and took those stations' votes. That is why su won.</p>`;
+  else if(mode==='peak') extra=`<p>The peak key put the earlier detections (peaks −50 to +20 s) into a separate group. The blast group now has ${b.nsta} stations, of which ${b.winners.filter(x=>x.cls==='px').length} vote px.</p>`;
+  else extra=`<p>Same group, but now stations with a clean signal (e.g. RCS, LON, FMW) carry heavier votes and noisy ones (OBSR, PR02) lighter. The px–su gap becomes larger.</p>`;
+  return {tag:'Final · compare with PNSN',title:`This method's label: ${b.label}. PNSN: ${DATA.etype}. ${ok?'Correct ✓':'Wrong ✗'}`,
+    body:`<p>For scoring, the event with the most peaks near the PNSN time ([−30, +120] s) was chosen. That is <b>Group ${b.idx+1}</b> (${b.nsta} stations).</p>${extra}`};
+}
+
+/* ---------- simulator chart ---------- */
+const X0=-370,X1=250;
+function lanes(){ // stack overlapping detections of one station in sub-lanes
+  const L={};
+  STAS.forEach(s=>{const ds=DATA.dets.filter(d=>d.sta===s).sort((a,b)=>a.ts-b.ts);const ends=[];
+    ds.forEach(d=>{let l=ends.findIndex(e=>d.ts>e+4);if(l<0){l=ends.length;ends.push(d.tp);}else ends[l]=d.tp;L[d.id]=l;});
+    L[s]=ends.length;});
+  return L;
+}
+const LANE=lanes();
+function drawSim(){
+  const host=$('simChart'), Wd=Math.max(680,host.clientWidth||680);
+  const ml=78,mr=14,mt=34,mb=34,rh=30,H=mt+mb+rh*STAS.length;
+  host.innerHTML='';
+  const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Stations and their detections over time'},host);
+  const x=t=>ml+(t-X0)/(X1-X0)*(Wd-ml-mr);
+  const R=RUN[mode], key=R.m.key, st=steps[si], c=st.c;
+  const yRow=i=>mt+rh*i+rh/2;
+  // grid + axis
+  const ax=el('g',{class:'ax'},svg);
+  for(let t=-350;t<=250;t+=50){el('line',{x1:x(t),x2:x(t),y1:mt-4,y2:H-mb,class:'gridl'},ax);el('text',{x:x(t),y:H-mb+18,'text-anchor':'middle',text:t===0?'0':sgn(t)},ax);}
+  el('text',{x:Wd-mr,y:H-4,'text-anchor':'end',text:'seconds from PNSN origin'},ax);
+  STAS.forEach((s,i)=>{if(i%2===0)el('rect',{x:ml,y:mt+rh*i,width:Wd-ml-mr,height:rh,style:'fill:var(--grid);opacity:.35'},svg);
+    const t=el('text',{x:ml-10,y:yRow(i)+4,'text-anchor':'end',text:s,style:'fill:var(--ink);font-weight:500'},svg);
+    if(SUMMIT.has(s))el('circle',{cx:10,cy:yRow(i),r:3.5,style:'fill:var(--warn)'},svg);});
+  // which groups are finished, which is current
+  const stepIdx=si, doneG=new Set();
+  steps.slice(0,stepIdx).forEach(s=>{if(s.ph==='check')doneG.add(s.c.idx);});
+  if(st.ph==='final')R.C.forEach(g=>doneG.add(g.idx));
+  // finished bands
+  R.C.forEach(g=>{if(!doneG.has(g.idx)||(c&&g.idx===c.idx&&st.ph!=='final'))return;
+    const isBest=st.ph==='final'&&g===R.best;
+    el('rect',{x:x(g.lo),y:mt-2,width:x(g.hi)-x(g.lo),height:rh*STAS.length+4,rx:4,style:`fill:${isBest?'var(--band)':'var(--bandold)'};stroke:${isBest?'var(--accent)':'var(--line)'};stroke-width:${isBest?1.5:1}`},svg);
+    el('text',{x:(x(g.lo)+x(g.hi))/2,y:mt-10,'text-anchor':'middle',text:g.isEvent?`G${g.idx+1}: ${g.label} (${g.nsta} st.)`:`G${g.idx+1}: dropped`,style:`fill:${g.isEvent?'var(--ink)':'var(--muted)'};font-weight:${isBest?600:400}`},svg);});
+  // current band + anchor
+  if(c&&st.ph!=='final'){
+    el('rect',{x:x(c.lo),y:mt-2,width:x(c.hi)-x(c.lo),height:rh*STAS.length+4,rx:4,style:'fill:var(--band);stroke:var(--accent);stroke-width:1.5'},svg);
+    const ak=c.anchor[key];
+    el('line',{x1:x(ak),x2:x(ak),y1:mt-6,y2:H-mb,style:'stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3'},svg);
+    el('text',{x:x(ak)+4,y:mt-10,text:st.ph==='check'?(c.isEvent?`${c.nsta} stations ✓ event`:`${c.nsta} station ✗`):'anchor',style:'fill:var(--accent);font-weight:600'},svg);
+  }
+  // PNSN origin
+  el('line',{x1:x(0),x2:x(0),y1:mt-2,y2:H-mb+4,style:'stroke:var(--ink);stroke-width:1.5'},svg);
+  // detections
+  const mem=c?new Set(c.members.map(d=>d.id)):null, win=c?new Set(c.winners.map(d=>d.id)):null;
+  const gOf={}; R.C.forEach(g=>g.members.forEach(d=>gOf[d.id]=g));
+  const showDedup=st.ph==='dedup'||st.ph==='check'||st.ph==='final';
+  DATA.dets.forEach(d=>{
+    const i=STAS.indexOf(d.sta), nl=LANE[d.sta], y=yRow(i)+(nl>1?(LANE[d.id]-(nl-1)/2)*11:0);
+    let op=1, state='idle', g=gOf[d.id];
+    if(st.ph==='final'){const inBest=R.best.members.some(z=>z.id===d.id);const w=R.best.winners.some(z=>z.id===d.id);
+      op=inBest?(w?1:.22):.28; state=inBest?(w?'win':'lose'):'dim';}
+    else if(c){
+      if(mem.has(d.id)){if(showDedup&&!win.has(d.id)){op=.22;state='lose';}else{state=showDedup?'win':'mem';}}
+      else if(doneG.has(g.idx)){op=.32;state='done';} else op=.5;
+    }
+    const col=cssv(d.cls), kx=x(d[key]), ox=x(key==='ts'?d.tp:d.ts);
+    const gg=el('g',{style:`opacity:${op}`,tabindex:0,'data-id':d.id},svg);
+    el('line',{x1:x(d.ts),x2:x(d.tp),y1:y,y2:y,style:`stroke:${col};stroke-width:2`},gg);
+    el('circle',{cx:ox,cy:y,r:2.6,style:`fill:var(--panel);stroke:${col};stroke-width:1.5`},gg);
+    if(state==='win'||state==='mem')shape(gg,d.cls,kx,y,7.5,`fill:none;stroke:${state==='win'?'var(--ink)':col};stroke-width:${state==='win'?2:1.2}`);
+    shape(gg,d.cls,kx,y,5,`fill:${col};stroke:var(--panel);stroke-width:1.5`);
+    if(state==='lose'){el('line',{x1:kx-7,y1:y-7,x2:kx+7,y2:y+7,style:'stroke:var(--ink);stroke-width:1.5'},gg);}
+    el('rect',{x:Math.min(x(d.ts),x(d.tp))-8,y:y-9,width:Math.abs(x(d.tp)-x(d.ts))+16,height:18,style:'fill:transparent'},gg);
+    const tipHtml=`<b>${d.sta}</b> · ${d.cls}<br>start ${sgn(d.ts)} s · peak ${sgn(d.tp)} s<br>max_prob ${d.mx.toFixed(3)}<br>SNR ${d.snr??'–'} → w ${weight(d.snr).toFixed(2)}`;
+    gg.addEventListener('mouseenter',e=>showTip(e,tipHtml));gg.addEventListener('mousemove',moveTip);gg.addEventListener('mouseleave',hideTip);
+    gg.addEventListener('focus',e=>{const r=gg.getBoundingClientRect();showTip({clientX:r.right,clientY:r.top},tipHtml);});gg.addEventListener('blur',hideTip);
+  });
+  el('text',{x:x(0)+4,y:H-mb+30,text:'',style:'fill:var(--ink)'},svg);
+}
+
+/* ---------- votes panel ---------- */
+function drawVotes(){
+  const st=steps[si], c=st.c, R=RUN[mode], m=R.m, key=m.key, box=$('votes');
+  if(st.ph==='sort'){
+    $('vTag').textContent=`Line · by ${KEYNAME[key]}`;
+    const d=R.sorted;
+    box.innerHTML=`<div class="scroll" style="max-height:330px;overflow-y:auto"><table><thead><tr><th class="num">#</th><th>Station</th><th>Class</th><th class="num">${key==='ts'?'Start':'Peak'} (s)</th><th class="num">max_prob</th></tr></thead><tbody>${
+      d.map((x,i)=>`<tr><td class="num">${i+1}</td><td class="mono">${x.sta}</td><td>${clsTag(x.cls)}</td><td class="num">${sgn(x[key])}</td><td class="num">${x.mx.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
+    return;}
+  if(st.ph==='window'){
+    $('vTag').textContent=`Group ${c.idx+1} · inside the window`;
+    box.innerHTML=`<table><thead><tr><th>Station</th><th>Detections</th></tr></thead><tbody>${
+      Object.entries(c.by).map(([s,a])=>`<tr><td class="mono">${s}</td><td>${a.map(x=>`${clsTag(x.cls)} <span class="mono cap">${x.mx.toFixed(2)}</span>`).join(' &nbsp; ')}</td></tr>`).join('')}</tbody></table>`;
+    return;}
+  const g=st.c, showW=m.snr;
+  $('vTag').textContent=st.ph==='final'?`Group ${g.idx+1} · the PNSN blast event`:`Group ${g.idx+1} · ${st.ph==='dedup'?'one station, one vote':'votes'}`;
+  const rows=Object.entries(g.by).flatMap(([s,a])=>a.map((x,j)=>({x,lose:j>0,w:showW?weight(x.snr):1})));
+  let html=`<table><thead><tr><th>Station</th><th>Class</th><th class="num">max_prob</th>${showW?'<th class="num">SNR</th><th class="num">w</th>':''}<th class="num">Vote</th></tr></thead><tbody>${
+    rows.map(r=>`<tr class="${r.lose?'lose':''}"><td class="mono">${r.x.sta}</td><td>${clsTag(r.x.cls)}</td><td class="num">${r.x.mx.toFixed(2)}</td>${showW?`<td class="num">${r.x.snr??'–'}</td><td class="num">${r.w.toFixed(2)}</td>`:''}<td class="num">${r.lose?'struck':(r.x.mx*r.w).toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
+  if(st.ph!=='dedup'&&g.isEvent){
+    const mx=Math.max(...RUN.start.C.concat(RUN.peak.C).map(z=>Math.max(...z.sums)),1);
+    html+=`<div class="tally" style="margin-top:14px">${CL.map((cl,i)=>`<div class="row"><span>${clsTag(cl)}</span><div class="bar"><i style="width:${g.sums[i]/mx*100}%;background:var(--${cl})"></i></div><span class="mono" style="text-align:right">${g.sums[i].toFixed(2)}</span></div>`).join('')}</div>`;
+    if(st.ph==='final'){const ok=g.label===DATA.etype;html+=`<p style="margin-top:12px">Label <b>${g.label}</b> · PNSN <b>${DATA.etype}</b> <span class="tag ${ok?'ok':'no'}">${ok?'correct':'wrong'}</span></p>`;}
+  }
+  box.innerHTML=html;
+}
+
+function render(){
+  const st=storyFor(steps[si]);
+  $('stTag').textContent=st.tag;$('stTitle').textContent=st.title;$('stBody').innerHTML=st.body;
+  $('stepNo').textContent=`Step ${si+1} / ${steps.length} · ${MODES[mode].desc}`;
+  $('bPrev').disabled=si===0;$('bNext').disabled=si===steps.length-1;
+  $('dots').innerHTML=steps.map((s,i)=>`<span class="${i===si?'on':i<si?'past':''}" data-i="${i}" title="Step ${i+1}"></span>`).join('');
+  drawSim();drawVotes();
+}
+$('dots').addEventListener('click',e=>{const i=e.target.dataset.i;if(i!=null){stop();si=+i;render();}});
+function stop(){if(timer){clearInterval(timer);timer=null;$('bPlay').textContent='▶ Play';}}
+$('bNext').onclick=()=>{stop();if(si<steps.length-1){si++;render();}};
+$('bPrev').onclick=()=>{stop();if(si>0){si--;render();}};
+$('bReset').onclick=()=>{stop();si=0;render();};
+$('bPlay').onclick=()=>{if(timer){stop();return;}if(si===steps.length-1)si=0;render();$('bPlay').textContent='❚❚ Pause';
+  timer=setInterval(()=>{if(si>=steps.length-1){stop();return;}si++;render();},2600);};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{stop();
+  const prev=steps[si].ph;mode=b.dataset.mode;steps=buildSteps(mode);si=prev==='final'?steps.length-1:0;
+  document.querySelectorAll('.seg button').forEach(z=>z.setAttribute('aria-pressed',z===b));render();});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')$('bNext').click();if(e.key==='ArrowLeft')$('bPrev').click();});
+
+/* ---------- tooltip ---------- */
+const tip=$('tip');
+function showTip(e,h){tip.innerHTML=h;tip.hidden=false;moveTip(e);}
+function moveTip(e){const w=tip.offsetWidth,h=tip.offsetHeight;let l=e.clientX+14,t=e.clientY+14;if(l+w>innerWidth-8)l=e.clientX-w-14;if(t+h>innerHeight-8)t=e.clientY-h-14;tip.style.left=l+'px';tip.style.top=t+'px';}
+function hideTip(){tip.hidden=true;}
+
+/* ---------- hero ---------- */
+(function(){
+  const t=new Date(DATA.t.replace(' ','T'));
+  const loc=t.toLocaleString('en-US',{timeZone:'America/Los_Angeles',weekday:'long',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const pn=`<div class="verdict"><span class="k">PNSN analyst label</span><span class="big">${clsTag(DATA.etype)} blast</span><span class="cap">uw evid ${DATA.lid}</span></div>`;
+  $('heroVerdicts').innerHTML=pn+['start','snr'].map(k=>{const b=RUN[k].best,ok=b.label===DATA.etype;
+    return `<div class="verdict"><span class="k">${MODES[k].name} method</span><span class="big">${clsTag(b.label)} <span class="tag ${ok?'ok':'no'}">${ok?'correct':'wrong'}</span></span><span class="cap">${MODES[k].desc}</span></div>`;}).join('');
+  $('heroCap').textContent=`Example: PNSN blast, ${loc} (local time). ${STAS.length} Mt. Rainier stations produced ${DATA.dets.length} detections.`;
+})();
+
+/* ---------- section A: one station's probability curves ---------- */
+let aSta='LON';
+$('aSta').innerHTML=DATA.recs.filter(r=>DATA.dets.some(d=>d.sta===r.sta)).map(r=>`<button class="chip" data-s="${r.sta}" aria-pressed="${r.sta===aSta}">${r.sta}</button>`).join('');
+$('aSta').onclick=e=>{const s=e.target.dataset.s;if(!s)return;aSta=s;$('aSta').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===s));drawA();};
+function drawA(){
+  const host=$('aChart'), Wd=Math.max(520,host.clientWidth||520), H=250, ml=40, mr=40, mt=14, mb=34;
+  const r=DATA.recs.find(z=>z.sta===aSta), t0=r.t[0], t1=r.t[r.t.length-1];
+  const x=t=>ml+(t-t0)/(t1-t0)*(Wd-ml-mr), y=p=>mt+(1-p)*(H-mt-mb);
+  host.innerHTML='';
+  const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':`${aSta} probability curves`},host);
+  const ax=el('g',{class:'ax'},svg);
+  [0,.5,1].forEach(p=>{el('line',{x1:ml,x2:Wd-mr,y1:y(p),y2:y(p),class:'gridl'},ax);el('text',{x:ml-8,y:y(p)+4,'text-anchor':'end',text:p},ax);});
+  for(let t=-150;t<=250;t+=50){el('text',{x:x(t),y:H-mb+18,'text-anchor':'middle',text:t===0?'0':sgn(t)},ax);}
+  el('text',{x:Wd-mr,y:H-2,'text-anchor':'end',text:'seconds from PNSN origin'},ax);
+  [[.15,'0.15 start'],[.5,'0.5 required peak']].forEach(([p,l])=>{el('line',{x1:ml,x2:Wd-mr,y1:y(p),y2:y(p),style:'stroke:var(--muted);stroke-dasharray:4 4'},svg);el('text',{x:ml+4,y:y(p)-5,text:l,style:'fill:var(--muted);font-size:11px'},svg);});
+  el('line',{x1:x(0),x2:x(0),y1:mt,y2:H-mb,style:'stroke:var(--ink);stroke-width:1.5'},svg);
+  CL.forEach(c=>{const pts=r.t.map((t,i)=>`${x(t)},${y(r[c][i])}`).join(' ');el('polyline',{points:pts,style:`fill:none;stroke:var(--${c});stroke-width:2;stroke-linejoin:round`},svg);
+    const last=r[c][r[c].length-1];});
+  const ds=DATA.dets.filter(d=>d.sta===aSta);
+  ds.forEach(d=>{const idx=t=>r.t.indexOf(t);
+    if(d.ts>=t0&&d.ts<=t1){const i=idx(d.ts);el('circle',{cx:x(d.ts),cy:y(i>=0?r[d.cls][i]:.15),r:4,style:`fill:var(--panel);stroke:var(--${d.cls});stroke-width:2`},svg);}
+    if(d.tp>=t0&&d.tp<=t1){shape(svg,d.cls,x(d.tp),y(d.mx),5.5,`fill:var(--${d.cls});stroke:var(--panel);stroke-width:1.5`);}});
+  // crosshair
+  const hl=el('line',{y1:mt,y2:H-mb,style:'stroke:var(--muted);opacity:0'},svg);
+  const ov=el('rect',{x:ml,y:mt,width:Wd-ml-mr,height:H-mt-mb,style:'fill:transparent'},svg);
+  ov.addEventListener('mousemove',e=>{const b=svg.getBoundingClientRect(),px=e.clientX-b.left;let i=Math.round((px-ml)/(Wd-ml-mr)*(r.t.length-1));i=Math.max(0,Math.min(r.t.length-1,i));
+    hl.setAttribute('x1',x(r.t[i]));hl.setAttribute('x2',x(r.t[i]));hl.style.opacity=1;
+    showTip(e,`<b>${aSta}</b> · ${sgn(r.t[i])} s<br>${CL.map(c=>`${c} ${r[c][i].toFixed(2)}`).join('<br>')}`);});
+  ov.addEventListener('mouseleave',()=>{hl.style.opacity=0;hideTip();});
+  const inR=ds.filter(d=>d.tp>=t0&&d.tp<=t1), out=ds.length-inR.length;
+  $('aCap').innerHTML=`<b>${aSta}</b>: ${ds.length} detection${ds.length>1?'s':''}: `+ds.map(d=>`${clsTag(d.cls)} start ${sgn(d.ts)} s, peak ${sgn(d.tp)} s, max ${d.mx.toFixed(2)}`).join(' · ')+(out?` <span class="cap">(${out} outside this chart's range)</span>`:'')+`. Curves are after a 5-step moving average.`;
+}
+
+/* ---------- comparison cards ---------- */
+function drawCompare(){
+  $('compare').innerHTML=['start','peak','snr'].map(k=>{const b=RUN[k].best,ok=b.label===DATA.etype,m=MODES[k];
+    const ev=RUN[k].C.filter(c=>c.isEvent).length;
+    return `<div class="panel"><span class="k">${m.name}</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font:700 20px var(--f-display)">${clsTag(b.label)}</span><span class="tag ${ok?'ok':'no'}">${ok?'correct':'wrong'}</span></div>
+    <p class="cap">${m.desc}</p>
+    <div class="tally">${CL.map((cl,i)=>`<div class="row"><span>${clsTag(cl)}</span><div class="bar"><i style="width:${b.sums[i]/4.6*100}%;background:var(--${cl})"></i></div><span class="mono" style="text-align:right">${b.sums[i].toFixed(2)}</span></div>`).join('')}</div>
+    <p class="cap">Blast group: ${b.nsta} stations, window [${sgn(b.lo)}, ${sgn(b.hi)}] s. ${ev} event${ev>1?'s':''} formed in total in this time range.</p></div>`;}).join('');
+}
+
+/* ---------- SNR weight chart ---------- */
+function drawSnr(){
+  const host=$('snrChart'), Wd=Math.max(300,host.clientWidth||300), H=220, ml=40, mr=16, mt=14, mb=36;
+  const lx=v=>ml+(Math.log10(v)-Math.log10(.8))/(Math.log10(20)-Math.log10(.8))*(Wd-ml-mr), y=w=>mt+(1-w)*(H-mt-mb);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'SNR to weight'},host);
+  const ax=el('g',{class:'ax'},svg);
+  [0,.5,1].forEach(w=>{el('line',{x1:ml,x2:Wd-mr,y1:y(w),y2:y(w),class:'gridl'},ax);el('text',{x:ml-8,y:y(w)+4,'text-anchor':'end',text:w},ax);});
+  [1,2,5,10,20].forEach(v=>el('text',{x:lx(v),y:H-mb+18,'text-anchor':'middle',text:v},ax));
+  el('text',{x:Wd-mr,y:H-2,'text-anchor':'end',text:'SNR (log scale)'},ax);
+  const pts=[];for(let v=.8;v<=20;v*=1.05)pts.push(`${lx(v)},${y(weight(v))}`);
+  el('polyline',{points:pts.join(' '),style:'fill:none;stroke:var(--accent);stroke-width:2'},svg);
+  const b=RUN.snr.best; const placed=[];
+  b.winners.slice().sort((p,q)=>p.snr-q.snr).forEach(d=>{const cx=lx(d.snr),cy=y(weight(d.snr));
+    shape(svg,d.cls,cx,cy,5.5,`fill:var(--${d.cls});stroke:var(--panel);stroke-width:1.5`);
+    let ly=cy-10; while(placed.some(p=>Math.abs(p.x-cx)<36&&Math.abs(p.y-ly)<12))ly-=12; placed.push({x:cx,y:ly});
+    el('text',{x:cx,y:ly,'text-anchor':'middle',text:d.sta,style:'font-size:11px;fill:var(--ink2)'},svg);});
+}
+
+/* ---------- results ---------- */
+// phase2/results_assoc_blind.csv (production, test) and phase3/results.csv (peak W60, best detection-SNR window s[-30,+30] n[ts-200,ts-20])
+const RES=[
+  {n:'Old',d:'start, 120 s',all:.8615,uns:.827,pxsu:.2635,eqsu:.1330,supx:.0351},
+  {n:'New',d:'peak, 60 s',all:.8791,uns:.8493,pxsu:.2438,eqsu:.1238,supx:.0197},
+  {n:'New + SNR',d:'peak, 60 s, detection SNR',all:.8929,uns:.8519,pxsu:.1724,eqsu:.1146,supx:.0281}];
+function drawF1(){
+  const host=$('f1Chart'), Wd=Math.max(300,host.clientWidth||300), rh=46, ml=110, mr=24, mt=8, mb=34, H=mt+mb+rh*RES.length;
+  const x0=.80,x1=.90, x=v=>ml+(v-x0)/(x1-x0)*(Wd-ml-mr);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Macro-F1 for each method'},host);
+  const ax=el('g',{class:'ax'},svg);
+  for(let v=.80;v<=.9001;v+=.02){el('line',{x1:x(v),x2:x(v),y1:mt,y2:H-mb,class:'gridl'},ax);el('text',{x:x(v),y:H-mb+18,'text-anchor':'middle',text:v.toFixed(2)},ax);}
+  RES.forEach((r,i)=>{const cy=mt+rh*i+rh/2;
+    el('text',{x:ml-10,y:cy-2,'text-anchor':'end',text:r.n,style:'fill:var(--ink);font-weight:600'},svg);
+    el('text',{x:ml-10,y:cy+13,'text-anchor':'end',text:r.d.length>14?r.d.slice(0,14)+'…':r.d,style:'font-size:10px;fill:var(--muted)'},svg);
+    el('line',{x1:x(r.uns),x2:x(r.all),y1:cy,y2:cy,style:'stroke:var(--line);stroke-width:2'},svg);
+    const g1=el('g',{},svg);el('circle',{cx:x(r.uns),cy,r:6,style:'fill:var(--panel);stroke:var(--accent);stroke-width:2'},g1);
+    const g2=el('g',{},svg);el('circle',{cx:x(r.all),cy,r:6.5,style:'fill:var(--accent);stroke:var(--panel);stroke-width:2'},g2);
+    el('text',{x:x(r.all),y:cy-12,'text-anchor':'middle',text:r.all.toFixed(3),style:'fill:var(--ink);font-weight:600'},svg);
+    el('text',{x:x(r.uns),y:cy+22,'text-anchor':'middle',text:r.uns.toFixed(3),style:'font-size:11px'},svg);
+    [[g1,`<b>${r.n}</b><br>unseen events: ${r.uns.toFixed(3)}`],[g2,`<b>${r.n}</b><br>all test events: ${r.all.toFixed(3)}`]].forEach(([g,h])=>{g.addEventListener('mouseenter',e=>showTip(e,h));g.addEventListener('mousemove',moveTip);g.addEventListener('mouseleave',hideTip);});
+  });
+}
+function drawErr(){
+  const rows=[['px → su','pxsu','PNSN blast, model surface'],['eq → su','eqsu','PNSN earthquake, model surface'],['su → px','supx','PNSN surface, model blast']];
+  const mx=.30;
+  $('errTab').innerHTML=`<div class="scroll"><table><thead><tr><th>Error</th>${RES.map(r=>`<th class="num">${r.n}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(([l,k,d])=>`<tr><td><b class="mono">${l}</b><div class="cap">${d}</div></td>${RES.map((r,i)=>`<td class="num"><div>${(r[k]*100).toFixed(1)}%</div><div style="height:6px;background:var(--grid);border-radius:3px;margin-top:4px;min-width:60px"><div style="height:6px;width:${r[k]/mx*100}%;background:${i===0?'var(--muted)':'var(--accent)'};border-radius:3px;margin-left:auto"></div></div></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- worked example of the class totals ---------- */
+function drawWorked(){
+  const b=RUN.start.best, f3=v=>v.toFixed(3);
+  $('wHead').textContent=CL.map((c,i)=>b.sums[i].toFixed(2)).join(', ');
+  $('wWin').textContent=`The event window (${sgn(b.lo)} to ${sgn(b.hi)} s) contains ${b.members.length} detections from ${b.nsta} stations.`;
+  const ws=b.winners.slice().sort((p,q)=>CL.indexOf(p.cls)-CL.indexOf(q.cls)||q.mx-p.mx);
+  $('wTab').innerHTML=`<table><thead><tr><th>Station</th><th>Detections in window</th><th>Vote kept</th></tr></thead><tbody>${
+    ws.map(w=>`<tr><td class="mono">${w.sta}</td><td>${b.by[w.sta].map(x=>`${clsTag(x.cls)} <span class="mono">${x.mx.toFixed(2)}</span>`).join(', ')}</td><td><b>${clsTag(w.cls)} <span class="mono">${w.mx.toFixed(2)}</span></b></td></tr>`).join('')}</tbody></table>`;
+  $('wSum').innerHTML=CL.map((c,i)=>{const v=ws.filter(w=>w.cls===c);
+    return `<div class="formula" style="padding:10px 14px;font-size:14px">${clsTag(c)} = ${v.length?v.map(w=>f3(w.mx)).join(' + '):'0'} = <b>${b.sums[i].toFixed(2)}</b> <span class="cap">(${v.length} station${v.length===1?'':'s'})</span></div>`;}).join('')+
+    `<p>The largest total is <b>${b.label}</b>, so the label is <b>${b.label}</b>. PNSN says <b>${DATA.etype}</b> (blast). <span class="tag ${b.label===DATA.etype?'ok':'no'}">${b.label===DATA.etype?'correct':'wrong'}</span></p>
+    <p class="cap">Here a simple count gives the same answer: ${CL.map(c=>`${c} ${ws.filter(w=>w.cls===c).length}`).join(', ')}.</p>`;
+  // what changes under the other two methods
+  const vs=r=>Object.fromEntries(r.winners.map(w=>[w.sta,w]));
+  const S0=vs(b), P=RUN.peak.best, S1=vs(P);
+  const changed=Object.keys(S1).filter(s=>S0[s]&&S0[s].cls!==S1[s].cls), dropped=Object.keys(S0).filter(s=>!S1[s]);
+  const tot=r=>CL.map((c,i)=>`${c} ${r.sums[i].toFixed(2)}`).join(', ');
+  const Q=RUN.snr.best, lon=Q.winners.find(w=>w.sta==='LON'), obs=Q.winners.find(w=>w.sta==='OBSR');
+  $('wOther').innerHTML=`<div class="panel"><span class="k">New · peak, 60 s</span>
+    <p>${changed.map(s=>`<b>${s}</b> (${S0[s].cls}→${S1[s].cls})`).join(', ')} now vote with their px detection. Their earlier eq/su detections peak before the blast, so they went into a separate group. ${dropped.map(s=>`<b>${s}</b>`).join(', ')} dropped out, because it has no px detection.</p>
+    <p class="mono">${tot(P)} → <b>${P.label}</b> <span class="tag ${P.label===DATA.etype?'ok':'no'}">${P.label===DATA.etype?'correct':'wrong'}</span></p></div>
+    <div class="panel"><span class="k">New + SNR</span>
+    <p>Each vote is multiplied by w = log<sub>10</sub>(SNR), clipped between 0 and 1. For example LON: SNR ${lon.snr} → w = ${weight(lon.snr).toFixed(2)}, vote = ${lon.mx.toFixed(3)} × ${weight(lon.snr).toFixed(2)} = ${(lon.mx*weight(lon.snr)).toFixed(2)}. Noisy stations, such as OBSR (SNR ${obs.snr}, w = ${weight(obs.snr).toFixed(2)}), count less.</p>
+    <p class="mono">${tot(Q)} → <b>${Q.label}</b> <span class="tag ${Q.label===DATA.etype?'ok':'no'}">${Q.label===DATA.etype?'correct':'wrong'}</span></p></div>
+    <div class="panel"><span class="k">See for yourself</span><p>In the simulator above, choose any method and go to the last step. The Votes panel shows this same table, with struck-out detections, and in SNR mode with the w column.</p></div>`;
+}
+
+/* ---------- Group A: real event or ghost of the blast? ---------- */
+const GB=RUN.peak.best, GA=RUN.peak.C.filter(c=>c.isEvent&&c!==GB)[0];
+const ENV=DATA.env, envAt=(s,t)=>{const a=ENV.env[s];if(!a)return null;const i=Math.round(t)-ENV.t0;return i>=0&&i<a.length?a[i]:null;};
+const L3=Math.log10(3);
+function envMax(s,t0,t1){let b=null;for(let t=t0;t<t1;t++){const v=envAt(s,t);if(v!=null&&(!b||v>b.v))b={t,v};}return b;}
+const xr=v=>{const r=Math.pow(10,v);return r<10?r.toFixed(1):r.toFixed(0);};
+function gClass(w){const pre=envMax(w.sta,GA.lo,0);
+  if(pre&&pre.v>=L3)return {k:'real',tag:'wa',name:'real small burst',why:`before the origin, at ${sgn(pre.t)} s the ground reached ${xr(pre.v)}× noise. This is this station's own signal.`};
+  if(w.ts<GA.lo-50)return {k:'bg',tag:'',name:'already-running su',why:`this su detection had been running since ${sgn(w.ts)} s. The ground was quiet before the origin, and its peak came at the time of the blast.`};
+  return {k:'ghost',tag:'no',name:'ghost',why:`the ground was quiet before the origin (max ${xr(pre?pre.v:0)}× noise). The su peak came at ${sgn(w.tp)} s, when the blast was in the right-hand part of the window.`};}
+function drawGroups(){
+  const host=$('gGroups'),Wd=Math.max(560,host.clientWidth||560),rows=STAS.filter(s=>GA.by[s]||GB.by[s]),rh=20,ml=60,mr=14,mt=26,mb=30,H=mt+mb+rh*rows.length,X0g=-120,X1g=160;
+  const x=t=>ml+(t-X0g)/(X1g-X0g)*(Wd-ml-mr);host.innerHTML='';
+  const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Group A and Group B'},host);
+  const ax=el('g',{class:'ax'},svg);for(let t=-100;t<=150;t+=50){el('line',{x1:x(t),x2:x(t),y1:mt,y2:H-mb,class:'gridl'},ax);el('text',{x:x(t),y:H-mb+18,'text-anchor':'middle',text:t===0?'0':sgn(t)},ax);}
+  [[GA,'--bandA','Group A · su · '+GA.nsta+' stations'],[GB,'--band','Group B · px · '+GB.nsta+' stations (blast)']].forEach(([g,c,l])=>{
+    el('rect',{x:x(g.lo),y:mt-2,width:x(g.hi)-x(g.lo),height:rh*rows.length+4,rx:4,style:`fill:var(${c})`},svg);
+    el('text',{x:x(g.lo)+4,y:mt-8,text:l,style:'fill:var(--ink);font-weight:600'},svg);});
+  el('line',{x1:x(0),x2:x(0),y1:mt-2,y2:H-mb+4,style:'stroke:var(--ink);stroke-width:1.5'},svg);
+  rows.forEach((s,i)=>{const y=mt+rh*i+rh/2;el('text',{x:ml-8,y:y+4,'text-anchor':'end',text:s},svg);
+    [GA,GB].forEach(g=>{const w=g.winners.find(z=>z.sta===s);if(w)shape(svg,w.cls,x(w.tp),y,5,`fill:var(--${w.cls});stroke:var(--panel);stroke-width:1.5`);});});
+}
+function cartoon(id,two){
+  const host=$(id),Wd=Math.max(260,host.clientWidth||260),H=120,ml=8,mr=8,base=92,x=t=>ml+(t+120)/280*(Wd-ml-mr);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':two?'Two separate events':'One blast and the 100 s window'},host);
+  const g=(t,c,w,a)=>a*Math.exp(-(((t-c)/w)**2));const pts=[];
+  for(let t=-120;t<=160;t+=2){const v=g(t,30,14,1)+(two?g(t,-40,10,.7):0)+.03*Math.sin(t*1.7);pts.push(`${x(t)},${base-v*60}`);}
+  if(!two){[[0,'--bandA','window @0 s → "su"'],[40,'--band','window @40 s → "px"']].forEach(([c,col,l],i)=>{
+    el('rect',{x:x(c-50),y:8+i*10,width:x(c+50)-x(c-50),height:base-8-i*10,rx:3,style:`fill:var(${col});stroke:var(--line)`},svg);
+    el('text',{x:i?x(c+50)-4:x(c-50)+4,y:20+i*10+(i?2:0),'text-anchor':i?'end':'start',text:l,style:'font-size:11px;fill:var(--ink)'},svg);});}
+  el('line',{x1:ml,x2:Wd-mr,y1:base,y2:base,style:'stroke:var(--line)'},svg);
+  el('polyline',{points:pts.join(' '),style:'fill:none;stroke:var(--ink);stroke-width:2'},svg);
+  el('text',{x:x(30),y:base+18,'text-anchor':'middle',text:'blast',style:'font-size:11px'},svg);
+  if(two)el('text',{x:x(-40),y:base+18,'text-anchor':'middle',text:'earlier event?',style:'font-size:11px'},svg);
+  el('line',{x1:x(0),x2:x(0),y1:base-4,y2:base+4,style:'stroke:var(--ink)'},svg);el('text',{x:x(0),y:base+28,'text-anchor':'middle',text:'0 s',style:'font-size:10px;fill:var(--muted)'},svg);
+}
+function drawEnv(){
+  const host=$('gEnv'),Wd=Math.max(640,host.clientWidth||640),rh=40,ml=60,mr=14,mt=10,mb=30,H=mt+mb+rh*STAS.length,X0g=-120,X1g=160,VMAX=1.6;
+  const x=t=>ml+(t-X0g)/(X1g-X0g)*(Wd-ml-mr);host.innerHTML='';
+  const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Seismogram envelope at each station'},host);
+  [[GA,'--bandA'],[GB,'--band']].forEach(([g,c])=>el('rect',{x:x(g.lo),y:mt,width:x(g.hi)-x(g.lo),height:rh*STAS.length,style:`fill:var(${c})`},svg));
+  const ax=el('g',{class:'ax'},svg);for(let t=-100;t<=150;t+=50){el('line',{x1:x(t),x2:x(t),y1:mt,y2:H-mb,class:'gridl'},ax);el('text',{x:x(t),y:H-mb+18,'text-anchor':'middle',text:t===0?'0':sgn(t)},ax);}
+  el('text',{x:Wd-mr,y:H-2,'text-anchor':'end',text:'seconds from PNSN origin'},ax);
+  el('line',{x1:x(0),x2:x(0),y1:mt,y2:H-mb+4,style:'stroke:var(--ink);stroke-width:1.5'},svg);
+  STAS.forEach((s,i)=>{const yb=mt+rh*(i+1)-4,sc=v=>yb-Math.max(0,Math.min(VMAX,v))/VMAX*(rh-10);
+    el('text',{x:ml-8,y:yb-6,'text-anchor':'end',text:s,style:'fill:var(--ink)'},svg);
+    if(SUMMIT.has(s))el('circle',{cx:8,cy:yb-10,r:3.5,style:'fill:var(--warn)'},svg);
+    el('line',{x1:ml,x2:Wd-mr,y1:sc(1),y2:sc(1),style:'stroke:var(--muted);stroke-dasharray:2 4;opacity:.6'},svg);
+    let d='';for(let t=X0g;t<=X1g;t++){const v=envAt(s,t);d+=(d?'L':'M')+x(t).toFixed(1)+' '+sc(v==null?0:v).toFixed(1);}
+    el('path',{d:d+`L${x(X1g)} ${yb}L${x(X0g)} ${yb}Z`,style:'fill:var(--ink2);opacity:.18'},svg);
+    el('path',{d,style:'fill:none;stroke:var(--ink2);stroke-width:1.2'},svg);
+    [GA,GB].forEach(g=>{const w=g.winners.find(z=>z.sta===s);if(w)shape(svg,w.cls,x(w.tp),mt+rh*i+8,4.5,`fill:var(--${w.cls});stroke:var(--panel);stroke-width:1.5`);});});
+  const hl=el('line',{y1:mt,y2:H-mb,style:'stroke:var(--accent);opacity:0'},svg);
+  const ov=el('rect',{x:ml,y:mt,width:Wd-ml-mr,height:rh*STAS.length,style:'fill:transparent'},svg);
+  ov.addEventListener('mousemove',e=>{const b=svg.getBoundingClientRect(),sx=Wd/b.width,px=(e.clientX-b.left)*sx,py=(e.clientY-b.top)*sx;
+    const t=Math.round(X0g+(px-ml)/(Wd-ml-mr)*(X1g-X0g)),i=Math.floor((py-mt)/rh),s=STAS[i];if(!s)return;const v=envAt(s,t);
+    hl.setAttribute('x1',x(t));hl.setAttribute('x2',x(t));hl.style.opacity=1;showTip(e,`<b>${s}</b> · ${sgn(t)} s<br>${v==null?'no data':Math.pow(10,v).toFixed(1)+'× noise'}`);});
+  ov.addEventListener('mouseleave',()=>{hl.style.opacity=0;hideTip();});
+  const blast=STAS.filter(s=>{const m=envMax(s,5,60);return m&&m.v>=L3;}), pre=STAS.map(s=>[s,envMax(s,GA.lo,0)]).filter(([s,m])=>m&&m.v>=L3);
+  $('gEnvTake').innerHTML=`<b>What it shows:</b> at the time of the blast (+5 to +60 s) the ground exceeded 3× noise at ${blast.length} / ${STAS.length} stations. This happened simultaneously, and only once. At the time of Group A, before the PNSN origin (${sgn(GA.lo)} to 0 s), almost everything is quiet. Only ${pre.map(([s,m])=>`<b>${s}</b> (${xr(m.v)}× at ${sgn(m.t)} s)`).join(' and ')} show a small, momentary burst. Both are summit stations.`;
+}
+let gSta='PR05';
+function drawWin(){
+  const c=+$('gC').value, s=gSta, r=DATA.recs.find(z=>z.sta===s);
+  const host=$('gWin'),Wd=Math.max(560,host.clientWidth||560),ml=44,mr=14,X0g=-120,X1g=160,h1=90,h2=130,gap=26,mt=8,mb=28,H=mt+h1+gap+h2+mb;
+  const x=t=>ml+(t-X0g)/(X1g-X0g)*(Wd-ml-mr);host.innerHTML='';
+  const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':`${s}: window and probabilities`},host);
+  el('rect',{x:x(Math.max(X0g,c-50)),y:mt,width:x(Math.min(X1g,c+50))-x(Math.max(X0g,c-50)),height:h1,rx:3,style:'fill:var(--band);stroke:var(--accent)'},svg);
+  el('text',{x:x(c),y:mt+12,'text-anchor':'middle',text:`100 s window (${sgn(c-50)} to ${sgn(c+50)} s)`,style:'fill:var(--accent);font-size:11px;font-weight:600'},svg);
+  const yb=mt+h1-2,sc=v=>yb-Math.max(0,Math.min(1.6,v))/1.6*(h1-22);let d='';
+  for(let t=X0g;t<=X1g;t++){const v=envAt(s,t);d+=(d?'L':'M')+x(t).toFixed(1)+' '+sc(v==null?0:v).toFixed(1);}
+  el('path',{d,style:'fill:none;stroke:var(--ink);stroke-width:1.4'},svg);
+  el('text',{x:ml-6,y:mt+h1/2+4,'text-anchor':'end',text:'ground',style:'font-size:10px'},svg);
+  const y2=p=>mt+h1+gap+(1-p)*h2, ax=el('g',{class:'ax'},svg);
+  [0,.5,1].forEach(p=>{el('line',{x1:ml,x2:Wd-mr,y1:y2(p),y2:y2(p),class:'gridl'},ax);el('text',{x:ml-6,y:y2(p)+4,'text-anchor':'end',text:p},ax);});
+  for(let t=-100;t<=150;t+=50)el('text',{x:x(t),y:H-mb+18,'text-anchor':'middle',text:t===0?'0':sgn(t)},ax);
+  CL.forEach(cl=>{const pts=r.t.map((t,i)=>[t,r[cl][i]]).filter(([t])=>t>=X0g&&t<=X1g).map(([t,p])=>`${x(t)},${y2(p)}`).join(' ');
+    el('polyline',{points:pts,style:`fill:none;stroke:var(--${cl});stroke-width:2`},svg);});
+  el('line',{x1:x(c),x2:x(c),y1:mt,y2:y2(0),style:'stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3'},svg);
+  el('line',{x1:x(0),x2:x(0),y1:mt,y2:y2(0)+4,style:'stroke:var(--ink);stroke-width:1'},svg);
+  const i=r.t.indexOf(c), P=CL.map(cl=>r[cl][i]), top=CL[P.indexOf(Math.max(...P))];
+  CL.forEach(cl=>{const ii=r.t.indexOf(c);shape(svg,cl,x(c),y2(r[cl][ii]),4.5,`fill:var(--${cl});stroke:var(--panel);stroke-width:1.5`);});
+  $('gCv').textContent=`answer at ${sgn(c)} s`;
+  $('gBars').innerHTML=CL.map((cl,k)=>`<div class="row"><span>${clsTag(cl)}</span><div class="bar"><i style="width:${P[k]*100}%;background:var(--${cl})"></i></div><span class="mono" style="text-align:right">${P[k].toFixed(2)}</span></div>`).join('');
+  let bs=null,be=null;for(let t=0;t<=80;t++){const v=envAt(s,t);if(v!=null&&v>=L3){if(bs==null)bs=t;be=t;}}
+  let pos;
+  if(bs==null)pos='The blast signal is weak at this station (below 3× noise).';
+  else{const mb=(bs+be)/2,off=mb-c;
+    if(c+50<bs)pos=`The blast (${sgn(bs)} to ${sgn(be)} s) has not entered the window yet.`;
+    else if(c-50>be)pos=`The blast (${sgn(bs)} to ${sgn(be)} s) has already left the window.`;
+    else if(Math.abs(off)<=20)pos=`The blast (${sgn(bs)} to ${sgn(be)} s) is in the <b>centre</b> of the window.`;
+    else pos=`The blast (${sgn(bs)} to ${sgn(be)} s) is in the <b>${off>0?'right':'left'}-hand part</b> of the window, not the centre. The rest of the window is quiet ground.`;}
+  $('gWinTxt').innerHTML=`${pos} Model's answer: <b>${top}</b> (${Math.max(...P).toFixed(2)}).`+(c===0&&top==='su'?' This is Group A\'s su.':'')+(top==='px'&&Math.abs(c-40)<=10?' This is Group B\'s px.':'');
+}
+function drawGhostTab(){
+  const ws=GA.winners.slice().sort((a,b)=>{const o={ghost:0,bg:1,real:2};return o[gClass(a).k]-o[gClass(b).k]||STAS.indexOf(a.sta)-STAS.indexOf(b.sta);});
+  $('gTab').innerHTML=`<table><thead><tr><th>Station</th><th>Group A vote</th><th>Group B vote</th><th>What the envelope says</th><th>Verdict</th></tr></thead><tbody>${
+    ws.map(w=>{const g=gClass(w),b=GB.winners.find(z=>z.sta===w.sta);
+      return `<tr><td class="mono">${w.sta}${SUMMIT.has(w.sta)?' <span class="cap">(summit)</span>':''}</td><td>${clsTag(w.cls)} <span class="mono cap">peak ${sgn(w.tp)} s</span></td><td>${b?`${clsTag(b.cls)} <span class="mono cap">peak ${sgn(b.tp)} s</span>`:'<span class="cap">—</span>'}</td><td style="min-width:240px;color:var(--ink2)">${g.why}</td><td><span class="tag ${g.tag}" style="${g.tag?'':'background:var(--grid);color:var(--ink2)'}">${g.name}</span></td></tr>`;}).join('')}</tbody></table>`;
+  const n=k=>GA.winners.filter(w=>gClass(w).k===k), real=n('real');
+  $('gVerdict').innerHTML=`<b>Answer for this blast: Possibility 2.</b> Of Group A's ${GA.nsta} votes, ${n('ghost').length} are ghosts of the blast, and ${n('bg').length} are already-running su detections whose peak was pushed up by the blast. Only ${real.map(w=>w.sta).join(' and ')} have a real burst of their own. That is only ${real.length} stations, and an event needs at least 3. So Group A would become a <b>spurious su event</b> in the catalog.`;
+}
+$('gSta').innerHTML=GA.winners.map(w=>w.sta).sort((a,b)=>STAS.indexOf(a)-STAS.indexOf(b)).map(s=>`<button class="chip" data-s="${s}" aria-pressed="${s===gSta}">${s}</button>`).join('');
+$('gSta').onclick=e=>{const s=e.target.dataset.s;if(!s)return;gSta=s;$('gSta').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===s));drawWin();};
+$('gC').oninput=drawWin;
+/* ---------- catalog-wide ghost count (data/label_rules/ghost_count.py) ---------- */
+const GH=DATA.ghost, MS=[['start W120','Old','--muted'],['peak W60','New','--accent']];
+function hoverTip(g,h){g.addEventListener('mouseenter',e=>showTip(e,h));g.addEventListener('mousemove',moveTip);g.addEventListener('mouseleave',hideTip);}
+function drawCTest(){
+  const host=$('cTest'),Wd=Math.max(300,host.clientWidth||300),H=150,ml=10,mr=10,base=112,x=t=>ml+(t+120)/240*(Wd-ml-mr);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Energy test diagram'},host);
+  const lo=-60,on=12,thr=base-38;
+  el('rect',{x:x(lo-20),y:16,width:x(on)-x(lo-20),height:base-16,rx:3,style:'fill:var(--band)'},svg);
+  el('text',{x:(x(lo-20)+x(on))/2,y:30,'text-anchor':'middle',text:'test window',style:'font-size:11px;fill:var(--accent);font-weight:600'},svg);
+  el('line',{x1:ml,x2:Wd-mr,y1:thr,y2:thr,style:'stroke:var(--muted);stroke-dasharray:3 3'},svg);
+  el('text',{x:Wd-mr,y:thr-4,'text-anchor':'end',text:'3× noise',style:'font-size:10px;fill:var(--muted)'},svg);
+  const pts=[];for(let t=-120;t<=120;t+=1.5){const v=.06*Math.abs(Math.sin(t*.9))+.05*Math.abs(Math.sin(t*2.3))+(t>on?1.15*Math.exp(-(((t-on-12)/16)**2))+.15*Math.exp(-(t-on)/40):0);pts.push(`${x(t)},${base-v*62}`);}
+  el('polyline',{points:pts.join(' '),style:'fill:none;stroke:var(--ink);stroke-width:1.6'},svg);
+  el('line',{x1:x(on),x2:x(on),y1:16,y2:base+6,style:'stroke:var(--ink);stroke-width:1.2'},svg);
+  el('text',{x:x(on)+4,y:base+20,text:'event arrival',style:'font-size:11px'},svg);
+  shape(svg,'su',x(-5),24,5,'fill:var(--su);stroke:var(--panel);stroke-width:1.5');
+  el('text',{x:x(-5)-9,y:28,'text-anchor':'end',text:'ghost group peak',style:'font-size:11px'},svg);
+  el('line',{x1:ml,x2:Wd-mr,y1:base,y2:base,style:'stroke:var(--line)'},svg);
+  el('text',{x:x(lo-20)+3,y:base+20,text:'group start − 20 s',style:'font-size:10px;fill:var(--muted)'},svg);
+}
+function drawCProf(){
+  const host=$('cProf'),Wd=Math.max(300,host.clientWidth||300),H=200,ml=34,mr=12,mt=10,mb=32,bins=GH.dt_bins,cx=bins.slice(0,-1).map(b=>b+10);
+  const ymax=12,x=t=>ml+(t+300)/600*(Wd-ml-mr),yv=v=>mt+(1-v/ymax)*(H-mt-mb);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Time profile of extra groups'},host);
+  const ax=el('g',{class:'ax'},svg);
+  [0,4,8,12].forEach(v=>{el('line',{x1:ml,x2:Wd-mr,y1:yv(v),y2:yv(v),class:'gridl'},ax);el('text',{x:ml-6,y:yv(v)+4,'text-anchor':'end',text:v},ax);});
+  [-300,-150,0,150,300].forEach(t=>el('text',{x:x(t),y:H-mb+16,'text-anchor':'middle',text:t===0?'0':sgn(t)},ax));
+  el('text',{x:Wd-mr,y:H-2,'text-anchor':'end',text:'s from event peak'},ax);
+  el('line',{x1:x(0),x2:x(0),y1:mt,y2:H-mb,style:'stroke:var(--ink);stroke-width:1'},svg);
+  MS.forEach(([k,n,c])=>el('polyline',{points:GH[k].dt_all_per100.map((v,i)=>`${x(cx[i])},${yv(v)}`).join(' '),style:`fill:none;stroke:var(${c});stroke-width:2;stroke-linejoin:round`},svg));
+  const hl=el('line',{y1:mt,y2:H-mb,style:'stroke:var(--muted);opacity:0'},svg);
+  const ov=el('rect',{x:ml,y:mt,width:Wd-ml-mr,height:H-mt-mb,style:'fill:transparent'},svg);
+  ov.addEventListener('mousemove',e=>{const b=svg.getBoundingClientRect(),px=(e.clientX-b.left)*Wd/b.width;let i=Math.floor((px-ml)/(Wd-ml-mr)*cx.length);i=Math.max(0,Math.min(cx.length-1,i));
+    hl.setAttribute('x1',x(cx[i]));hl.setAttribute('x2',x(cx[i]));hl.style.opacity=1;
+    showTip(e,`${sgn(bins[i])} to ${sgn(bins[i+1])} s<br>${MS.map(([k,n])=>`${n}: ${GH[k].dt_all_per100[i].toFixed(1)}`).join('<br>')}`);});
+  ov.addEventListener('mouseleave',()=>{hl.style.opacity=0;hideTip();});
+}
+function hbars(host,rows,fmtv,xmax,lw){ // rows: [{label, sub, bars:[{v,color,op,txt,tip}]}]
+  const Wd=Math.max(300,host.clientWidth||300),bh=16,gp=4,rg=18,ml=lw,mr=46;let y=4;
+  const H=rows.reduce((s,r)=>s+r.bars.length*(bh+gp)+rg,4);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img'},host);
+  const x=v=>ml+v/xmax*(Wd-ml-mr);
+  rows.forEach(r=>{const h=r.bars.length*(bh+gp)-gp;
+    el('text',{x:ml-10,y:y+h/2+(r.sub?-1:4),'text-anchor':'end',text:r.label,style:'fill:var(--ink);font-weight:600'},svg);
+    if(r.sub)el('text',{x:ml-10,y:y+h/2+13,'text-anchor':'end',text:r.sub,style:'font-size:10px;fill:var(--muted)'},svg);
+    r.bars.forEach(b=>{const g=el('g',{},svg);
+      el('rect',{x:ml,y,width:Math.max(2,x(b.v)-ml),height:bh,rx:3,style:`fill:var(${b.color});opacity:${b.op||1}`},g);
+      el('text',{x:x(b.v)+6,y:y+bh-4,text:b.txt??fmtv(b.v),style:'fill:var(--ink)'},g);
+      el('rect',{x:ml,y:y-2,width:Wd-ml-mr+40,height:bh+4,style:'fill:transparent'},g);
+      if(b.tip)hoverTip(g,b.tip); y+=bh+gp;});
+    y+=rg-gp;});
+}
+function drawCat(){
+  const pct=v=>(v*100).toFixed(0)+'%';
+  hbars($('cCal'),MS.map(([k,n,c])=>{const s=GH[k];return {label:n,sub:k.replace('start','start,').replace('peak','peak,'),bars:[
+    {v:s.ghost_like_frac,color:c,txt:pct(s.ghost_like_frac),tip:`<b>${n}</b><br>${s.just_before_tested} groups just before the event<br>${s.ghost_like} without their own energy`},
+    {v:s.control_no_energy,color:c,op:.4,txt:pct(s.control_no_energy),tip:`<b>${n}</b><br>${s.control_tested} background groups (far from the event)<br>${pct(s.control_no_energy)} without energy: the test's own error rate`}]};}),pct,1,96);
+  const a=GH['start W120'],b=GH['peak W60'];
+  const gfrac=s=>(s.ghost_like_frac-s.control_no_energy)/(1-s.control_no_energy);
+  $('cCalCap').innerHTML=`Dark bars: groups just before the event that have no energy of their own. Light bars: background groups far from the event that have no energy. The light bar is the test's own error rate, because some real small events do not reach 3×. The difference is the real ghost fraction: g = (f − b) ÷ (1 − b). Old ${pct(gfrac(a))}, New ${pct(gfrac(b))} of the groups just before the event are ghosts.`;
+  const rows=[['All events',null,'est_per100'],['near eq','eq'],['near px','px'],['near su','su']];
+  hbars($('cEst'),rows.map(([l,c])=>({label:l,sub:c?`${GH.n_by_class[c].toLocaleString()} events`:`${GH['peak W60'].n_events.toLocaleString()} events`,bars:MS.map(([k,n,col])=>{const v=c?GH[k].est_by_class[c]:GH[k].est_per100;
+    return {v,color:col,txt:v.toFixed(1),tip:`<b>${n}</b> · ${l}<br>${v.toFixed(1)} ghosts per 100 events`};})})),v=>v.toFixed(1),14,96);
+  const d=b.est_per100-a.est_per100;
+  $('cTiles').innerHTML=`<div class="verdict"><span class="k">Gain of the new method</span><span class="big">F1 0.862 → 0.893</span><span class="cap">on 1,659 test events, px→su error 26% → 17%</span></div>
+    <div class="verdict"><span class="k">Cost of the new method</span><span class="big">+${d.toFixed(1)} ghosts / 100 events</span><span class="cap">${a.est_per100.toFixed(1)} → ${b.est_per100.toFixed(1)} per 100 PNSN events</span></div>
+    <div class="verdict"><span class="k">Largest effect</span><span class="big">near ${clsTag('px')} blasts</span><span class="cap">${a.est_by_class.px.toFixed(1)} → ${b.est_by_class.px.toFixed(1)} ghosts per 100 blasts</span></div>`;
+  $('cTake').innerHTML=`<b>Meaning:</b> ghosts are not a new problem introduced by the new method. The old method also makes ~${a.est_per100.toFixed(0)} per 100 events, and the new one ~${b.est_per100.toFixed(0)}. The difference is mostly near blasts, the same story as 30148. The F1 gain is much larger than this cost, so keeping the new method is justified. The remaining cost is almost eliminated by <b>merge + energy check</b> (see below).`;
+  drawCTest();drawCProf();
+}
+function drawGhost(){drawGroups();cartoon('gH1',true);cartoon('gH2',false);drawEnv();drawWin();drawGhostTab();drawCat();}
+
+/* ---------- recipe: worked peak-W60 example, straight from RUN.peak ---------- */
+function drawRecipe(){
+  const R=RUN.peak, C=R.C, GA=C.find(c=>c.isEvent&&c!==R.best);
+  document.querySelectorAll('#recipe .lidv').forEach(s=>s.textContent=DATA.lid);
+  const gname=c=>c===R.best?'blast':c===GA?'ghost':c.isEvent?'event':'dropped';
+  const gtag=c=>{const s=c===R.best?'background:var(--accentbg);color:var(--accent)':c===GA?'background:var(--warnbg);color:var(--warn)':'background:var(--grid);color:var(--ink2)';
+    return `<span class="tag" style="${s}">G${c.idx+1} · ${gname(c)}</span>`;};
+  const gOf={},lose=new Set();C.forEach(c=>{c.members.forEach(d=>gOf[d.id]=c);c.losers.forEach(d=>lose.add(d.id));});
+  $('rSort').innerHTML=`<table><thead><tr><th class="num">#</th><th>Station</th><th>Class</th><th class="num">Peak (s)</th><th class="num">max_prob</th><th>Group</th></tr></thead><tbody>${
+    R.sorted.map((d,i)=>{const c=gOf[d.id],anc=c.anchor===d;
+      return `<tr class="${lose.has(d.id)?'lose':''}"${anc?' style="background:var(--grid)"':''}><td class="num">${i+1}</td><td class="mono">${d.sta}</td><td>${clsTag(d.cls)}</td><td class="num">${sgn(d.tp)}</td><td class="num">${d.mx.toFixed(3)}</td><td>${gtag(c)}${anc?' <span class="cap">anchor</span>':''}</td></tr>`;}).join('')}</tbody></table>`;
+  $('rGroups').innerHTML=C.map(c=>{
+    const a=c.anchor, st=Object.keys(c.by), ord=CL.map((cl,i)=>[cl,c.sums[i]]).sort((p,q)=>q[1]-p[1]);
+    const conf=(ord[0][1]-ord[1][1])/Math.sqrt(c.nsta), mx=Math.max(...c.sums,1);
+    const dedup=Object.entries(c.by).filter(([s,v])=>v.length>1).map(([s,v])=>`<b>${s}</b>: ${v.map(x=>`${x.cls} ${x.mx.toFixed(2)}`).join(' &gt; ')} → ${v[0].cls}`);
+    return `<div class="panel">${gtag(c)}
+      <p><span class="k">3 · anchor</span><br><b>${a.sta}</b> ${clsTag(a.cls)} peak ${sgn(a.tp)} s → window <span class="mono">[${sgn(c.lo)}, ${sgn(c.hi)}]</span> s</p>
+      <p><span class="k">4 · members</span><br>${c.members.length} detection${c.members.length>1?'s':''}: ${c.members.map(d=>`${d.sta} <span class="mono cap">${sgn(d.tp)}</span>`).join(', ')}</p>
+      <p><span class="k">5 · one station, one vote</span><br>${dedup.length?dedup.join('<br>'):'Each station has only one detection; nothing struck.'}</p>
+      <p><span class="k">6 · stations</span><br>${c.nsta} (${st.join(', ')}) ${c.isEvent?'<span class="tag ok">≥ 3, event</span>':'<span class="tag no">&lt; 3, drop</span>'}</p>
+      ${c.isEvent?`<span class="k">7 · sum of votes</span>
+      <div class="tally">${CL.map((cl,i)=>`<div class="row"><span>${clsTag(cl)}</span><div class="bar"><i style="width:${c.sums[i]/mx*100}%;background:var(--${cl})"></i></div><span class="mono" style="text-align:right">${c.sums[i].toFixed(2)}</span></div>`).join('')}</div>
+      <p>Label <b>${clsTag(c.label)}</b> · confidence <span class="mono">(${ord[0][1].toFixed(2)} − ${ord[1][1].toFixed(2)}) / √${c.nsta} = ${conf.toFixed(2)}</span></p>`:''}
+    </div>`;}).join('');
+  const nev=C.filter(c=>c.isEvent).length, B=R.best;
+  $('rTake').innerHTML=`<b>Result:</b> ${R.sorted.length} detections formed ${C.length} groups, of which ${nev} are events. <b>Group ${B.idx+1}</b> is the blast: ${B.nsta} stations, label ${clsTag(B.label)}, ${B.label===DATA.etype?'correct ✓':'wrong ✗'} against PNSN. ${GA?`<b>Group ${GA.idx+1}</b> is a ${GA.nsta}-station ${clsTag(GA.label)} group just before the blast. Production has no PNSN time, so this would also become an event in the catalog. It is mostly a ghost of the blast (<a href="#ghost" style="color:var(--accent)">see below</a>). An attempt to remove it by merging is below (<a href="#fix1" style="color:var(--accent)">Fix 1</a>).`:''}`;
+}
+
+/* ---------- Fix 1: station-overlap merge (data: export_merge_example.py) ---------- */
+// Merge decisions come from the Python export (exact peak times), not recomputed here: the page's rounded peaks
+// would turn the 45.0025 s median gap of G2→G3 into 45.
+const MG=DATA.mg, MGG=Object.keys(MG.groups).sort((a,b)=>a-b).map(k=>MG.groups[k]);
+let m1k=2, m1D=90;
+const m1pass=p=>p.share.length>=m1k&&p.dmed<=m1D;
+const sums=vs=>CL.map(c=>vs.reduce((s,v)=>s+(v.cls===c?v.mx*v.w:0),0));
+function tallyHtml(s,mx){return `<div class="tally">${CL.map((cl,i)=>`<div class="row"><span>${clsTag(cl)}</span><div class="bar"><i style="width:${s[i]/mx*100}%;background:var(--${cl})"></i></div><span class="mono" style="text-align:right">${s[i].toFixed(2)}</span></div>`).join('')}</div>`;}
+function drawM1Chart(){
+  const host=$('m1Chart'), Wd=Math.max(680,host.clientWidth||680);
+  const stas=ORDER.filter(s=>MGG.some(g=>g.stas.includes(s)));
+  const ml=60,mr=14,mt=70,mb=44,rh=24,H=mt+mb+rh*stas.length, X0m=-250,X1m=240;
+  const x=t=>ml+(t-X0m)/(X1m-X0m)*(Wd-ml-mr), yR=s=>mt+rh*stas.indexOf(s)+rh/2;
+  host.innerHTML='';
+  const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Blast groups and common stations'},host);
+  const ax=el('g',{class:'ax'},svg);
+  stas.forEach(s=>{el('line',{x1:ml,x2:Wd-mr,y1:yR(s),y2:yR(s),class:'gridl'},ax);el('text',{x:ml-8,y:yR(s)+4,'text-anchor':'end',text:s,style:SUMMIT.has(s)?'fill:var(--warn)':''},ax);});
+  [-200,-100,0,100,200].forEach(t=>{el('line',{x1:x(t),x2:x(t),y1:mt-4,y2:H-mb,class:'gridl'},ax);el('text',{x:x(t),y:H-mb+18,'text-anchor':'middle',text:sgn(t)},ax);});
+  el('text',{x:Wd-mr,y:H-2,'text-anchor':'end',text:'peak time, s (PNSN origin = 0)'},ax);
+  const ext=g=>[Math.min(...g.votes.map(v=>v.tp))-7,Math.max(...g.votes.map(v=>v.tp))+7];
+  const merged=MG.pairs.filter(m1pass);
+  merged.forEach(p=>{const a=ext(MGG[p.g]),b=ext(MGG[p.h]);
+    el('rect',{x:x(a[0])-5,y:mt-12,width:x(b[1])-x(a[0])+10,height:H-mb-mt+16,rx:8,style:'fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4'},svg);});
+  MGG.forEach((g,i)=>{const [a,b]=ext(g), ev=g.stas.length>=3, ghost=ev&&i===1;
+    el('rect',{x:x(a),y:mt-6,width:x(b)-x(a),height:H-mb-mt+4,rx:6,style:`fill:var(${ev?(ghost?'--bandA':'--band'):'--bandold'})`},svg);
+    el('line',{x1:x(g.med),x2:x(g.med),y1:mt-6,y2:H-mb-2,style:'stroke:var(--ink);stroke-width:2;opacity:.55'},svg);
+    el('text',{x:(x(a)+x(b))/2,y:i%2?mt-14:mt-30,'text-anchor':'middle',text:`G${i+1} · ${g.stas.length} st${ghost?' · ghost':i===2?' · blast':''}`,style:'fill:var(--ink);font-weight:600'},svg);});
+  MG.pairs.forEach(p=>{const g=MGG[p.g],h=MGG[p.h], ok=m1pass(p);
+    p.share.forEach(s=>{const v=g.votes.find(z=>z.sta===s),w=h.votes.find(z=>z.sta===s);
+      el('line',{x1:x(v.tp),x2:x(w.tp),y1:yR(s),y2:yR(s),style:`stroke:var(${ok?'--ink':'--muted'});stroke-width:${ok?1.5:1};stroke-dasharray:2 2`},svg);});
+    const xm=(x(g.med)+x(h.med))/2, t=`${p.share.length} common · Δ${Math.round(p.dmed)} s`;
+    const tg=el('g',{},svg); const tw=t.length*6.6+16;
+    el('rect',{x:xm-tw/2,y:6,width:tw,height:20,rx:10,style:`fill:var(${ok?'--goodbg':'--grid'})`},tg);
+    el('text',{x:xm,y:20,'text-anchor':'middle',text:t,style:`fill:var(${ok?'--good':'--ink2'});font-size:11px`},tg);
+    hoverTip(tg,`G${p.g+1} → G${p.h+1}<br>common: ${p.share.join(', ')||'none'}<br>median distance ${p.dmed.toFixed(4)} s<br>${ok?'merge ✓':'no merge'}`);});
+  MGG.forEach(g=>g.votes.forEach(v=>{const gg=el('g',{tabindex:0},svg);
+    shape(gg,v.cls,x(v.tp),yR(v.sta),6,`fill:var(--${v.cls});stroke:var(--panel);stroke-width:2`);
+    el('circle',{cx:x(v.tp),cy:yR(v.sta),r:11,style:'fill:transparent'},gg);
+    hoverTip(gg,`<b>${v.sta}</b> · ${v.cls}<br>peak ${sgn(v.tp)} s · max_prob ${v.mx.toFixed(3)}<br>SNR weight ${v.w.toFixed(2)}`);}));
+}
+function drawM1Text(){
+  const run=MG.runs[`overlap_${m1k}_${m1D}`], best=run.events.find(e=>e.label===run.best&&e.med>=0)||run.events.at(-1);
+  $('m1Pairs').innerHTML=MG.pairs.map(p=>{const a=p.share.length>=m1k,b=p.dmed<=m1D;
+    return `<p><b>G${p.g+1} → G${p.h+1}</b>: common ${p.share.length} ${p.share.length?`<span class="cap">(${p.share.join(', ')})</span>`:''} ≥ ${m1k}? ${a?'✓':'✗'} · distance ${p.dmed<100?p.dmed.toFixed(p.dmed%1?4:0):Math.round(p.dmed)} s ≤ ${m1D}? ${b?'✓':'✗'} → ${a&&b?'<span class="tag ok">merge</span>':'<span class="tag" style="background:var(--grid);color:var(--ink2)">no merge</span>'}</p>`;}).join('');
+  const ghostGone=run.merges>0, ok=run.best===DATA.etype;
+  $('m1Out').innerHTML=`<p>${run.events.length} event${run.events.length>1?'s':''} remain: ${run.events.map(e=>`${clsTag(e.label)} <span class="cap">${e.n} st, median ${sgn(Math.round(e.med))} s</span>`).join(' · ')}</p>
+    <div class="verdicts" style="grid-template-columns:1fr 1fr">
+      <div class="verdict"><span class="k">Ghost G2</span><span class="big">${ghostGone?'removed':'kept'} <span class="tag ${ghostGone?'ok':'no'}">${ghostGone?'✓':'✗'}</span></span></div>
+      <div class="verdict"><span class="k">Blast label</span><span class="big">${clsTag(run.best)} <span class="tag ${ok?'ok':'no'}">${ok?'correct':'wrong'}</span></span></div></div>
+    <p style="color:var(--ink2)">${ghostGone?`The ghost is gone, but its votes were added to the blast and the label changed from ${DATA.etype} to ${run.best}. See the votes below.`:MG.pairs[1].share.length>=m1k?`The G2 → G3 distance is ${MG.pairs[1].dmed.toFixed(4)} s, ${MG.pairs[1].dmed-m1D<1?'just ':''}above D = ${m1D}. So no merge. The blast label is correct, but the ghost remains in the catalog as a separate su event.`:'No merge. The blast label is correct, but the ghost remains in the catalog as a separate su event.'}</p>`;
+  [['m1K',[1,2,3],()=>m1k,v=>m1k=v],['m1D',[30,45,60,90],()=>m1D,v=>m1D=v]].forEach(([id,vals,get])=>
+    $(id).querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===get())));
+}
+function drawM1Votes(){
+  const g2=MGG[1].votes,g3=MGG[2].votes,mv=MG.merged.votes, st=ORDER.filter(s=>mv.some(v=>v.sta===s));
+  const cell=v=>v?`${clsTag(v.cls)} <span class="mono cap">${v.mx.toFixed(2)}</span>`:'<span class="cap">—</span>';
+  $('m1Votes').innerHTML=`<table><thead><tr><th>Station</th><th>G2 (ghost)</th><th>G3 (blast)</th><th>After merge</th><th class="num">weight</th></tr></thead><tbody>${st.map(s=>{
+    const a=g2.find(v=>v.sta===s),b=g3.find(v=>v.sta===s),m=mv.find(v=>v.sta===s), ch=!b||b.cls!==m.cls;
+    return `<tr${ch?' style="background:var(--warnbg)"':''}><td class="mono">${s}</td><td>${cell(a)}</td><td>${cell(b)}</td><td>${cell(m)}${!b?' <span class="cap">new</span>':ch?' <span class="cap">changed</span>':''}</td><td class="num">${m.w.toFixed(2)}</td></tr>`;}).join('')}</tbody></table>`;
+  const s3=sums(g3), sm=sums(mv), mx=Math.max(...s3,...sm);
+  $('m1Sums').innerHTML=`<span class="k">G3 only (blast)</span>${tallyHtml(s3,mx)}<span class="k">G2 + G3 merge</span>${tallyHtml(sm,mx)}`;
+  const flip=st.filter(s=>{const b=g3.find(v=>v.sta===s),m=mv.find(v=>v.sta===s);return b&&b.cls!==m.cls;}), add=st.filter(s=>!g3.some(v=>v.sta===s));
+  $('m1VoteTxt').innerHTML=`Yellow rows are those whose vote changed with the merge. ${flip.join(', ')} had a px detection of the blast, but the ghost detection had a higher <code>max_prob</code>, so the vote went to it. ${add.join(', ')} were only in the ghost and brought su votes. Weights are from detection SNR. Result: px ${s3[1].toFixed(2)} → ${sm[1].toFixed(2)}, su ${s3[2].toFixed(2)} → ${sm[2].toFixed(2)}, and the label becomes ${clsTag(CL[sm.indexOf(Math.max(...sm))])}.`;
+}
+function drawM1Cartoon(){
+  const g2=MGG[1].votes.find(v=>v.sta==='RCM'),g3=MGG[2].votes.find(v=>v.sta==='RCM'),m=MG.merged.votes.find(v=>v.sta==='RCM');
+  const box=(t,v,c)=>`<div style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(${c});display:grid;gap:2px"><span class="k">${t}</span><span class="mono">RCM ${clsTag(v.cls)} ${v.mx.toFixed(2)}</span></div>`;
+  $('m1Cartoon').innerHTML=`<div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:center">${box('G2 · ghost',g2,'--bandA')}<span>+</span>${box('G3 · blast',g3,'--band')}<span>→</span>${box('merge',m,'--grid')}</div>
+    <p class="cap" style="margin-top:8px">Summit station RCM had a px detection of the blast (${g3.mx.toFixed(2)}), but the ghost's eq detection (${g2.mx.toFixed(2)}) was higher. After the merge RCM's vote goes to eq.</p>`;
+}
+function drawM1Trade(id='m1Trade'){
+  const host=$(id),Wd=Math.max(300,host.clientWidth||300),H=300,ml=40,mr=16,mt=14,mb=40;
+  const x=v=>ml+v/10*(Wd-ml-mr), y=v=>mt+(1-v/11)*(H-mt-mb);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Ghost and real groups for each merge rule'},host);
+  const ax=el('g',{class:'ax'},svg);
+  [0,2,4,6,8,10].forEach(v=>{el('line',{x1:ml,x2:Wd-mr,y1:y(v),y2:y(v),class:'gridl'},ax);el('text',{x:ml-8,y:y(v)+4,'text-anchor':'end',text:v},ax);
+    el('text',{x:x(v),y:H-mb+16,'text-anchor':'middle',text:v},ax);});
+  el('text',{x:Wd-mr,y:H-4,'text-anchor':'end',text:'real groups kept / 100 events →'},ax);
+  el('text',{x:ml,y:mt-2,text:'↑ ghosts remaining / 100',style:'font-size:11px'},ax);
+  const base=MG.overlap.test.find(r=>r.k===0);
+  el('line',{x1:x(base.real_before_per100),x2:x(base.real_before_per100),y1:y(base.ghosts_per100)+10,y2:y(.4),style:'stroke:var(--good);stroke-width:1.5;stroke-dasharray:4 4'},svg);
+  el('text',{x:x(base.real_before_per100)+6,y:y(.9),text:'ideal',style:'fill:var(--good);font-size:11px'},svg);
+  const f1b=base.f1;
+  [['overlap','--ink2','c'],['withenergy','--accent','t']].forEach(([key,col,sh])=>{
+    const rows=MG[key].test.filter(r=>r.k>0);
+    [1,2,3].forEach(k=>{const rr=rows.filter(r=>r.k===k).sort((a,b)=>a.D-b.D);if(!rr.length)return;
+      el('polyline',{points:[base,...rr].map(r=>`${x(r.real_before_per100)},${y(r.ghosts_per100)}`).join(' '),style:`fill:none;stroke:var(${col});stroke-width:1.5;opacity:.45`},svg);});
+    rows.forEach(r=>{const g=el('g',{tabindex:0},svg),cx=x(r.real_before_per100),cy=y(r.ghosts_per100);
+      if(sh==='c')el('circle',{cx,cy,r:5,style:`fill:var(${col});stroke:var(--panel);stroke-width:2`},g);
+      else el('path',{d:`M${cx} ${cy-6} L${cx+6} ${cy+5} L${cx-6} ${cy+5} Z`,style:`fill:var(${col});stroke:var(--panel);stroke-width:2`},g);
+      el('circle',{cx,cy,r:12,style:'fill:transparent'},g);
+      hoverTip(g,`<b>${key==='overlap'?'Fix 1':'Fix 2'}</b> k=${r.k}, D=${r.D}<br>ghosts ${r.ghosts_per100.toFixed(1)} · real ${r.real_before_per100.toFixed(1)}<br>F1 ${r.f1.toFixed(3)} (${r.f1-f1b>=0?'+':''}${(r.f1-f1b).toFixed(3)})`);});
+  });
+  el('rect',{x:x(base.real_before_per100)-6,y:y(base.ghosts_per100)-6,width:12,height:12,style:'fill:var(--panel);stroke:var(--ink);stroke-width:2'},svg);
+  el('text',{x:x(base.real_before_per100)-10,y:y(base.ghosts_per100)+4,'text-anchor':'end',text:'no merge',style:'font-size:11px;fill:var(--ink)'},svg);
+  const lab=(key,k,D,t,dx,dy)=>{const r=MG[key].test.find(z=>z.k===k&&z.D===D);el('text',{x:x(r.real_before_per100)+dx,y:y(r.ghosts_per100)+dy,'text-anchor':dx<0?'end':'start',text:t,style:'font-size:11px;fill:var(--ink)'},svg);};
+  lab('overlap',2,90,'Fix 1 pick (k2 D90)',9,4); lab('overlap',1,90,'k1 D90',9,4); lab('withenergy',1,90,'Fix 2 pick (k1 D90)',-10,4);
+}
+function drawM1F1(){
+  const host=$('m1F1'), base=MG.overlap.test.find(r=>r.k===0).f1, Ds=[30,45,60,90];
+  const cell=(key,k,D)=>{const r=MG[key].test.find(z=>z.k===k&&z.D===D);if(!r)return '<td class="num cap">—</td>';
+    const d=(r.f1-base)*1000, a=Math.min(1,Math.abs(d)/6);
+    return `<td class="num" style="background:color-mix(in srgb,var(${d>=0?'--good':'--bad'}) ${Math.round(a*35)}%,transparent);color:var(--ink)">${d>=0?'+':'−'}${Math.abs(d).toFixed(1)}</td>`;};
+  const tab=(key,t)=>`<span class="k">${t}</span><table><thead><tr><th></th>${Ds.map(D=>`<th class="num">D ${D}</th>`).join('')}</tr></thead><tbody>${[1,2,3].map(k=>`<tr><td class="mono">k ${k}</td>${Ds.map(D=>cell(key,k,D)).join('')}</tr>`).join('')}</tbody></table>`;
+  host.innerHTML=`<div class="stack">${tab('overlap','Fix 1: overlap only')}${tab('withenergy','Fix 2: overlap + energy')}<p class="cap">Numbers ×1000, i.e. +5.9 = F1 up by 0.0059.</p></div>`;
+}
+function drawM1Rest(){
+  const O=MG.overlap, b=O.test.find(r=>r.k===0), p=O.test.find(r=>r.k===O.pick[0]&&r.D===O.pick[1]);
+  const W=MG.withenergy, q=W.test.find(r=>r.k===W.pick[0]&&r.D===W.pick[1]);
+  $('m1Tiles').innerHTML=`
+    <div class="verdict"><span class="k">Fix 1 pick · k=${O.pick[0]}, D=${O.pick[1]}</span><span class="big">ΔF1 ${(p.f1-b.f1>=0?'+':'−')+Math.abs(p.f1-b.f1).toFixed(3)} <span class="tag wa">CI crosses 0</span></span><span class="cap">95% CI [${O.dF1_ci.map(v=>(v>=0?'+':'−')+Math.abs(v).toFixed(3)).join(', ')}]</span></div>
+    <div class="verdict"><span class="k">Ghosts / 100 events</span><span class="big">${b.ghosts_per100.toFixed(1)} → ${p.ghosts_per100.toFixed(1)} <span class="tag ok">down</span></span><span class="cap">${p.merges_per100.toFixed(0)} merges per 100 events</span></div>
+    <div class="verdict"><span class="k">Real groups / 100 events</span><span class="big">${b.real_before_per100.toFixed(1)} → ${p.real_before_per100.toFixed(1)} <span class="tag no">also lost</span></span><span class="cap">only ${Math.round(p.real_before_per100/b.real_before_per100*100)}% kept</span></div>`;
+  $('m1Bridge').innerHTML=`<b>Lesson:</b> overlap alone cannot tell whether the ground shook at the time of the earlier group. So <b>Fix 2</b> adds one more condition: merge the earlier group only if fewer than 3 of its stations have their own energy (3× noise). On test, ghosts now go ${b.ghosts_per100.toFixed(1)} → ${q.ghosts_per100.toFixed(1)}, ${Math.round(q.real_before_per100/b.real_before_per100*100)}% of real groups are kept, and F1 ${b.f1.toFixed(3)} → ${q.f1.toFixed(3)} (CI [${W.dF1_ci.map(v=>'+'+v.toFixed(3)).join(', ')}]). The ghost metric is also counted with the energy test, so the drop in ghosts is partly automatic. The real evidence is the F1 increase and the real groups being kept.`;
+  // energy check of G2 on this blast
+  const E=MG.energy.slice().sort((a,b)=>b.q-a.q), host=$('m1Energy'), Wd=Math.max(520,host.clientWidth||520), rh=24, ml=60, mr=150, H=E.length*rh+34;
+  const x=v=>ml+Math.log10(Math.max(v,1))/Math.log10(30)*(Wd-ml-mr);
+  host.innerHTML='';const svg=el('svg',{width:Wd,height:H,viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Energy at G2 stations'},host);
+  [1,3,10,30].forEach(v=>{el('line',{x1:x(v),x2:x(v),y1:0,y2:H-24,style:v===3?'stroke:var(--ink);stroke-dasharray:4 3':'',class:v===3?'':'gridl'},svg);el('text',{x:x(v),y:H-8,'text-anchor':'middle',text:v+'×'},svg);});
+  E.forEach((s,i)=>{const yy=i*rh+4, loud=s.q>=3;
+    el('text',{x:ml-8,y:yy+14,'text-anchor':'end',text:s.sta,style:SUMMIT.has(s.sta)?'fill:var(--warn)':''},svg);
+    el('rect',{x:ml,y:yy+3,width:Math.max(2,x(s.q)-ml),height:14,rx:3,style:`fill:var(${loud?'--bad':'--muted'});opacity:${loud?.85:.5}`},svg);
+    el('text',{x:x(s.q)+6,y:yy+14,text:`${s.q}× @ ${sgn(s.at)} s${loud?(s.onset_found?' · own burst':' · blast onset not found'):''}`,style:'fill:var(--ink);font-size:11px'},svg);});
+  const L=E.filter(s=>s.q>=3);
+  $('m1EnergyCap').innerHTML=`Largest energy at each G2 station before the blast arrives (from G2's first peak − 20 s), in multiples of noise. Stations at 3× or more are counted. Here there are ${L.length} (${L.map(s=>s.sta).join(', ')}), and the condition was "fewer than 3". So Fix 2 treated G2 as real and did not merge it. This blast's ghost survives Fix 2, and the blast's px label stays correct. RCM and RCS are small summit bursts. LO2 has a 4.4× burst at +4 s, and the blast's 3× onset was not found in the check window (+10 to +90 s). So the window stayed open until +50 s and this burst was counted as G2's own. su chatter had been running at LO2 since −350 s, so what this burst belongs to cannot be said for certain. With one station fewer it would have merged, and then this blast would also have become su, as with Fix 1.`;
+}
+function drawFix1(){
+  if(!$('m1K').children.length){
+    [['m1K',[1,2,3],v=>m1k=v],['m1D',[30,45,60,90],v=>m1D=v]].forEach(([id,vals,set])=>{
+      $(id).innerHTML=vals.map(v=>`<button class="chip" data-v="${v}" aria-pressed="false">${id==='m1D'?v+' s':v}</button>`).join('');
+      $(id).querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{set(+b.dataset.v);drawM1Chart();drawM1Text();}));});
+  }
+  drawM1Cartoon();drawM1Chart();drawM1Text();drawM1Votes();drawM1Trade();drawM1F1();drawM1Rest();
+}
+
+/* ---------- story figures (data: export_story.py) ---------- */
+const SD=DATA.story, RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GC={A:'--px',B:'--accent',C:'--su',D:'--su',E:'--eq'};
+const GN={A:'A · summit px',B:'B · PNSN blasts',C:'C · large PNSN su',D:'D · small su',E:'E · ties'};
+const wOf=(host,min=260)=>Math.max(min,host.clientWidth||min);
+function svgIn(host,W,H,label){host.innerHTML='';return el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':label},host);}
+function onVisible(node,fn){if(RM||!('IntersectionObserver' in window)){fn();return;}
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();fn();}},{threshold:.35});io.observe(node);}
+function tween(ms,f,done){if(RM){f(1);done&&done();return;}const t0=performance.now();
+  const st=t=>{const k=Math.min(1,(t-t0)/ms);f(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(st);else done&&done();};requestAnimationFrame(st);}
+function axisX(svg,x,ticks,y,fmtT,label,Wd){const ax=el('g',{class:'ax'},svg);ticks.forEach(t=>{el('text',{x:x(t),y:y+16,'text-anchor':'middle',text:fmtT?fmtT(t):t},ax);});
+  if(label)el('text',{x:Wd,y:y+32,'text-anchor':'end',text:label},ax);return ax;}
+function gridY(svg,y,ticks,x0,x1,fmtT){const ax=el('g',{class:'ax'},svg);ticks.forEach(t=>{el('line',{x1:x0,x2:x1,y1:y(t),y2:y(t),class:'gridl'},ax);el('text',{x:x0-6,y:y(t)+4,'text-anchor':'end',text:fmtT?fmtT(t):t},ax);});return ax;}
+
+// 1 · map of px counts per 1 km cell (before the tie fix), cells appear outward from the summit
+function sf1(){
+  const host=$('sf1map'), W=Math.min(wOf(host),520), R=25, s=v=>(v+R)/(2*R)*W, sy=v=>(R-v)/(2*R)*W;
+  const svg=svgIn(host,W,W,'Map of px events around the summit');
+  el('image',{href:DATA.bm.light,x:0,y:0,width:W,height:W,class:'bm-l',preserveAspectRatio:'none'},svg);
+  el('image',{href:DATA.bm.dark,x:0,y:0,width:W,height:W,class:'bm-d',preserveAspectRatio:'none'},svg);
+  const mx=Math.max(...SD.grid.map(c=>c[3])), cells=[];
+  SD.grid.forEach(([gx,gy,n,p0,p1])=>{if(!p0)return;const r=el('rect',{x:s(gx),y:sy(gy+1),width:W/(2*R)+.5,height:W/(2*R)+.5,
+      style:`fill:var(--px);fill-opacity:${(.15+.85*Math.log10(p0+1)/Math.log10(mx+1)).toFixed(2)}`},svg);
+    r.dataset.d=Math.hypot(gx+.5,gy+.5);hoverTip(r,`${n.toLocaleString()} events<br>px: ${p0.toLocaleString()} (${(p0/n*100).toFixed(1)}%)<br>px after tie fix: ${p1}`);cells.push(r);});
+  [5,10,20].forEach(k=>{el('circle',{cx:s(0),cy:sy(0),r:k/(2*R)*W,style:`fill:none;stroke:var(--ink);stroke-width:${k===5?1.6:1};stroke-dasharray:${k===5?'':'4 4'};opacity:.7`},svg);
+    el('text',{x:s(0)+k/(2*R)*W*.71+4,y:sy(0)-k/(2*R)*W*.71-4,text:k+' km',style:'fill:var(--ink);font-size:11px;paint-order:stroke;stroke:var(--panel);stroke-width:3px'},svg);});
+  SD.sta.forEach(([n,x,y])=>{el('path',{d:`M${s(x)} ${sy(y)-5} L${s(x)+4.5} ${sy(y)+3} L${s(x)-4.5} ${sy(y)+3} Z`,style:'fill:var(--ink);stroke:var(--panel);stroke-width:1'},svg);
+    el('text',{x:s(x)+6,y:sy(y)+4,text:n,style:'font-size:10px;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:3px'},svg);});
+  el('circle',{cx:s(0),cy:sy(0),r:4,style:'fill:var(--panel);stroke:var(--ink);stroke-width:2'},svg);
+  cells.forEach(c=>c.style.display='none');
+  onVisible(host,()=>tween(1600,k=>{const r=k*36;cells.forEach(c=>c.style.display=+c.dataset.d<=r?'':'none');}));
+  sf1hist('sf1hist',0);
+  const N=SD.n; $('sf1cap').innerHTML=`Of ${N.px0.toLocaleString()} px in total, <b>${N.in5px0.toLocaleString()} (${(N.in5px0/N.px0*100).toFixed(0)}%) are within 5 km of the summit</b>, where there is no quarry. Colour = px count per cell (log scale). Triangles = stations.`;
+}
+function sf1hist(id,which,from){ // px counts per 1 km distance bin; which 0 = before, 1 = after the tie fix
+  const host=$(id),Wd=wOf(host),H=200,ml=44,mr=10,mt=10,mb=36;
+  const cnt=SD.dist.map(([d,n,a,b])=>[d,n*a,n*b]), ymax=Math.max(...cnt.map(c=>c[1]))*1.05;
+  const x=d=>ml+d/30*(Wd-ml-mr), y=v=>mt+(1-v/ymax)*(H-mt-mb), bw=(Wd-ml-mr)/30-2;
+  const svg=svgIn(host,Wd,H,'px events by distance');
+  gridY(svg,y,[0,1000,2000,3000].filter(v=>v<ymax),ml,Wd-mr,v=>v?v/1000+'k':0);
+  axisX(svg,x,[0,5,10,20,30],H-mb,null,'km from summit',Wd-mr);
+  const bars=cnt.map(([d,b0,b1])=>{const r=el('rect',{x:x(d)+1,width:bw,rx:2,style:`fill:var(${d<5?'--px':'--muted'});opacity:${d<5?1:.55}`},svg);
+    hoverTip(r,`${d}–${d+1} km<br>before ${Math.round(b0).toLocaleString()} px · after ${Math.round(b1).toLocaleString()}`);return {r,b0,b1};});
+  const set=k=>bars.forEach(({r,b0,b1})=>{const a=from===undefined?(which?b1:b0):(from?b1:b0),b=which?b1:b0,v=a+(b-a)*k;r.setAttribute('y',y(v));r.setAttribute('height',Math.max(0,y(0)-y(v)));});
+  if(from===undefined)set(1);else{set(0);tween(900,set);}
+}
+
+// 2 · waveform groups
+let sf2sel='A';
+function sf2(){
+  const chips=$('sf2g');
+  if(!chips.children.length){chips.innerHTML='ABCDE'.split('').map(g=>`<button class="chip" data-g="${g}" aria-pressed="${g===sf2sel}"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(${GC[g]});margin-right:6px"></span>${GN[g]}</button>`).join('');
+    chips.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{sf2sel=b.dataset.g;chips.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.g===sf2sel));sf2ex();sf2env();}));}
+  sf2ex();sf2env();sf2m();sf2w();
+}
+function sf2ex(){
+  const host=$('sf2ex'),Wd=wOf(host),rh=46,H=rh*4+44,ml=8,mr=78,ex=SD.wf_ex[sf2sel];
+  const svg=svgIn(host,Wd,H,'Example waveforms'), n=ex[0].mn.length, x=i=>ml+i/n*(Wd-ml-mr);
+  el('line',{x1:x(150),x2:x(150),y1:0,y2:H-24,class:'gridl'},svg);
+  axisX(svg,i=>x((i+30)*5),[-30,0,30,60],H-40,v=>sgn(v),'s from peak',Wd-mr);
+  ex.forEach((e,j)=>{const c=rh*j+rh/2+2,p=[];e.mx.forEach((v,i)=>p.push(`${x(i)},${c-v*rh*.46}`));for(let i=e.mn.length-1;i>=0;i--)p.push(`${x(i)},${c-e.mn[i]*rh*.46}`);
+    const pl=el('polygon',{points:p.join(' '),style:`fill:var(${GC[sf2sel]});opacity:.9`},svg);
+    el('text',{x:Wd-mr+6,y:c+4,text:`${e.sta} · ${e.dur}s`,style:'font-size:11px'},svg);
+    if(!RM){pl.style.clipPath='inset(0 100% 0 0)';pl.style.transition=`clip-path 1.2s ease ${j*.15}s`;requestAnimationFrame(()=>requestAnimationFrame(()=>pl.style.clipPath='inset(0 0 0 0)'));}});
+}
+function sf2env(){
+  const host=$('sf2env'),Wd=wOf(host),H=4*46+30,ml=34,mr=10,mt=8,mb=26,x=k=>ml+k/99*(Wd-ml-mr),y=v=>mt+(1-v)*(H-mt-mb);
+  const svg=svgIn(host,Wd,H,'Median envelopes');gridY(svg,y,[0,.5,1],ml,Wd-mr);
+  axisX(svg,k=>x(k+20),[-20,0,20,40,60],H-mb,v=>sgn(v),'',Wd-mr);
+  const E=SD.wf_env, path=a=>a.map((v,k)=>`${k?'L':'M'}${x(k)},${y(Math.min(v,1.05))}`).join('');
+  const [lo,,hi]=E[sf2sel];el('path',{d:path(lo)+hi.map((v,k)=>`L${x(99-k)},${y(Math.min(hi[99-k],1.05))}`).join('')+'Z',style:`fill:var(${GC[sf2sel]});opacity:.18`},svg);
+  'BCDEA'.split('').filter(g=>g!==sf2sel).concat(sf2sel).forEach(g=>{const on=g===sf2sel;
+    const p=el('path',{d:path(E[g][1]),style:`fill:none;stroke:var(${GC[g]});stroke-width:${on?2.5:1.3};opacity:${on?1:.45};stroke-dasharray:${g==='D'?'5 3':''}`},svg);
+    hoverTip(p,`${GN[g]} · ${SD.wf_n[g]} traces`);});
+  el('text',{x:Wd-mr,y:mt+12,'text-anchor':'end',text:`${GN[sf2sel]}, n = ${SD.wf_n[sf2sel]}`,style:`fill:var(--ink);font-weight:600`},svg);
+}
+function sf2m(){
+  const host=$('sf2m'),Wd=wOf(host),rh=22,blk=5*rh+34,H=2*blk,ml=96,mr=86;
+  const svg=svgIn(host,Wd,H,'Duration and frequency index');
+  const P=(m,a,b)=>{const r=SD.wf_p.find(z=>z[0]===m&&((z[1]===a&&z[2]===b)||(z[1]===b&&z[2]===a)));return r?r[4]:null;};
+  const fp=p=>p>=.5?'≈ 1':p<.001?'< 0.001':p.toFixed(p<.01?3:2);
+  [['dur','Duration (s)',[0,30],[0,10,20,30]],['fi','Frequency index',[-2,0.5],[-2,-1,0]]].forEach(([m,lab,dom,tk],bi)=>{
+    const y0=bi*blk, x=v=>ml+(Math.min(Math.max(v,dom[0]),dom[1])-dom[0])/(dom[1]-dom[0])*(Wd-ml-mr);
+    el('text',{x:ml,y:y0+12,text:lab,style:'fill:var(--ink);font-weight:600'},svg);
+    'ABCDE'.split('').forEach((g,i)=>{const yc=y0+22+i*rh+rh/2,v=SD.wf_m[m][g].slice().sort((a,b)=>a-b),q=f=>v[Math.floor(f*(v.length-1))];
+      el('text',{x:ml-8,y:yc+4,'text-anchor':'end',text:GN[g].split(' · ')[1],style:'font-size:11px'},svg);
+      v.forEach((d,k)=>el('circle',{cx:x(d),cy:yc+((Math.sin(k*12.9898+i*78.233)*43758.5453%1+1)%1*10-5),r:1.8,style:`fill:var(${GC[g]});opacity:.35`},svg));
+      el('rect',{x:x(q(.25)),y:yc-6,width:Math.max(2,x(q(.75))-x(q(.25))),height:12,rx:3,style:`fill:none;stroke:var(${GC[g]});stroke-width:1.5`},svg);
+      el('line',{x1:x(q(.5)),x2:x(q(.5)),y1:yc-8,y2:yc+8,style:'stroke:var(--ink);stroke-width:2'},svg);});
+    tk.forEach(t=>el('text',{x:x(t),y:y0+22+5*rh+12,'text-anchor':'middle',text:t,style:'font-size:10px'},svg));
+    [['A','D'],['A','B']].forEach(([a,b],j)=>el('text',{x:Wd-mr+8,y:y0+40+j*30,text:`${a} vs ${b}`,style:'font-size:10px;fill:var(--muted)'},svg)&&
+      el('text',{x:Wd-mr+8,y:y0+53+j*30,text:`p_holm ${fp(P(m,a,b))}`,style:`font-size:11px;fill:var(${P(m,a,b)<.05?'--bad':'--good'})`},svg));
+  });
+}
+function sf2w(){
+  const W=SD.work, rows=[['B','B · PNSN blasts'],['E','E · ties'],['A','A · summit px'],['SU_all','all catalog su'],['D','D · small su']];
+  hbars($('sf2w'),rows.map(([g,l])=>({label:l,bars:[{v:W[g]*100,color:GC[g]||'--muted',tip:`${l}: ${(W[g]*100).toFixed(1)}% (n = ${SD.month_n[g].toLocaleString()})`}]})),v=>v.toFixed(0)+'%',100,120);
+  const host=$('sf2mo'),Wd=wOf(host),H=150,ml=34,mr=10,mt=8,mb=24,x=m=>ml+(m-1)/11*(Wd-ml-mr),y=v=>mt+(1-v/.16)*(H-mt-mb);
+  const svg=svgIn(host,Wd,H,'By month');gridY(svg,y,[0,.05,.1,.15],ml,Wd-mr,v=>Math.round(v*100)+'%');
+  axisX(svg,x,[1,3,5,7,9,11],H-mb,m=>'JFMAMJJASOND'[m-1],'',Wd-mr);
+  [['D','--su','5 3'],['E','--eq',''],['A','--px','']].forEach(([g,c,da])=>{const v=SD.month[g];
+    el('polyline',{points:v.map((f,i)=>`${x(i+1)},${y(f)}`).join(' '),style:`fill:none;stroke:var(${c});stroke-width:2;stroke-dasharray:${da}`},svg);
+    el('text',{x:x(12)-2,y:y(v[11])-6,'text-anchor':'end',text:g,style:`font-size:11px;fill:var(--ink)`},svg);});
+}
+
+// 3 · tie animation + before/after histogram
+let sf3t=[];
+function sf3(){
+  const V=[['PR04','px',.62],['RCM','px',.55],['RCS','su',.81],['FMW','su',.58]];
+  $('sf3anim').innerHTML=`<div class="vgrid">${V.map(([s,c,p],i)=>`<div class="vcard off" id="sf3c${i}"><span class="mono cap">${s}</span>${clsTag(c)}<span class="mono">max_prob ${p.toFixed(2)}</span></div>`).join('')}</div>
+    <div class="stack" style="gap:8px;margin-top:12px">
+      <p class="tline off" id="sf3l0"><b>1 · Count:</b> px 2, su 2 → <b>tie</b>.</p>
+      <p class="tline off" id="sf3l1"><b>2 · Old code:</b> <code>votes.mode().iloc[0]</code> → both classes are sorted alphabetically (eq &lt; px &lt; su) and the first is taken → ${clsTag('px')} <span class="tag no">wrong</span></p>
+      <p class="tline off" id="sf3l2"><b>3 · New rule:</b> on a tie, the class with the highest single-station max_prob → RCS su 0.81 → ${clsTag('su')} <span class="tag ok">final_class</span></p></div>`;
+  const play=()=>{sf3t.forEach(clearTimeout);sf3t=[];V.forEach((_,i)=>{$('sf3c'+i).classList.add('off');$('sf3c'+i).classList.remove('win');});[0,1,2].forEach(i=>$('sf3l'+i).classList.add('off'));
+    const at=(ms,f)=>sf3t.push(setTimeout(f,RM?0:ms));
+    V.forEach((_,i)=>at(250+i*350,()=>$('sf3c'+i).classList.remove('off')));
+    at(1900,()=>$('sf3l0').classList.remove('off'));
+    at(2900,()=>{$('sf3l1').classList.remove('off');[0,1].forEach(i=>$('sf3c'+i).classList.add('win'));});
+    at(4400,()=>{$('sf3l2').classList.remove('off');[0,1].forEach(i=>$('sf3c'+i).classList.remove('win'));$('sf3c2').classList.add('win');});};
+  $('sf3play').onclick=play; onVisible($('sf3anim'),play);
+  let cur=0;sf1hist('sf3hist',0);
+  [0,1].forEach(k=>$('sf3b'+k).onclick=()=>{if(cur===k)return;sf1hist('sf3hist',k,cur);cur=k;[0,1].forEach(j=>$('sf3b'+j).setAttribute('aria-pressed',j===k));});
+  const N=SD.n;$('sf3tiles').innerHTML=`<div class="verdict"><span class="k">px within 5 km</span><span class="big">${N.in5px0.toLocaleString()} → ${N.in5px1.toLocaleString()}</span><span class="cap">${(N.in5px0/N.in5*100).toFixed(1)}% → ${(N.in5px1/N.in5*100).toFixed(1)}% events</span></div>
+    <div class="verdict"><span class="k">All located px</span><span class="big">${N.px0.toLocaleString()} → ${N.px1.toLocaleString()}</span><span class="cap">${(N.px0-N.px1).toLocaleString()} px became su</span></div>`;
+}
+
+// 4 · voting rules dot plot + summit px work-hour share
+function sf4(){
+  const R=SD.rules.slice().sort((a,b)=>b.f1-a.f1), host=$('sf4f1'),Wd=wOf(host),rh=22,ml=118,mr=40,H=R.length*rh+36,x=v=>ml+(v-.82)/(.89-.82)*(Wd-ml-mr);
+  const svg=svgIn(host,Wd,H,'F1 of voting rules');
+  el('rect',{x:x(.8721),y:0,width:x(.8737)-x(.8721),height:H-30,style:'fill:var(--accentbg)'},svg);
+  [.82,.84,.86,.88].forEach(t=>{el('line',{x1:x(t),x2:x(t),y1:0,y2:H-30,class:'gridl'},svg);el('text',{x:x(t),y:H-14,'text-anchor':'middle',text:t.toFixed(2)},svg);});
+  R.forEach((r,i)=>{const yc=i*rh+rh/2+2,bias=r.rule.includes('bias'),g=el('g',{},svg);
+    el('text',{x:ml-8,y:yc+4,'text-anchor':'end',text:r.rule,style:`font-size:11px;${bias?'fill:var(--muted)':''}`},g);
+    el('circle',{cx:x(r.f1),cy:yc,r:5,style:bias?'fill:var(--panel);stroke:var(--muted);stroke-width:2':'fill:var(--accent);stroke:var(--panel);stroke-width:2'},g);
+    el('text',{x:x(r.f1)+9,y:yc+4,text:r.f1.toFixed(3),style:'font-size:10px'},g);
+    el('rect',{x:0,y:yc-rh/2,width:Wd,height:rh,style:'fill:transparent'},g);
+    hoverTip(g,`<b>${r.rule}</b><br>F1 ${r.f1.toFixed(3)}<br>su → px ${(r.pxsu*100).toFixed(1)}%<br>px at summit ${(r.share*100).toFixed(1)}%, eq ${(r.eq*100).toFixed(1)}%${bias?'<br>bias: summit events become eq':''}`);});
+  const W=R.filter(r=>!isNaN(r.work));
+  hbars($('sf4w'),[{label:'PNSN blasts',sub:'step 2 (B)',bars:[{v:SD.work.B*100,color:'--accent',tip:'Real blasts: weekday working hours'}]}].concat(W.map(r=>({label:r.rule,bars:[{v:r.work*100,color:r.rule.includes('bias')?'--muted':'--px',tip:`${r.rule}: ${(r.work*100).toFixed(1)}%`}]}))),v=>v.toFixed(0)+'%',100,118);
+}
+
+// 5 · Phase 1 cartoon: which detections enter the window under each rule
+const P1=[ // cartoon detections: station, class, start, end, peak (s from origin)
+  ['RCM','su',-300,60,-120],['RCM','px',2,70,30],['RCS','eq',-90,30,-40],['RCS','px',5,80,35],['PR05','px',4,60,32],['PR05','su',-200,40,-60],['FMW','su',-260,120,-30],['FMW','px',6,70,40],['LON','px',3,65,30],['LON','su',-700,100,-200]];
+const P1R=[['start','start in window, ≤400 s',d=>d[2]>=-65&&d[2]<=15&&d[3]-d[2]<=400],['overlap','overlap, ≤400 s',d=>d[3]>=-65&&d[2]<=15&&d[3]-d[2]<=400],['overlap_any','overlap, any',d=>d[3]>=-65&&d[2]<=15]];
+let sf5r='start';
+function sf5(){
+  const seg=$('sf5seg');if(!seg.children.length){seg.innerHTML=P1R.map(([k,l])=>`<button data-k="${k}" aria-pressed="${k===sf5r}">${l}</button>`).join('');
+    seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{sf5r=b.dataset.k;seg.querySelectorAll('button').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===sf5r));sf5draw(true);});
+    onVisible($('sf5anim'),()=>{let i=0;const cyc=()=>{if(i>=P1R.length)return;sf5r=P1R[i][0];seg.querySelectorAll('button').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===sf5r));sf5draw(true);i++;if(!RM)setTimeout(cyc,2200);};cyc();});}
+  sf5draw(false);sf5f1();
+}
+function sf5draw(anim){
+  const host=$('sf5anim'),Wd=wOf(host),st=['RCM','RCS','PR05','FMW','LON'],rh=30,ml=50,mr=10,mt=10,H=st.length*rh+mt+60,X0=-320,X1=140;
+  const x=t=>ml+(t-X0)/(X1-X0)*(Wd-ml-mr),yr=s=>mt+st.indexOf(s)*rh+rh/2, rule=P1R.find(r=>r[0]===sf5r)[2];
+  const svg=svgIn(host,Wd,H,'Phase 1 cartoon');
+  el('rect',{x:x(-65),y:mt-4,width:x(15)-x(-65),height:st.length*rh+4,rx:4,style:'fill:var(--band)'},svg);
+  el('line',{x1:x(0),x2:x(0),y1:mt-4,y2:mt+st.length*rh,style:'stroke:var(--ink);stroke-width:1.5'},svg);
+  st.forEach(s=>{el('text',{x:ml-8,y:yr(s)+4,'text-anchor':'end',text:s,style:SUMMIT.has(s)?'fill:var(--warn)':''},svg);});
+  axisX(svg,x,[-300,-200,-100,0,100],mt+st.length*rh,v=>sgn(v),'s from origin',Wd-mr);
+  // one vote per station: highest max_prob among detections that got in (cartoon: pre-running detections score higher)
+  const mxp={su:.86,eq:.9,px:.7}, inn=P1.map(rule), win={};
+  P1.forEach((d,i)=>{if(!inn[i])return;const v=mxp[d[1]];if(!win[d[0]]||v>win[d[0]].v)win[d[0]]={v,i};});
+  P1.forEach((d,i)=>{const [s,c,a,b,p]=d,yy=yr(s)+(c==='px'?6:-6),on=inn[i],w=win[s]&&win[s].i===i;
+    const r=el('rect',{x:Math.max(x(a),x(X0)),y:yy-4,width:x(b)-Math.max(x(a),x(X0)),height:8,rx:3,style:`fill:var(--${c});opacity:${on?.95:.2};${w?'stroke:var(--ink);stroke-width:1.5':''}`},svg);
+    if(anim&&!RM){r.style.transition='opacity .6s';r.style.opacity=.2;requestAnimationFrame(()=>requestAnimationFrame(()=>r.style.opacity=on?.95:.2));}
+    if(p>=X0)shape(svg,c,x(p),yy,4.5,`fill:var(--${c});stroke:var(--panel);stroke-width:1.5;opacity:${on?1:.3}`);});
+  const cnt={eq:0,px:0,su:0};Object.values(win).forEach(w=>cnt[P1[w.i][1]]++);
+  const lab=CL.reduce((a,b)=>cnt[b]>cnt[a]?b:a,'px');
+  const t=el('text',{x:ml,y:H-8,text:`Votes: ${CL.filter(c=>cnt[c]).map(c=>`${c} ${cnt[c]}`).join(' · ')}  →  label ${lab}`,style:'fill:var(--ink);font-weight:600'},svg);
+}
+function sf5f1(){
+  const R=SD.phase1, nm={start:'start ≤400 s',overlap:'overlap ≤400 s',overlap_1h:'overlap ≤1 h',overlap_any:'overlap, any'};
+  hbars($('sf5f1'),['start','overlap','overlap_1h','overlap_any'].map(k=>{const r=R.find(z=>z.rule===k);
+    return {label:nm[k],bars:[{v:r.f1,color:k==='start'?'--accent':'--muted',txt:`F1 ${r.f1.toFixed(3)}`,tip:`${nm[k]}<br>F1 ${r.f1.toFixed(3)}<br>px → su ${(r.pxsu*100).toFixed(0)}%<br>stations/event ${r.nsta}`},
+      {v:r.pxsu,color:'--px',op:.55,txt:`px → su ${(r.pxsu*100).toFixed(0)}%`}]};}),v=>v.toFixed(2),1,112);
+}
+
+// 6 · Phase 2: origin-blind vs origin-aware F1
+function sf6(){
+  const B=SD.p2_blind,C=SD.p2_combo,f=(a,n)=>a.find(r=>r.name===n);
+  const rows=[['Without origin (production-like)',null],
+    ['start, 120 s (old)',f(B,'start W120'),.827],['start, 60 s',f(B,'start W60')],['start, 60 s + SNR',f(B,'start W60 +snr_w10')],
+    ['peak, 120 s',f(B,'peak W120')],['peak, 90 s',f(B,'peak W90')],['peak, 60 s',f(B,'peak W60'),.8493],['peak, 60 s + SNR',f(B,'peak W60 +snr_w10'),.8513],
+    ['With origin (upper bound)',null],['start [−65, +15]',f(C,'baseline')],['peak [−20, +60]',f(C,'peak[-20,60]')],['peak + SNR weight',f(C,'peak+snr_w10')],['peak + SNR < 2 drop',f(C,'peak+snr>=2')]];
+  const host=$('sf6'),Wd=Math.max(560,wOf(host.parentNode)),rh=24,ml=170,mr=60,H=rows.length*rh+30,x=v=>ml+(v-.8)/(.93-.8)*(Wd-ml-mr);
+  const svg=svgIn(host,Wd,H,'Phase 2 F1');
+  [.8,.84,.88,.92].forEach(t=>{el('line',{x1:x(t),x2:x(t),y1:0,y2:H-24,class:'gridl'},svg);el('text',{x:x(t),y:H-8,'text-anchor':'middle',text:t.toFixed(2)},svg);});
+  const base=f(B,'start W120').f1;el('line',{x1:x(base),x2:x(base),y1:0,y2:H-24,style:'stroke:var(--muted);stroke-dasharray:4 3'},svg);
+  const dots=[];
+  rows.forEach(([l,r,u],i)=>{const yc=i*rh+rh/2;
+    if(!r){el('text',{x:4,y:yc+5,text:l,style:'fill:var(--ink);font-weight:600'},svg);return;}
+    el('text',{x:ml-8,y:yc+4,'text-anchor':'end',text:l},svg);
+    const aware=i>8,c=aware?'--muted':l.startsWith('peak')?'--accent':'--ink2';
+    el('line',{x1:x(.8),x2:x(r.f1),y1:yc,y2:yc,style:`stroke:var(${c});stroke-width:1;opacity:.35`},svg);
+    const g=el('g',{},svg),d=el('circle',{cx:x(.8),cy:yc,r:6,style:`fill:var(${c});stroke:var(--panel);stroke-width:2`},g);
+    el('text',{x:x(r.f1)+10,y:yc+4,text:r.f1.toFixed(3),style:'font-size:11px'},g);
+    hoverTip(g,`${l}<br>F1 ${r.f1.toFixed(3)}<br>px → su ${(r.pxsu*100).toFixed(1)}%${u?`<br>unseen F1 ${u.toFixed(3)}`:''}`);dots.push([d,r.f1]);
+    if(u)el('circle',{cx:x(u),cy:yc,r:5,style:`fill:var(--panel);stroke:var(${c});stroke-width:2`},svg);});
+  dots.forEach(([d])=>d.setAttribute('cx',x(.8)));
+  onVisible(host,()=>tween(1200,k=>dots.forEach(([d,v])=>d.setAttribute('cx',x(.8+(v-.8)*k)))));
+}
+
+// 7 · SNR windows on LON's envelope + px→su error steps
+function sf7(){
+  const E=DATA.env, v=E.env.LON, t0=E.t0, host=$('sf7env'),Wd=wOf(host),H=230,ml=34,mr=10,mt=30,mb=40;
+  const ts=0,tp=40, X0=t0, X1=t0+v.length-1, x=t=>ml+(t-X0)/(X1-X0)*(Wd-ml-mr), y=l=>mt+(1-(l+.5)/2.5)*(H-mt-mb);
+  const svg=svgIn(host,Wd,H,'SNR windows');
+  el('rect',{x:x(Math.max(ts-200,X0)),y:mt,width:x(ts-20)-x(Math.max(ts-200,X0)),height:H-mt-mb,style:'fill:var(--grid)'},svg);
+  el('rect',{x:x(tp-30),y:mt,width:x(tp+30)-x(tp-30),height:H-mt-mb,style:'fill:var(--band)'},svg);
+  el('text',{x:x(-90),y:mt-10,'text-anchor':'middle',text:'noise (start − 200 … − 20)',style:'font-size:11px'},svg);
+  el('text',{x:x(tp)+10,y:mt-10,'text-anchor':'start',text:'signal (peak ± 30)',style:'font-size:11px'},svg);
+  gridY(svg,y,[0,1],ml,Wd-mr,l=>l?'10×':'1×');axisX(svg,x,[-100,0,100],H-mb,v=>sgn(v),'s from origin',Wd-mr);
+  const pth=el('path',{d:v.map((l,i)=>`${i?'L':'M'}${x(X0+i)},${y(l)}`).join(''),style:'fill:none;stroke:var(--ink2);stroke-width:1.3'},svg);
+  [[ts,'start'],[tp,'peak']].forEach(([t,l])=>{el('line',{x1:x(t),x2:x(t),y1:mt+16,y2:H-mb,style:'stroke:var(--px);stroke-width:1.5;stroke-dasharray:3 3'},svg);el('text',{x:x(t)+3,y:H-mb-4,text:l,style:'font-size:10px;fill:var(--px)'},svg);});
+  if(!RM){const L=pth.getTotalLength?pth.getTotalLength():0;if(L){pth.style.strokeDasharray=L;pth.style.strokeDashoffset=L;onVisible(host,()=>{pth.style.transition='stroke-dashoffset 1.6s ease';pth.style.strokeDashoffset=0;});}}
+  const B=SD.p2_blind,P3=SD.p3,f=n=>P3.find(r=>r.name.startsWith(n)&&r.period==='test');
+  const steps=[['start, 120 s',B.find(r=>r.name==='start W120').pxsu],['peak, 60 s',f('peak W60 (no SNR)').pxsu],['+ origin SNR',f('peak W60 + origin SNR').pxsu],['+ detection SNR',f('peak W60 + s[-30,+30] n[ts-200,ts-20]').pxsu]];
+  hbars($('sf7err'),steps.map(([l,v],i)=>({label:l,bars:[{v:v*100,color:i===3?'--px':'--muted',op:i===3?1:.6}]})),v=>v.toFixed(0)+'%',30,130);
+}
+
+// 8 · GPU re-run per year
+function sf8(){
+  const G=SD.gpu.filter(r=>r[0]<2026), host=$('sf8days'),Wd=wOf(host),H=190,ml=40,mr=8,mt=8,mb=28;
+  const x=i=>ml+i*(Wd-ml-mr)/G.length, bw=(Wd-ml-mr)/G.length-3, ym=12000, y=v=>mt+(1-v/ym)*(H-mt-mb);
+  const svg=svgIn(host,Wd,H,'Station-days per year');gridY(svg,y,[0,4000,8000,12000],ml,Wd-mr,v=>v/1000+'k');
+  G.forEach(([yr,ok,fe,ot],i)=>{const g=el('g',{},svg);
+    el('rect',{x:x(i),y:y(ok),width:bw,height:y(0)-y(ok),rx:2,style:'fill:var(--accent)'},g);
+    el('rect',{x:x(i),y:y(ok+fe+ot),width:bw,height:Math.max(0,y(ok)-y(ok+fe+ot)-2),rx:2,style:'fill:var(--muted);opacity:.5'},g);
+    if(i%3===0)el('text',{x:x(i)+bw/2,y:H-mb+16,'text-anchor':'middle',text:yr},svg);
+    hoverTip(g,`${yr}<br>ok ${ok.toLocaleString()}<br>no data / error ${(fe+ot).toLocaleString()}`);});
+  const h2=$('sf8det'),W2=wOf(h2),H2=150,y2m=1.2e6,y2=v=>mt+(1-v/y2m)*(H2-mt-mb),x2=i=>ml+i*(W2-ml-mr)/G.length,b2=(W2-ml-mr)/G.length-3;
+  const s2=svgIn(h2,W2,H2,'Detections per year');gridY(s2,y2,[0,.4e6,.8e6,1.2e6],ml,W2-mr,v=>(v/1e6).toFixed(1));
+  G.forEach(([yr,,,,n],i)=>{const r=el('rect',{x:x2(i),y:y2(n),width:b2,height:y2(0)-y2(n),rx:2,style:'fill:var(--accent)'},s2);hoverTip(r,`${yr}: ${n.toLocaleString()} detections`);
+    if(i%3===0)el('text',{x:x2(i)+b2/2,y:H2-mb+16,'text-anchor':'middle',text:yr},s2);});
+  // old log files by mtime (gpu-detection-rewrite notes): ~41k pre-2026-04-08, ~63k 04-08..04-23, ~5.5k current code
+  const O=[['before 8 Apr',41,'--bad'],['8–23 Apr, segment bug',63,'--warn'],['current code',5.5,'--good']];
+  hbars($('sf8old'),O.map(([l,v,c])=>({label:'',bars:[{v,color:c,txt:`${v}k · ${l}`}]})),v=>v,130,4);
+}
+
+// 9 · ghosts by class
+function sf9(){
+  const GH=DATA.ghost,MS=[['start W120','Old (start, 120 s)','--muted'],['peak W60','New (peak, 60 s)','--accent']];
+  hbars($('sf9'),[['All','',null],['px (blasts)','px'],['su','su'],['eq','eq']].map(([l,c])=>({label:l,bars:MS.map(([k,n,col])=>{const v=c?GH[k].est_by_class[c]:GH[k].est_per100;
+    return {v,color:col,txt:`${v.toFixed(1)} · ${n}`};})})),v=>v.toFixed(1),16,90);
+}
+
+function drawStory(){sf1();sf2();sf3();sf4();sf5();sf6();sf7();sf8();sf9();drawM1Trade('sf10');}
+
+function drawAll(){render();drawA();drawCompare();drawStory();drawRecipe();drawFix1();drawWorked();drawGhost();drawSnr();drawF1();drawErr();}
+drawAll();
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{drawSim();drawA();drawGhost();drawM1Chart();drawM1Trade();drawM1Rest();drawSnr();drawF1();sf2ex();sf2env();sf2m();sf2w();sf4();sf6();sf8();sf9();drawM1Trade('sf10');},150);});
+</script>

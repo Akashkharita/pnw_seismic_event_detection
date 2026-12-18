@@ -593,3 +593,46 @@ setS2(s2sta);onFirstView('s3',()=>drawS3(true));
   document.getElementById('s9cal').innerHTML=`P(correct) = logistic(<b>${K.a.toFixed(3)}</b> + <b>${K.b.toFixed(3)}</b> · score)`;
   document.getElementById('s9calcap').innerHTML=`Score = (top total − runner-up total) / √stations, as in <a href="#s6">6</a>, refitted on matched 2010–17 events of this catalog. On 2018+ events the expected calibration error is <b>${f2(K.test_ece)}</b>: when the model says 80% sure, it is right about 80% of the time. The 2010–17 rows in the table are weaker. Fewer stations were running then, so more events miss the 3-station minimum, and even detected events get the right label less often (F1 on detected events only: ${f2(V.usable_2010_17.f1_detected)} against ${f2(V.usable_2018_25.f1_detected)} for 2018–25).`;
 })();
+
+// ---------- 10: onset-position shift test (data/label_rules/export_shift_test.py)
+(function(){
+  const S=SHIFT, Tr=S.training, O=S.offsets, NM=['eq','px','su','no'], col=n=>n==='no'?'var(--muted)':`var(--${n})`;
+  const share=(k,i,n)=>S.table[k][i][n], bl=b=>b[0]<0?`${-b[0]} to ${-b[1]} s after (coda only)`:`${b[1]}–${b[0]} s`;
+  const tr=S.bins.findIndex(b=>b[0]===40), co=S.bins.findIndex(b=>b[0]===-1);
+  document.getElementById('s10built').textContent='built '+S.built;
+  document.getElementById('s10stats').innerHTML=[
+    [`${Tr.onset_lo}–${Tr.onset_hi} s`,'where the onset always sat in a 100 s training window'],
+    [pc(share('su',co,'su')),'of surface-event windows still called su with coda only: su was trained on long, decaying signals'],
+    [pc(share('px',tr,'px')),'of blast windows called px when the onset is where training put it'],
+    [pc(share('px',co,'su')),'of blast windows called su when the window holds only the coda']
+  ].map(([v,k])=>`<div><span class="bigstat" style="font-size:24px">${v}</span><span class="k">${k}</span></div>`).join('');
+
+  // three panels: mean softmax vs onset position (x axis runs from late onset to coda only)
+  const W=780,H=250,pw=228,gap=24,L=34,T=22,B=40, s=svg('s10curves',W,H,'Mean class probability against onset position, for true blasts, earthquakes and surface events');
+  ['px','eq','su'].forEach((k,pi)=>{
+    const x0=L+pi*(pw+gap), X=v=>x0+(O[0]-v)/(O[0]-O.at(-1))*pw, Y=v=>T+(1-v)*(H-T-B);
+    el('rect',{x:X(Tr.onset_hi),y:T,width:X(Tr.onset_lo)-X(Tr.onset_hi),height:H-T-B,fill:'var(--grid)'},s);
+    [0,.5,1].forEach(v=>{el('line',{x1:x0,x2:x0+pw,y1:Y(v),y2:Y(v),class:'gl'},s); if(pi===0)txt(s,x0-6,Y(v)+4,v,{'text-anchor':'end'})});
+    [100,50,0,-50].forEach(v=>txt(s,X(v),H-B+16,v,{'text-anchor':'middle'}));
+    el('line',{x1:X(0),x2:X(0),y1:T,y2:H-B,stroke:'var(--muted)','stroke-dasharray':'3 3'},s);
+    NM.forEach(n=>el('path',{d:'M'+S.curves[k][n].map((v,i)=>X(O[i]).toFixed(1)+','+Y(v).toFixed(1)).join('L'),fill:'none',stroke:col(n),'stroke-width':n===k?2.6:1.6},s));
+    txt(s,x0,T-8,`true ${k} · n=${S.n[k]}`+'',{style:'font-weight:600'});
+    const hit=el('rect',{x:x0,y:T,width:pw,height:H-T-B,fill:'transparent'},s);
+    hit.addEventListener('mousemove',e=>{const bb=s.getBoundingClientRect(),sx=(e.clientX-bb.left)/bb.width*W,
+      i=Math.max(0,Math.min(O.length-1,Math.round((sx-x0)/pw*(O.length-1))));
+      showTip(e,`<b>true ${k}</b>, onset ${O[i]>=0?O[i]+' s into':(-O[i])+' s before'} the window<br>`+NM.map(n=>`${n}: ${f2(S.curves[k][n][i])}`).join('<br>'))});
+    hit.addEventListener('mouseleave',hideTip);
+  });
+  txt(s,W/2,H-6,'onset position inside the 100 s window (s) · below 0 the window starts after the onset',{'text-anchor':'middle',style:'fill:var(--muted)'});
+  const eqco=share('eq',co,'no');
+  document.getElementById('s10cap').innerHTML=`Each line is the mean probability over all traces of that class (deployed v3 model, window slid in 1 s steps). Blasts are called px only inside the shaded range. Move the onset later or cut it out and su takes over: with coda alone, su wins ${pc(share('px',co,'su'))} of blast windows and px only ${pc(share('px',co,'px'))}. Earthquakes treated the same way mostly fall to noise (${pc(eqco)}), so this is not general drift. Surface events stay su almost everywhere, including coda only.`;
+
+  // table with a class picker
+  let cur='px';
+  function draw(){
+    chips('s10pick',['px','eq','su'],cur,v=>{cur=v;draw()});
+    document.getElementById('s10tab').innerHTML=S.bins.map((b,i)=>{const r=S.table[cur][i], top=NM.reduce((a,n)=>r[n]>r[a]?n:a,'eq');
+      return `<tr${i===tr?' style="background:var(--grid)"':''}><td>${bl(b)}${i===tr?' <span class="pill n">training</span>':''}</td>${NM.map(n=>`<td class="num"${n===top?' style="font-weight:700"':''}>${pc(r[n])}</td>`).join('')}</tr>`}).join('');
+  }
+  draw();
+})();

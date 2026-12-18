@@ -169,7 +169,7 @@ def merge(a, env_root, workers):
             continue
         to[x] = y; absorbed.add(y)
         rows.append(dict(cid_from=x, cid_to=y, n_from=len(vg[x][0]), dt=med.loc[y] - med.loc[x]))
-    a = a.copy(); a["cid"] = a.cid.replace(to) if to else a.cid
+    a = a.copy(); a["cid"] = a.cid.map(to).fillna(a.cid).astype(a.cid.dtype) if to else a.cid   # map, not replace: replace with a big dict is ~O(rows x keys), hours on 16 years (no chains, so the same result)
     return a, pd.DataFrame(rows), int(q.sum()), len(q)
 
 

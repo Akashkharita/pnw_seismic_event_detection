@@ -1,0 +1,382 @@
+<title>Cascade Volcano Transfer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column of instrument-panel sections; charts span the column, waveform cards in a wrapping grid */
+:root {
+  --bg: #f5f7f8; --panel: #ffffff; --ink: #1a2228; --ink2: #4a5761; --muted: #74818b; --rule: #dde3e7; --grid: #e9edf0;
+  --eq: #3B6FB6; --px: #C47A30; --su: #2E9E7A; --baker: #B3367A;
+  --trace: #1a2228; --spec-lo: #f5f7f8; --spec-hi: #0f2f52;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161a; --panel: #182026; --ink: #e6ecef; --ink2: #b3bfc7; --muted: #8796a0; --rule: #2a353d; --grid: #222c33;
+  --eq: #5F8CD3; --px: #C47A30; --su: #2F9A78; --baker: #D46AA8;
+  --trace: #dfe7eb; --spec-lo: #182026; --spec-hi: #9fd3ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161a; --panel: #182026; --ink: #e6ecef; --ink2: #b3bfc7; --muted: #8796a0; --rule: #2a353d; --grid: #222c33;
+  --eq: #5F8CD3; --px: #C47A30; --su: #2F9A78; --baker: #D46AA8;
+  --trace: #dfe7eb; --spec-lo: #182026; --spec-hi: #9fd3ff; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: 0.005em; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; line-height: 1.05; }
+h2 { font-size: 24px; font-weight: 600; }
+h3 { font-size: 17px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mono, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+header { display: grid; gap: 14px; }
+.lede { font-size: 18px; color: var(--ink2); }
+.headline { border-left: 3px solid var(--baker); padding: 4px 0 4px 16px; display: grid; gap: 6px; max-width: 80ch; }
+.headline p { max-width: none; }
+section { display: grid; gap: 16px; min-width: 0; }
+.sec-head { display: grid; gap: 6px; }
+.sec-head p { color: var(--ink2); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; display: grid; gap: 4px; }
+.tile .big { font-family: var(--f-display); font-size: 40px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile .lab { font-size: 13px; color: var(--ink2); }
+.tile .sub { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.tile.bad .big { color: var(--baker); }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; min-width: 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 5px; overflow: hidden; }
+.seg button { font: 500 13px var(--f-body); background: transparent; color: var(--ink2); border: 0; padding: 6px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:focus-visible, .chip:focus-visible { outline: 2px solid var(--eq); outline-offset: 2px; }
+.ctl-lab { font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.chart { width: 100%; overflow-x: auto; }
+svg text { font-family: var(--f-body); fill: var(--ink2); font-size: 12px; }
+svg .t-ink { fill: var(--ink); }
+svg .t-mono { font-family: var(--f-mono); font-size: 11px; }
+.groups { display: grid; gap: 22px; }
+.group { display: grid; gap: 10px; }
+.group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.group-head .tag { font-family: var(--f-mono); font-size: 11px; padding: 2px 7px; border-radius: 4px; border: 1px solid currentColor; }
+.group-head p { font-size: 14px; color: var(--ink2); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 10px; display: grid; gap: 6px; min-width: 0; }
+.card canvas { width: 100%; display: block; }
+.card .meta { display: flex; justify-content: space-between; gap: 8px; font-family: var(--f-mono); font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+.card .meta b { color: var(--ink); font-weight: 500; }
+.probs { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center; font-family: var(--f-mono); font-size: 11px; color: var(--ink2); }
+.probs .bar { height: 6px; border-radius: 3px; background: var(--grid); position: relative; overflow: hidden; }
+.probs .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+.axis-note { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.finding { display: grid; gap: 8px; }
+.finding ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 80ch; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th { font-weight: 600; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+td.num { text-align: right; }
+.chip { display: inline-block; font-family: var(--f-mono); font-size: 12px; padding: 1px 8px; border-radius: 10px; color: var(--ink); border: 1px solid var(--rule); }
+.chip.su { border-color: var(--su); } .chip.px { border-color: var(--px); } .chip.eq { border-color: var(--eq); }
+.chip .d { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+.notes { font-size: 14px; color: var(--ink2); display: grid; gap: 8px; }
+.notes ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 90ch; }
+.tip { position: fixed; pointer-events: none; z-index: 20; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 5px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); max-width: 260px; }
+.tip .k { font-family: var(--f-mono); font-size: 12px; color: var(--ink2); }
+details summary { cursor: pointer; color: var(--ink2); font-size: 14px; }
+@media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: var(--muted); } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">QuakeXNet v13 · transfer test beyond Mount Rainier · PNSN 2010–2025</div>
+    <h1>Cascade Volcano Transfer</h1>
+    <p class="lede">The per-station classifier, run unchanged on stations at St Helens, Hood, Baker, Adams and Glacier Peak, scored against PNSN analyst labels and ESEC.</p>
+    <div class="headline">
+      <p><b>It transfers to St Helens and Hood:</b> 9 in 10 PNSN surface events are found there, on par with Rainier.</p>
+      <p><b>It fails at Baker:</b> 70% of Baker surface events are called explosions. They look like explosions: impulsive onset, peak within 3 s, about 20 s long. Rainier and St Helens surface events build up over 6–8 s and last 35–45 s.</p>
+      <p><b>Frequency is not the cause:</b> Baker su have the same frequency content as Rainier su.</p>
+    </div>
+  </header>
+
+  <section aria-labelledby="s-recall">
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section aria-labelledby="s-recall">
+    <div class="sec-head">
+      <h2 id="s-recall">What the model calls each analyst class</h2>
+      <p>Each bar is one PNSN analyst class at one volcano, split by what v13 predicts. Event label = class probabilities summed over the stations within 25 km (up to 12). Rainier uses the same rule on its 2021–22 test events.</p>
+    </div>
+    <div class="panel" style="display:grid;gap:12px">
+      <div class="controls">
+        <span class="ctl-lab">Model</span>
+        <div class="seg" id="ctl-model"><button type="button" id="m-v13" data-v="v13" aria-pressed="true">v13 (current)</button><button type="button" id="m-v3" data-v="v3" aria-pressed="false">v3 (previous)</button></div>
+        <span class="ctl-lab">Events</span>
+        <div class="seg" id="ctl-period"><button type="button" id="p-all" data-v="all" aria-pressed="true">All 2010–2025</button><button type="button" id="p-new" data-v="2023-2025" aria-pressed="false">2023–2025 only (unseen)</button></div>
+      </div>
+      <div class="legend" id="leg-cls"></div>
+      <div class="chart" id="ch-bars"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-wave">
+    <div class="sec-head">
+      <h2 id="s-wave">Baker surface events next to Rainier</h2>
+      <p>Highest-SNR station, vertical ground velocity 1–20 Hz, 20 s before to 80 s after the first analyst pick. Below each trace: spectrogram 1–24 Hz, darker = more energy. Examples are the events closest to their group's median frequency index.</p>
+    </div>
+    <div class="groups" id="gallery"></div>
+  </section>
+
+  <section aria-labelledby="s-shape">
+    <div class="sec-head">
+      <h2 id="s-shape">Shape, not frequency</h2>
+      <p>Every event with SNR ≥ 6 dB (up to 250 per group). Boxes span the middle half, the line is the median. Rise time = envelope start to peak; duration = start to the last sample above 10% of the peak; frequency index = log10 of 10–20 Hz over 1–5 Hz amplitude.</p>
+    </div>
+    <div class="panel" style="display:grid;gap:18px">
+      <div class="legend" id="leg-grp"></div>
+      <div class="chart" id="ch-rise"></div>
+      <div class="chart" id="ch-dur"></div>
+      <div class="chart" id="ch-fi"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-spec">
+    <div class="sec-head">
+      <h2 id="s-spec">Median amplitude spectra</h2>
+      <p>Spectrum of the 35 s after the onset, normalised to its 1–20 Hz mean, median over each group with the middle-half band shaded. Baker su sit on Rainier su; St Helens su carry relatively more high-frequency energy.</p>
+    </div>
+    <div class="panel"><div class="chart" id="ch-spec"></div></div>
+  </section>
+
+  <section aria-labelledby="s-esec">
+    <div class="sec-head">
+      <h2 id="s-esec">ESEC surface events away from Rainier</h2>
+      <p id="esec-sum"></p>
+    </div>
+    <div class="panel table-wrap"><table id="t-esec"></table></div>
+  </section>
+
+  <section aria-labelledby="s-notes">
+    <h2 id="s-notes">Notes and caveats</h2>
+    <div class="notes">
+      <ul>
+        <li><b>Correction:</b> an earlier summary said Baker su are unusually low-frequency (−1.5 against −0.3 at Rainier). The Rainier value was measured on the loudest raw trace, which is often a noisy station. On the highest-SNR station both are −1.5.</li>
+        <li><b>Only the per-station model transfers.</b> The production event classifier uses Rainier geometry (distance to the summit, 22 km station set) and is not used here.</li>
+        <li><b>Training overlap:</b> the 2023–2025 events were seen by neither model. Results for them are almost the same (su found: St Helens 0.86, Hood 0.89, Baker 0.28). Baker su were never in training.</li>
+        <li><b>Stations:</b> St Helens has a median of 12 stations per event and Hood about 10. Baker, Adams and Glacier Peak have 1–2, so one station's vote decides the label. Baker su are almost all on UW.MBW and UW.MBW2, and 300 of 391 are from 2023–25.</li>
+        <li><b>Adams and Glacier Peak</b> have almost no PNSN su or px, so only earthquakes are scored there.</li>
+        <li><b>ESEC timing:</b> the ESEC start time is not the seismic onset. The onset is taken from the station-stacked envelope within −60 to +120 s, and 12 of 38 events have a weak onset.</li>
+        <li><b>Next check:</b> what Baker su physically are. Their impulsive shape fits icequakes or small shallow events, which PNSN labels su at Baker.</li>
+      </ul>
+      <p class="mono" style="font-size:12px;color:var(--muted)">Source: src/retrain/other_volcanoes.py → /data/wsd01/ak287/other_volcanoes · page data: dashboard/volcanoes/build.py</p>
+    </div>
+  </section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const D = /*DATA*/null;
+const CL = ["eq", "px", "su"], CLN = {eq: "earthquake", px: "explosion", su: "surface event"};
+const VN = {rainier: "Rainier", helens: "St Helens", hood: "Hood", baker: "Baker", adams: "Adams", glacier: "Glacier Peak"};
+const GROUPS = [
+  {k: "baker_su_px", name: "Baker su, called px", short: "Baker su → px", col: "baker", dash: ""},
+  {k: "baker_su_su", name: "Baker su, called su", short: "Baker su → su", col: "baker", dash: "4 3"},
+  {k: "rainier_px", name: "Rainier px", short: "Rainier px", col: "px", dash: ""},
+  {k: "helens_px", name: "St Helens px", short: "St Helens px", col: "px", dash: "4 3"},
+  {k: "rainier_su", name: "Rainier su", short: "Rainier su", col: "su", dash: ""},
+  {k: "helens_su", name: "St Helens su", short: "St Helens su", col: "su", dash: "4 3"},
+  {k: "hood_su", name: "Hood su", short: "Hood su", col: "su", dash: "1 3"},
+];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim();
+const el = (t, a = {}, ...kids) => { const e = document.createElement(t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); kids.forEach(c => e.append(c)); return e; };
+const SVG = "http://www.w3.org/2000/svg";
+const sv = (t, a = {}) => { const e = document.createElementNS(SVG, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
+const fmt = (x, d = 2) => x == null ? "–" : (+x).toFixed(d);
+const pct = x => Math.round(100 * x) + "%";
+const tip = document.getElementById("tip");
+function showTip(ev, html) { tip.innerHTML = html; tip.hidden = false; const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 14, y = ev.clientY + 14; if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px"; }
+const hideTip = () => tip.hidden = true;
+const state = {model: "v13", period: "all"};
+const median = a => { const s = [...a].sort((x, y) => x - y); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN; };
+const quant = (a, q) => { const s = [...a].sort((x, y) => x - y); const p = (s.length - 1) * q, i = Math.floor(p); return s[i] + (s[Math.min(i + 1, s.length - 1)] - s[i]) * (p - i); };
+
+function tiles() {
+  const T = document.getElementById("tiles"); T.innerHTML = "";
+  const get = (v, c, per = "all") => D.summary.find(s => s.model === "v13" && s.volcano === v && s.cls === c && s.period === (v === "rainier" ? "2021-2022" : per));
+  for (const v of ["helens", "hood", "rainier", "baker"]) {
+    const s = get(v, "su"); if (!s) continue;
+    const t = el("div", {class: "tile" + (v === "baker" ? " bad" : "")});
+    t.append(el("div", {class: "eyebrow"}, VN[v]), el("div", {class: "big"}, pct(s.p_su)), el("div", {class: "lab"}, "of PNSN surface events found"),
+      el("div", {class: "sub"}, `n ${s.n} · ${pct(s.p_px)} called px` + (s.n_sta != null ? ` · ${s.n_sta} sta` : "")));
+    T.append(t);
+  }
+}
+
+function legendCls() {
+  const L = document.getElementById("leg-cls"); L.innerHTML = "<span style='color:var(--muted)'>Predicted:</span>";
+  CL.forEach(c => { const s = el("span"); const w = el("i", {class: "sw"}); w.style.background = `var(--${c})`; s.append(w, `${c} (${CLN[c]})`); L.append(s); });
+}
+
+function bars() {
+  const box = document.getElementById("ch-bars"); box.innerHTML = "";
+  let rows = D.summary.filter(s => s.model === state.model && s.period === state.period && s.n >= 5);
+  if (state.model === "v13" && state.period === "all") rows = rows.concat(D.summary.filter(s => s.volcano === "rainier"));
+  const vo = ["rainier", "helens", "hood", "baker", "glacier", "adams"], co = ["su", "px", "eq"];
+  rows.sort((a, b) => vo.indexOf(a.volcano) - vo.indexOf(b.volcano) || co.indexOf(a.cls) - co.indexOf(b.cls));
+  const W = Math.max(box.clientWidth, 560), lab = 170, right = 56, rh = 24, gapV = 14;
+  let y = 22, pos = [], last = null;
+  rows.forEach(r => { if (last && last !== r.volcano) y += gapV; pos.push(y); y += rh; last = r.volcano; });
+  const H = y + 8, x0 = lab, x1 = W - right, sx = p => x0 + p * (x1 - x0);
+  const s = sv("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Share of each predicted class per volcano and analyst class"});
+  [0, .25, .5, .75, 1].forEach(t => { s.append(sv("line", {x1: sx(t), x2: sx(t), y1: 14, y2: H - 6, stroke: css("grid")}));
+    const tx = sv("text", {x: sx(t), y: 10, "text-anchor": "middle", class: "t-mono"}); tx.textContent = pct(t); s.append(tx); });
+  rows.forEach((r, i) => {
+    const yy = pos[i], first = i === 0 || rows[i - 1].volcano !== r.volcano;
+    const t1 = sv("text", {x: 0, y: yy + rh / 2 + 4, class: first ? "t-ink" : ""}); t1.textContent = first ? VN[r.volcano] : ""; s.append(t1);
+    const t2 = sv("text", {x: lab - 8, y: yy + rh / 2 + 4, "text-anchor": "end", class: "t-mono"}); t2.textContent = `${r.cls} · n ${r.n}`; s.append(t2);
+    let acc = 0;
+    CL.forEach(c => { const p = r["p_" + c]; if (!p) return;
+      const g = sv("rect", {x: sx(acc) + (acc ? 1 : 0), y: yy + 3, width: Math.max(0, sx(acc + p) - sx(acc) - (acc ? 1 : 0)), height: rh - 6, rx: 3, fill: css(c)});
+      g.addEventListener("mousemove", e => showTip(e, `<b>${VN[r.volcano]} · PNSN ${r.cls}</b><br><span class="k">${pct(p)} called ${c} (${CLN[c]})<br>n ${r.n}${r.fi != null ? " · median FI " + fmt(r.fi) : ""}</span>`));
+      g.addEventListener("mouseleave", hideTip); s.append(g);
+      if (p >= 0.12) { const tl = sv("text", {x: sx(acc + p / 2), y: yy + rh / 2 + 4, "text-anchor": "middle", class: "t-mono"}); tl.style.fill = "#fff"; tl.style.pointerEvents = "none"; tl.textContent = pct(p); s.append(tl); }
+      acc += p; });
+    const correct = r["p_" + r.cls];
+    const tr = sv("text", {x: x1 + 8, y: yy + rh / 2 + 4, class: "t-mono t-ink"}); tr.textContent = pct(correct); s.append(tr);
+  });
+  const h = sv("text", {x: x1 + 8, y: 10, class: "t-mono"}); h.textContent = "right"; s.append(h);
+  box.append(s);
+}
+
+function lerpColor(a, b, t) {
+  const p = c => { const d = document.createElement("canvas").getContext("2d"); d.fillStyle = c; const h = d.fillStyle; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
+  const A = p(a), B = p(b); return A.map((v, i) => Math.round(v + (B[i] - v) * t));
+}
+function drawCard(cv, e) {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = 150; cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + "px";
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  const wh = 64, sh = 64, top = 4, sy = top + wh + 6, t0 = -20, t1 = 80, X = t => (t - t0) / (t1 - t0) * w;
+  g.strokeStyle = css("grid"); g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), top); g.lineTo(X(0), sy + sh); g.stroke();
+  g.strokeStyle = css("trace"); g.lineWidth = 0.7; g.beginPath();
+  const n = e.wav.length; for (let i = 0; i < n; i++) { const x = i / (n - 1) * w, y = top + wh / 2 - e.wav[i] * wh / 2; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  const S = e.spec, nf = S.length, nt = S[0].length, lo = css("spec-lo"), hi = css("spec-hi");
+  const img = g.createImageData(nt, nf), ramp = [];
+  for (let k = 0; k <= 60; k++) ramp.push(lerpColor(lo, hi, Math.pow(k / 60, 1.4)));
+  for (let fi = 0; fi < nf; fi++) for (let ti = 0; ti < nt; ti++) { const v = Math.max(0, Math.min(60, S[fi][ti] + 60)); const c = ramp[Math.round(v)], o = ((nf - 1 - fi) * nt + ti) * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255; }
+  const off = document.createElement("canvas"); off.width = nt; off.height = nf; off.getContext("2d").putImageData(img, 0, 0);
+  const sx0 = X(-20 + 1.28), sx1 = X(-20 + 1.28 + nt);       // window centres: tref-20+1.28 s, 1 s steps
+  g.imageSmoothingEnabled = true; g.drawImage(off, sx0, sy, sx1 - sx0, sh);
+  g.fillStyle = css("muted"); g.font = "10px " + css("f-mono");
+  g.fillText("0 s", X(0) + 3, h - 3); g.fillText("+60 s", X(60) - 14, h - 3); g.fillText("24 Hz", 2, sy + 9);
+}
+function gallery() {
+  const G = document.getElementById("gallery"); G.innerHTML = "";
+  const meta = {
+    baker_su_px: ["baker", "PNSN su at Baker that v13 calls px (70% of them). Sharp onset, short decaying coda."],
+    baker_su_su: ["baker", "Baker su that v13 gets right. Same shape: the vote is close either way."],
+    rainier_px: ["px", "Rainier PNSN explosions: impulsive, short. This is what Baker su resemble."],
+    rainier_su: ["su", "Rainier PNSN surface events: emergent, spindle-shaped, building for 10–20 s."],
+    helens_su: ["su", "St Helens PNSN surface events, which v13 classifies well."],
+  };
+  for (const k of ["baker_su_px", "baker_su_su", "rainier_px", "rainier_su", "helens_su"]) {
+    const ex = D.examples.filter(e => e.group === k); if (!ex.length) continue;
+    const gr = GROUPS.find(g => g.k === k), [col, txt] = meta[k];
+    const head = el("div", {class: "group-head"}); const h = el("h3", {}, gr.name); const tg = el("span", {class: "tag"}, `${D.spectra[k].n} events`); tg.style.color = `var(--${col})`;
+    head.append(h, tg, el("p", {}, txt));
+    const cards = el("div", {class: "cards"});
+    ex.forEach(e => {
+      const c = el("div", {class: "card"}); const cv = el("canvas", {"aria-label": `Waveform and spectrogram, ${e.station} ${e.tref.slice(0, 10)}`});
+      const m = el("div", {class: "meta"}); m.innerHTML = `<span><b>${e.station}</b> ${e.tref.slice(0, 10)}</span><span>SNR ${e.snr_db} dB · rise ${fmt(e.rise_s, 1)} s · ${fmt(e.dur_s, 0)} s long</span>`;
+      const pr = el("div", {class: "probs"}); const tot = CL.reduce((a, q) => a + (e.p ? e.p[q] : 0), 0);
+      CL.forEach(q => { const v = e.p ? e.p[q] / tot : 0; const b = el("div", {class: "bar"}); const i = el("i"); i.style.width = (100 * v) + "%"; i.style.background = `var(--${q})`; b.append(i);
+        pr.append(el("span", {}, `${q} ${pct(v)}${e.pred === q ? " ◂" : ""}`), b); });
+      c.append(cv, m, pr); cards.append(c); requestAnimationFrame(() => drawCard(cv, e)); c._draw = () => drawCard(cv, e);
+    });
+    const g = el("div", {class: "group"}); g.append(head, cards); G.append(g);
+  }
+}
+
+function legendGrp(id) {
+  const L = document.getElementById(id); L.innerHTML = "";
+  [["baker", "Baker su"], ["px", "explosions (px)"], ["su", "surface events (su)"]].forEach(([c, t]) => { const s = el("span"); const w = el("i", {class: "sw"}); w.style.background = `var(--${c})`; s.append(w, t); L.append(s); });
+}
+function boxes(id, key, title, unit, lo, hi, ticks) {
+  const box = document.getElementById(id); box.innerHTML = "";
+  const W = Math.max(box.clientWidth, 520), lab = 120, right = 60, rh = 22, top = 34, H = top + GROUPS.length * rh + 22;
+  const sx = v => lab + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (W - lab - right);
+  const s = sv("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title});
+  const t = sv("text", {x: 0, y: 14, class: "t-ink"}); t.style.fontWeight = 600; t.textContent = title; s.append(t);
+  ticks.forEach(v => { s.append(sv("line", {x1: sx(v), x2: sx(v), y1: top - 6, y2: H - 18, stroke: css("grid")}));
+    const tx = sv("text", {x: sx(v), y: H - 4, "text-anchor": "middle", class: "t-mono"}); tx.textContent = v + unit; s.append(tx); });
+  GROUPS.forEach((g, i) => {
+    const vals = key === "fi" ? D.fi[g.k] : D.shape[g.k][key]; if (!vals || !vals.length) return;
+    const y = top + i * rh, q1 = quant(vals, .25), q2 = median(vals), q3 = quant(vals, .75), p10 = quant(vals, .1), p90 = quant(vals, .9);
+    const lt = sv("text", {x: lab - 8, y: y + rh / 2 + 4, "text-anchor": "end"}); lt.textContent = g.short; s.append(lt);
+    const c = css(g.col);
+    s.append(sv("line", {x1: sx(p10), x2: sx(p90), y1: y + rh / 2, y2: y + rh / 2, stroke: c, "stroke-width": 2, "stroke-dasharray": g.dash}));
+    const r = sv("rect", {x: sx(q1), y: y + 4, width: Math.max(2, sx(q3) - sx(q1)), height: rh - 8, rx: 3, fill: c, "fill-opacity": .28, stroke: c, "stroke-width": 1.5, "stroke-dasharray": g.dash});
+    s.append(r); s.append(sv("line", {x1: sx(q2), x2: sx(q2), y1: y + 3, y2: y + rh - 3, stroke: c, "stroke-width": 3}));
+    const mt = sv("text", {x: W - right + 8, y: y + rh / 2 + 4, class: "t-mono t-ink"}); mt.textContent = fmt(q2, key === "fi" ? 2 : 1) + unit; s.append(mt);
+    const hit = sv("rect", {x: lab, y, width: W - lab - right, height: rh, fill: "transparent"});
+    hit.addEventListener("mousemove", e => showTip(e, `<b>${g.name}</b><br><span class="k">n ${vals.length}<br>median ${fmt(q2, 2)}${unit}<br>middle half ${fmt(q1, 2)} – ${fmt(q3, 2)}${unit}<br>10–90%: ${fmt(p10, 2)} – ${fmt(p90, 2)}${unit}</span>`));
+    hit.addEventListener("mouseleave", hideTip); s.append(hit);
+  });
+  const mh = sv("text", {x: W - right + 8, y: top - 10, class: "t-mono"}); mh.textContent = "median"; s.append(mh);
+  box.append(s);
+}
+
+function spectra() {
+  const box = document.getElementById("ch-spec"); box.innerHTML = "";
+  const show = [GROUPS[0], GROUPS[1], GROUPS[2], GROUPS[4], GROUPS[5]];
+  const F = D.fgrid, keep = F.map((f, i) => f >= 1 && f <= 24 ? i : -1).filter(i => i >= 0);
+  const W = Math.max(box.clientWidth, 520), H = 340, l = 52, r = 120, t = 14, b = 34;
+  const lx = f => l + Math.log(f / 1) / Math.log(24) * (W - l - r);
+  const ymin = Math.log10(0.05), ymax = Math.log10(8), ly = v => t + (ymax - Math.log10(Math.max(v, 0.05))) / (ymax - ymin) * (H - t - b);
+  const s = sv("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Median normalised amplitude spectra"});
+  [1, 2, 5, 10, 20].forEach(f => { s.append(sv("line", {x1: lx(f), x2: lx(f), y1: t, y2: H - b, stroke: css("grid")})); const tx = sv("text", {x: lx(f), y: H - b + 16, "text-anchor": "middle", class: "t-mono"}); tx.textContent = f + " Hz"; s.append(tx); });
+  [0.1, 1, 5].forEach(v => { s.append(sv("line", {x1: l, x2: W - r, y1: ly(v), y2: ly(v), stroke: css("grid")})); const tx = sv("text", {x: l - 6, y: ly(v) + 4, "text-anchor": "end", class: "t-mono"}); tx.textContent = v; s.append(tx); });
+  const yl = sv("text", {x: l, y: H - 2, class: "t-mono"}); yl.textContent = "relative amplitude (1–20 Hz mean = 1), log–log"; s.append(yl);
+  const ends = [];
+  show.forEach(g => { const S = D.spectra[g.k], c = css(g.col);
+    const band = keep.map(i => `${lx(F[i])},${ly(S.q75[i])}`).concat(keep.slice().reverse().map(i => `${lx(F[i])},${ly(S.q25[i])}`)).join(" ");
+    s.append(sv("polygon", {points: band, fill: c, "fill-opacity": .08}));
+    s.append(sv("polyline", {points: keep.map(i => `${lx(F[i])},${ly(S.med[i])}`).join(" "), fill: "none", stroke: c, "stroke-width": 2, "stroke-dasharray": g.dash}));
+    ends.push({g, y: ly(S.med[keep[keep.length - 1]])}); });
+  ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+  ends.forEach(({g, y}) => { const tx = sv("text", {x: W - r + 8, y: y + 4, class: "t-ink"}); tx.textContent = g.short; s.append(tx); });
+  const cross = sv("line", {y1: t, y2: H - b, stroke: css("muted"), "stroke-dasharray": "2 3"}); cross.style.display = "none"; s.append(cross);
+  const hit = sv("rect", {x: l, y: t, width: W - l - r, height: H - t - b, fill: "transparent"});
+  hit.addEventListener("mousemove", e => { const bb = s.getBoundingClientRect(), x = e.clientX - bb.left, f = Math.exp((x - l) / (W - l - r) * Math.log(24));
+    let j = keep[0]; keep.forEach(i => { if (Math.abs(Math.log(F[i] / f)) < Math.abs(Math.log(F[j] / f))) j = i; });
+    cross.setAttribute("x1", lx(F[j])); cross.setAttribute("x2", lx(F[j])); cross.style.display = "";
+    showTip(e, `<b>${fmt(F[j], 1)} Hz</b><br>` + show.map(g => `<span class="k">${g.short}: ${fmt(D.spectra[g.k].med[j], 2)}</span>`).join("<br>")); });
+  hit.addEventListener("mouseleave", () => { hideTip(); cross.style.display = "none"; }); s.append(hit);
+  box.append(s);
+}
+
+function esec() {
+  const T = document.getElementById("t-esec"); const R = D.esec.filter(r => r.volcano !== "rainier");
+  const ok13 = R.filter(r => r.pred === "su").length, ok3 = R.filter(r => r.pred_v3 === "su").length;
+  document.getElementById("esec-sum").textContent = `${R.length} ESEC events since 2010 (all are surface events). v13 calls ${ok13} of them su, the previous v3 ${ok3}. Most v13 misses are called px. Treat as indicative: few stations and an uncertain onset.`;
+  const chip = c => `<span class="chip ${c}"><span class="d" style="background:var(--${c})"></span>${c}</span>`;
+  T.innerHTML = `<thead><tr><th>Volcano</th><th>ESEC entry</th><th>Type</th><th>Year</th><th>Stations</th><th>v13</th><th>v3</th></tr></thead><tbody>` +
+    R.map(r => `<tr><td>${VN[r.volcano] || "Other"}</td><td>${r.esec_name || ""}</td><td>${r.esec_type || ""}</td><td class="num">${r.year}</td><td class="num">${r.n_sta ?? "–"}</td><td>${chip(r.pred)}</td><td>${chip(r.pred_v3)}</td></tr>`).join("") + "</tbody>";
+}
+
+function seg(id, key) { document.getElementById(id).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state[key] = b.dataset.v;
+  document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute("aria-pressed", x === b)); bars(); }); }
+function drawAll() { tiles(); bars(); boxes("ch-rise", "rise", "Rise time: start to envelope peak", " s", 0, 20, [0, 5, 10, 15, 20]);
+  boxes("ch-dur", "dur", "Duration: start to last sample above 10% of the peak", " s", 0, 80, [0, 20, 40, 60, 80]);
+  boxes("ch-fi", "fi", "Frequency index: log10 (10–20 Hz / 1–5 Hz)", "", -2.5, 0.5, [-2.5, -2, -1.5, -1, -0.5, 0, 0.5]); spectra();
+  document.querySelectorAll(".card").forEach(c => c._draw && c._draw()); }
+legendCls(); legendGrp("leg-grp"); seg("ctl-model", "model"); seg("ctl-period", "period"); gallery(); esec(); drawAll();
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawAll, 150); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+new MutationObserver(drawAll).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+</script>

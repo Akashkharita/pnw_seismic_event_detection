@@ -1,0 +1,42 @@
+# ---------- 1: method (figure-first, same event as the location slide) ----------
+SD = "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/mag"
+e = pd.read_csv(f"{SD}/ex_amps.csv").sort_values("R").reset_index(drop=True)
+e["use"] = e.snr_db >= 6; near = e[e.use].head(3); Mev = near.Mj.median()
+cm = pd.read_csv(f"{SD}/cal_M.csv")
+fig = plt.figure(figsize=(12.8, 7.2), dpi=150)
+head(fig, "How each event gets a magnitude", f"Same surface event as the location slide (2021-03-06): measure → correct → middle of the nearest three")
+# A: raw amplitude vs distance
+a = fig.add_axes([0.07, 0.2, 0.25, 0.5])
+fig.text(0.07, 0.775, "1 · Measure", fontsize=14, fontweight="bold", color=INK, va="bottom")
+fig.text(0.07, 0.745, "peak ground velocity, each station", fontsize=11.5, color=INK2, va="bottom")
+u = e[e.use]; x_ = e[~e.use]
+a.scatter(u.R, 10 ** u.la * 1e6, s=55, color=INK2, ec="white", zorder=3); a.scatter(x_.R, 10 ** x_.la * 1e6, s=55, facecolor="none", ec=MUTED, zorder=3)
+rr = np.geomspace(1.5, 25, 50)
+yy = coef["alpha"] * Mev - coef["beta"] * np.log10(rr) - coef["gamma"] * rr + np.mean(list(coef["site"].values())) + e.c.mean()
+a.plot(rr, 10 ** yy * 1e6, color=AMB, lw=2.5); a.text(11, 3, "falls with\ndistance", color=AMB, fontsize=12, ha="left", fontweight="bold")
+a.set_xscale("log"); a.set_yscale("log"); a.set_xlabel("distance (km)", fontsize=12); a.set_ylabel("amplitude (µm/s)", fontsize=12)
+a.set_xticks([2, 5, 10, 20]); a.set_xticklabels(["2", "5", "10", "20"]); a.tick_params(labelsize=10.5)
+a.text(0.02, 0.02, "○ too noisy (SNR < 6 dB), not used", transform=a.transAxes, fontsize=10, color=MUTED)
+# B: per-station magnitude
+b = fig.add_axes([0.4, 0.2, 0.25, 0.5])
+fig.text(0.4, 0.775, "2 · Correct for distance and site", fontsize=14, fontweight="bold", color=INK, va="bottom")
+fig.text(0.4, 0.745, "→ every station gives its own magnitude", fontsize=11.5, color=INK2, va="bottom")
+far = u.iloc[3:]
+b.scatter(far.R, far.Mj, s=55, color="#c9c8c1", ec="white", zorder=3); b.scatter(x_.R, x_.Mj, s=55, facecolor="none", ec=MUTED, zorder=3)
+b.scatter(near.R, near.Mj, s=110, color=COL["su"], ec="white", zorder=4)
+for _, r in near.iterrows(): b.text(r.R, r.Mj + (0.09 if r.Mj >= Mev else -0.1), r.station.split(".")[1], fontsize=10.5, color=COL["su"], fontweight="bold", ha="center", va="bottom" if r.Mj >= Mev else "top")
+b.axhline(Mev, color=INK, lw=2, ls="--"); b.text(1.75, -0.75, f"event M = {Mev:.2f}", ha="left", fontsize=14, fontweight="bold", color=INK, bbox=dict(fc="white", ec=INK, lw=1, boxstyle="round,pad=0.3"))
+b.set_xscale("log"); b.set_xticks([2, 5, 10, 20]); b.set_xticklabels(["2", "5", "10", "20"]); b.tick_params(labelsize=10.5)
+b.set_xlabel("distance (km)", fontsize=12); b.set_ylabel("magnitude from one station", fontsize=12); b.set_ylim(-1, 1.6)
+fig.text(0.4, 0.105, "3 · Keep the middle of the 3 nearest (blue)", fontsize=13, fontweight="bold", color=COL["su"], va="bottom")
+fig.text(0.4, 0.075, "near stations hear every event, every year; far ones only the loud ones", fontsize=11, color=INK2, va="bottom")
+# C: calibration
+c3 = fig.add_axes([0.74, 0.2, 0.23, 0.5])
+fig.text(0.74, 0.775, "Tuned to PNSN magnitudes", fontsize=14, fontweight="bold", color=INK, va="bottom")
+fig.text(0.74, 0.745, f"{len(cm):,} PNSN/USGS earthquakes, ≤ 40 km", fontsize=11.5, color=INK2, va="bottom")
+c3.hexbin(cm.M_ref, cm.M, gridsize=34, extent=(-1, 4, -1, 4), cmap="Blues", mincnt=1, bins="log", lw=0)
+c3.plot([-1, 4], [-1, 4], color=INK, lw=1.2, ls="--"); c3.set_xlim(-1, 4); c3.set_ylim(-1, 4); c3.set_aspect("equal")
+c3.set_xlabel("PNSN/USGS ML", fontsize=12); c3.set_ylabel("our M", fontsize=12); c3.tick_params(labelsize=10.5)
+d = cm.M - cm.M_ref; c3.text(0.05, 0.92, f"typical miss ±{0.5 * (d.quantile(.84) - d.quantile(.16)):.2f}", transform=c3.transAxes, fontsize=11, color=INK)
+foot(fig, f"log₁₀A − c = {coef['alpha']:.2f} M − {coef['beta']:.2f} log₁₀R + site (1 magnitude = ×{10 ** coef['alpha']:.1f} amplitude). Calibration panel is in-sample; held-out check on a later slide.  src/magnitude/magnitude.py")
+fig.savefig(f"{OUT}/1_method.png"); plt.close(fig)

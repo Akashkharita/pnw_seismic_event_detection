@@ -50,6 +50,7 @@ from obspy import UTCDateTime
 
 from load_model import load_quakexnet
 from detect import smooth_moving_avg
+from response import to_velocity
 
 warnings.filterwarnings("ignore")
 
@@ -118,10 +119,10 @@ class BatchFiltFilt:
 
 
 class GPUDetector:
-    def __init__(self, device="cuda", batch=2048, fp64_filter=True):
+    def __init__(self, device="cuda", batch=2048, fp64_filter=True, weights=None):
         self.dev = device
         self.batch = batch
-        self.model = load_quakexnet(device=device)
+        self.model = load_quakexnet(device=device) if weights is None else load_quakexnet(weights, device=device)
         torch.backends.cudnn.benchmark = True
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.backends.cudnn.allow_tf32 = False
@@ -276,9 +277,13 @@ def main():
     ap.add_argument("--min_duration_hours", type=float, default=1.0)
     ap.add_argument("--pnwstore_end_year", type=int, default=2022)
     ap.add_argument("--save_probs", action="store_true")
+    ap.add_argument("--iris_cache", default=None, help="folder of full IRIS station-days (NET.STA/YYYY-MM-DD.mseed), read before FDSN")
     ap.add_argument("--stations", default=None, help="comma list to restrict stations (testing)")
     ap.add_argument("--skip_networks", default="SY",
                     help="SY = IRIS synthetic seismograms (0.5 Hz LX channels), not real data; pass '' to keep")
+    ap.add_argument("--weights", default=None, help="model state_dict (default: v3 weights from load_model)")
+    ap.add_argument("--velocity", action="store_true",
+                    help="remove the instrument response first (needed for models trained on velocity, v6 onward)")
     args = ap.parse_args()
     torch.set_num_threads(1)
     os.makedirs(args.out, exist_ok=True)
@@ -339,6 +344,13 @@ def main():
                                        starttime=t0, endtime=t1)
             except Exception:
                 st = obspy.Stream()
+        if not len(st) and args.iris_cache:              # full station-days saved by relabel_stream.iris_day
+            f = os.path.join(args.iris_cache, f"{net}.{sta}", f"{t0.date}.mseed")
+            if os.path.exists(f) and os.path.getsize(f) > 0:
+                try:
+                    st = obspy.read(f).select(channel=chn + "*").trim(t0, t1)
+                except Exception:
+                    st = obspy.Stream()
         if not len(st):
             st = fdsn.get_waveforms(net, sta, "*", chn + "*", t0, t1)
         return st
@@ -357,13 +369,15 @@ def main():
             ts = time.time()
             try:
                 st = clean_stream(fetch(t0, t1, net, sta, chn))
+                if args.velocity:
+                    to_velocity(st)
                 env = envelope_ms(st) if len(st) else None
                 err = None
             except Exception as e:
                 st, env, err = None, None, repr(e)
             q_out.put((t, st, env, err, time.time() - ts))
 
-    det = GPUDetector(batch=args.batch)
+    det = GPUDetector(batch=args.batch, weights=args.weights)
     threads = [threading.Thread(target=loader, daemon=True) for _ in range(args.io_threads)]
     T0 = time.time()
     for th in threads:

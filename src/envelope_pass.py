@@ -54,6 +54,11 @@ def _fetch(t0, t1, net, sta, cha):
             st = _PNW.get_waveforms(network=net, station=sta, channel=cha, location="*", starttime=t0, endtime=t1)
         except Exception:
             st = obspy.Stream()
+    if not len(st) and _ARGS.iris_cache:                  # full station-days saved by relabel_stream.iris_day
+        f = os.path.join(_ARGS.iris_cache, f"{net}.{sta}", f"{t0.date}.mseed")
+        if os.path.exists(f) and os.path.getsize(f):
+            st = obspy.read(f).select(channel=cha.replace("?", "*") if "?" in cha else cha)
+            st.trim(t0, t1)
     if not len(st):
         st = _FDSN.get_waveforms(net, sta, "*", cha, t0, t1)
     return st
@@ -96,6 +101,7 @@ def main():
     ap.add_argument("--pnwstore_end_year", type=int, default=2022)
     ap.add_argument("--start", default=None, help="YYYYMMDD, optional")
     ap.add_argument("--end", default=None, help="YYYYMMDD, optional")
+    ap.add_argument("--iris_cache", default=None, help="folder of full IRIS station-days (NET.STA/YYYY-MM-DD.mseed), read before FDSN")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 

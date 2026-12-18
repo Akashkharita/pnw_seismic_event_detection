@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainier Catalog Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* One reading column: runs → headline → time → seasons → space → PNSN → confidence → caveats.
+   Tokens follow dashboard/training_data so the pages read as one family. */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#6b7682; --line:#d8dee3; --grid:#e8ecef;
+  --accent:#2357a6; --accentbg:#e3ebf7;
+  --eq:#8a5cc7; --px:#e0602a; --su:#159b6c;
+  --good:#1f7a45; --bad:#b3261e; --badbg:#fbe4e2; --warn:#9a5b00; --warnbg:#fbefd9;
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c;
+  --good:#5cc98a; --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c;
+  --good:#5cc98a; --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 72px}
+.wrap{max-width:1040px;margin:0 auto;display:grid;gap:52px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;font-weight:800;font-stretch:112%}
+h2{font-size:clamp(21px,2.8vw,27px);line-height:1.2;font-weight:750;font-stretch:108%}
+h3{font-size:15px;font-weight:700}
+p,ul{margin:0}
+ul{padding-left:20px;display:grid;gap:6px}
+.eyebrow{font:500 12px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:18px;color:var(--ink2);max-width:70ch}
+.stack{display:grid;gap:14px;min-width:0}
+.num,.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.cap{font-size:13px;color:var(--muted);max-width:76ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;min-width:0;display:grid;gap:12px}
+.prose{max-width:72ch;display:grid;gap:10px;color:var(--ink2)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:2px}
+.tile .v{font:700 28px/1.15 var(--f-display);font-stretch:108%;font-variant-numeric:tabular-nums}
+.tile .l{font-size:13px;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.live{display:inline-flex;align-items:center;gap:8px}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 var(--good);animation:p 2s infinite}
+.pulse.stale{background:var(--warn);animation:none}
+@keyframes p{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 60%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.bar{height:10px;border-radius:5px;background:var(--grid);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.stage{display:grid;gap:6px}
+.stage .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
+.stage .meta{font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--grid);padding:3px;border-radius:8px}
+.seg button{font:500 13px var(--f-body);color:var(--ink2);background:none;border:0;padding:5px 10px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:12px var(--f-body);fill:var(--ink2)}
+svg .tick{font:11px var(--f-mono);fill:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center}
+.legend .ln{display:inline-block;width:18px;height:0;border-top:2px solid;margin-right:6px}
+.legend .ln.d{border-top-style:dashed}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+td:first-child{font-family:var(--f-body)}
+.scroll{overflow-x:auto}
+.note{background:var(--warnbg);border-radius:8px;padding:12px 14px;font-size:14px;color:var(--ink)}
+.bm-dark{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bm-dark{display:inline}:root:not([data-theme="light"]) .bm-light{display:none}}
+:root[data-theme="dark"] .bm-dark{display:inline} :root[data-theme="dark"] .bm-light{display:none}
+#tt{position:fixed;pointer-events:none;z-index:10;background:var(--ink);color:var(--panel);font:12px/1.45 var(--f-mono);padding:7px 9px;border-radius:6px;
+  max-width:320px;white-space:pre-line;opacity:0;transition:opacity .08s}
+.empty{color:var(--muted);font-size:14px;padding:20px 0}
+</style>
+</head>
+<body>
+<div id="tt" role="tooltip"></div>
+<main class="wrap">
+
+<header class="stack">
+  <div class="eyebrow live"><span class="pulse" id="pulse"></span><span id="built"></span></div>
+  <h1>Mt. Rainier catalog, live</h1>
+  <p class="lede">What the relabelled catalog looks like so far, as the background runs work through 2010–2025: how many events of each kind, when and where they happen, and how they compare with PNSN. The page rebuilds itself every 20 minutes and reloads when a new version is ready.</p>
+</header>
+
+<section class="stack" aria-labelledby="h-runs">
+  <h2 id="h-runs">1 · The runs</h2>
+  <div class="panel" id="stages"></div>
+  <p class="cap">Labels here come from the deployed event model (QuakeXNet + amplitude + picker features, trained on events before 2021), applied to each relabel day as soon as it finishes: the same model and features as the final label step. Location part 2 (2023–2025) starts when the relabel run is done.</p>
+</section>
+
+<section class="stack" aria-labelledby="h-head">
+  <h2 id="h-head">2 · So far</h2>
+  <div class="tiles" id="tiles"></div>
+</section>
+
+<section class="stack" aria-labelledby="h-time">
+  <h2 id="h-time">3 · Over time</h2>
+  <div class="panel">
+    <div class="ctrls"><div class="seg" id="time-src"></div><div class="seg" id="time-unit"></div></div>
+    <div class="legend" id="time-leg"></div>
+    <div id="ch-time"></div>
+    <p class="cap" id="time-cap"></p>
+  </div>
+</section>
+
+<section class="stack" aria-labelledby="h-season">
+  <h2 id="h-season">4 · Seasons and the clock</h2>
+  <p class="prose">Physical checks on the labels. Surface events (rockfalls, debris flows) should follow the melt season. Real blasts and other human sources happen during working hours on weekdays, so a px class without that pattern is suspect. Earthquakes should show no clock at all.</p>
+  <div class="legend" id="season-leg"></div>
+  <div class="three">
+    <div class="panel"><h3>Calendar month</h3><div id="ch-month"></div><p class="cap">Events per day in that month, all years together.</p></div>
+    <div class="panel"><h3>Local hour</h3><div id="ch-hour"></div><p class="cap">Share of each class's events per hour (Pacific time).</p></div>
+    <div class="panel"><h3>Weekday</h3><div id="ch-wd"></div><p class="cap">Share of each class's events per weekday.</p></div>
+  </div>
+</section>
+
+<section class="stack" aria-labelledby="h-space">
+  <h2 id="h-space">5 · Where</h2>
+  <div class="panel">
+    <div class="ctrls"><div class="seg" id="map-m"></div><div class="seg" id="map-c"></div></div>
+    <div class="two">
+      <div id="ch-map"></div>
+      <div class="stack">
+        <h3>Distance from the summit</h3>
+        <div class="legend" id="dist-leg"></div>
+        <div id="ch-dist"></div>
+        <h3>Median distance from the summit, by year</h3>
+        <div id="ch-dyear"></div>
+      </div>
+    </div>
+    <p class="cap" id="map-cap"></p>
+  </div>
+  <div class="panel">
+    <h3>How many events each method can locate</h3>
+    <div class="scroll"><table id="cov"></table></div>
+    <p class="cap"><b>onset median</b> = coordinate median of a4 picks, analyst picks, envelope onsets and enveloc (surfcat's recommended location, ~1.7 km median error on ESEC). <b>centroid median</b> = median of envelope peak, envelope centroid and SNR-gated AmpLoc. Ungated AmpLoc locates almost everything because it locates noise too; it is shown only for contrast.</p>
+  </div>
+</section>
+
+<section class="stack" aria-labelledby="h-pnsn">
+  <h2 id="h-pnsn">6 · Against PNSN</h2>
+  <p class="prose">PNSN events usable for labels (earthquakes within 75 km, px 20–100 km, su within 20 km), each matched to the catalog event with the most station detections from 30 s before to 120 s after the PNSN origin, and kept only if that event's onset fits the PNSN origin plus the P travel time (−8 to +12 s). Half of all random 150 s windows contain some catalog event, so without this check weak distant earthquakes get matched to unrelated summit events. Only days the relabel run has finished are counted.</p>
+  <div class="panel">
+    <div class="ctrls"><div class="seg" id="pn-what"></div></div>
+    <div class="legend" id="pn-leg"></div>
+    <div id="ch-pnsn"></div>
+    <p class="cap" id="pn-cap"></p>
+  </div>
+  <div class="two" id="pn-conf"></div>
+  <div class="panel">
+    <h3>Location error against PNSN locations</h3>
+    <div class="scroll"><table id="pn-err"></table></div>
+    <p class="cap">Epicentral distance between our location and PNSN's. Earthquakes: within 22 km of the summit, PNSN hypocentres from the full network (the independent check). su: PNSN locations come from the analyst picks, so the <i>analyst</i> row (and the onset median, which includes it) is not independent there.</p>
+  </div>
+</section>
+
+<section class="stack" aria-labelledby="h-conf">
+  <h2 id="h-conf">7 · How sure the model is</h2>
+  <div class="two">
+    <div class="panel"><h3>Probability of the chosen class</h3><div class="legend" id="conf-leg"></div><div id="ch-conf"></div><p class="cap">Share of each class's events per probability bin. 1/3 = a coin toss between three classes.</p></div>
+    <div class="panel"><h3>Low-confidence share by year</h3><div id="ch-lowc"></div><p class="cap">Share of events whose chosen class has probability below 0.6.</p></div>
+  </div>
+  <div class="panel">
+    <h3>New label against catalog_v2</h3>
+    <div class="scroll"><table id="v2tab"></table></div>
+  </div>
+</section>
+
+<section class="stack" aria-labelledby="h-cav">
+  <h2 id="h-cav">8 · Read with care</h2>
+  <ul class="prose">
+    <li>Events from 2023 on are labelled with stations dropped per the 2010–2022 station check only. The check is rerun for 2023–2025 before the final labels, so those years can still move.</li>
+    <li>2010–2020 PNSN agreement is partly in-sample: 2,619 of those PNSN events trained the event model.</li>
+    <li>Most catalog events are weak. Only the stronger ones get onset locations, so the maps describe the located subset, not the whole catalog.</li>
+  </ul>
+</section>
+
+</main>
+<script>
+const D=/*__DATA__*/, BM=/*__BASEMAP__*/;
+const NS="http://www.w3.org/2000/svg", CL=["eq","px","su"], C={eq:"var(--eq)",px:"var(--px)",su:"var(--su)"};
+const NAME={eq:"earthquake",px:"px (blast / other)",su:"surface event"};
+const $=s=>document.querySelector(s);
+const fmt=n=>n==null?"–":Number(n).toLocaleString();
+const pct=(v,d=0)=>v==null?"–":(100*v).toFixed(d)+"%";
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function svg(host,w,h){host.innerHTML="";return el("svg",{viewBox:`0 0 ${w} ${h}`,role:"img"},host)}
+// one floating tooltip for every [data-tip]
+const TT=$("#tt");
+function showTip(text,x,y){TT.textContent=text;TT.style.opacity=1;const r=TT.getBoundingClientRect();
+  TT.style.left=Math.min(x+14,innerWidth-r.width-8)+"px";TT.style.top=Math.max(8,y-r.height-10)+"px"}
+function hideTip(){TT.style.opacity=0}
+document.addEventListener("pointermove",e=>{const t=e.target.closest&&e.target.closest("[data-tip]");if(t)showTip(t.dataset.tip,e.clientX,e.clientY);else if(!e.target.closest("[data-x]"))hideTip()});
+function seg(host,opts,val,on){host.innerHTML="";opts.forEach(([v,l])=>{const b=document.createElement("button");b.type="button";b.textContent=l;b.setAttribute("aria-pressed",v===val);
+  b.onclick=()=>{host.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));on(v)};host.appendChild(b)})}
+function legend(host,items){host.innerHTML=items.map(([c,l,d])=>`<span><i class="ln${d?" d":""}" style="border-color:${c}"></i>${l}</span>`).join("")}
+function niceMax(v){if(!(v>0))return 1;const p=10**Math.floor(Math.log10(v)),m=v/p;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p}
+function tfmt(v){return Math.abs(v)>=1000?(v/1000).toFixed(v%1000?1:0)+"k":Number.isInteger(v)?String(v):Math.abs(v)>=10?v.toFixed(0):Math.abs(v)>=1?v.toFixed(1):v.toFixed(2)}
+
+/* line chart with a crosshair: x = labels, series = [{name,color,vals,dash}] */
+function lines(host,{x,series,w=900,h=280,yfmt=tfmt,yMax,xlab=(i)=>x[i],xticks,ylab,tipfmt}){
+  const s=svg(host,w,h),L=48,R=12,T=10,B=26,iw=w-L-R,ih=h-T-B;
+  const all=series.flatMap(z=>z.vals).filter(v=>v!=null&&isFinite(v));
+  const ym=yMax??niceMax(Math.max(...all,0)),X=i=>L+(x.length<2?iw/2:i*iw/(x.length-1)),Y=v=>T+ih-v/ym*ih;
+  for(let k=0;k<=4;k++){const v=ym*k/4;el("line",{x1:L,x2:w-R,y1:Y(v),y2:Y(v),stroke:"var(--grid)"},s);el("text",{x:L-6,y:Y(v)+4,"text-anchor":"end",class:"tick"},s,yfmt(v))}
+  if(ylab)el("text",{x:L,y:T-2,class:"tick"},s,"");
+  (xticks||x.map((_,i)=>i)).forEach(i=>el("text",{x:X(i),y:h-6,"text-anchor":"middle",class:"tick"},s,xlab(i)));
+  series.forEach(z=>{let d="",pen=false;z.vals.forEach((v,i)=>{if(v==null||!isFinite(v)){pen=false;return}d+=(pen?"L":"M")+X(i).toFixed(1)+","+Y(Math.min(v,ym)).toFixed(1);pen=true});
+    el("path",{d,fill:"none",stroke:z.color,"stroke-width":2,"stroke-dasharray":z.dash?"5 4":null,"stroke-linejoin":"round"},s);
+    if(x.length<=31)z.vals.forEach((v,i)=>{if(v!=null)el("circle",{cx:X(i),cy:Y(Math.min(v,ym)),r:z.dash?0:2.5,fill:z.color},s)})});
+  const cross=el("line",{y1:T,y2:T+ih,stroke:"var(--ink2)","stroke-width":1,opacity:0},s);
+  const hit=el("rect",{x:L,y:T,width:iw,height:ih,fill:"transparent","data-x":1},s);
+  hit.addEventListener("pointermove",e=>{const r=s.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*w;
+    const i=Math.max(0,Math.min(x.length-1,Math.round((px-L)/(iw/Math.max(1,x.length-1)))));cross.setAttribute("x1",X(i));cross.setAttribute("x2",X(i));cross.setAttribute("opacity",.5);
+    showTip(`${x[i]}\n`+series.map(z=>`${z.name}: ${z.vals[i]==null?"–":(tipfmt||yfmt)(z.vals[i])}`).join("\n"),e.clientX,e.clientY)});
+  hit.addEventListener("pointerleave",()=>{cross.setAttribute("opacity",0);hideTip()});
+}
+
+/* built time, staleness, auto reload */
+(function(){
+  const b=new Date(D.built);let last=Date.now();["pointermove","keydown","scroll"].forEach(k=>addEventListener(k,()=>last=Date.now(),{passive:true}));
+  function tick(){const m=Math.round((Date.now()-b)/60000);$("#built").textContent=`Live · updated ${m<1?"just now":m+" min ago"} · ${D.built.replace("T"," ").slice(0,16)} UTC`;
+    $("#pulse").classList.toggle("stale",m>45);
+    if(m>=21&&document.visibilityState==="visible"&&Date.now()-last>60000&&!sessionStorage.getItem("noreload"))location.reload()}
+  tick();setInterval(tick,30000);
+})();
+
+/* 1 runs */
+(function(){
+  $("#stages").innerHTML=D.stages.map(s=>{const f=s.done/s.total;return `<div class="stage"><div class="top"><b>${s.name}</b><span class="num">${fmt(s.done)} / ${fmt(s.total)} days · ${pct(f,1)}</span></div>
+    <div class="bar" role="progressbar" aria-valuenow="${Math.round(100*f)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${(100*f).toFixed(2)}%"></i></div>
+    <div class="meta">${s.note} · reached ${s.last||"–"}${s.rate!=null?` · ${s.rate} days/hour over the last 6 h`:""}${s.eta?` · ETA ${s.eta}`:s.done>=s.total?" · done":""}</div></div>`}).join("");
+})();
+
+/* 2 tiles */
+(function(){
+  const n=D.n,bl=D.by_label,cov=D.coverage.onset_median||{};
+  const pe=D.pnsn_year,agg=c=>{let a=0,k=0;for(const y in pe){const z=pe[y][c];if(z&&z.n){a+=(z.agree||0)*z.n;k+=z.n}}return k?a/k:null};
+  const T=[[fmt(n),"events labelled",`${D.span?D.span[0]+" → "+D.span[1]:""}`],
+    ...CL.map(c=>[`<span class="dot" style="background:${C[c]}"></span>${fmt(bl[c])}`,`${NAME[c]} · ${pct(bl[c]/n,1)}`,""]),
+    [pct(cov.all,0),"located (onset median)",`${fmt(D.loc_n)} events with location inputs`],
+    [pct(agg("su"),0)+" / "+pct(agg("eq"),0),"PNSN su / eq agreement",`${fmt(D.pnsn_n)} PNSN events so far`]];
+  $("#tiles").innerHTML=T.map(([v,l,s])=>`<div class="tile"><div class="v">${v}</div><div class="l">${l}</div>${s?`<div class="l mono" style="font-size:12px">${s}</div>`:""}</div>`).join("");
+})();
+
+/* 3 over time */
+(function(){
+  let src="new",unit="day";
+  const months=Object.keys(D.monthly).sort();
+  seg($("#time-src"),[["new","new labels"],["v2","catalog_v2 labels"],["both","both"]],src,v=>{src=v;draw()});
+  seg($("#time-unit"),[["day","events per day"],["share","share of the month"]],unit,v=>{unit=v;draw()});
+  function vals(M,c){return months.map(m=>{const r=M[m];if(!r)return null;const i=CL.indexOf(c),t=r[0]+r[1]+r[2];return unit==="day"?r[i]/(D.days_in_month[m]||1):(t?r[i]/t:null)})}
+  function draw(){
+    const S=[];
+    if(src!=="v2")CL.forEach(c=>S.push({name:`${c}${src==="both"?" new":""}`,color:C[c],vals:vals(D.monthly,c)}));
+    if(src!=="new")CL.forEach(c=>S.push({name:`${c} v2`,color:C[c],vals:vals(D.monthly_v2,c),dash:src==="both"}));
+    legend($("#time-leg"),S.map(z=>[z.color,z.name,z.dash]));
+    const yt=months.map((m,i)=>m.endsWith("-01")?i:-1).filter(i=>i>=0);
+    if(!months.length){$("#ch-time").innerHTML='<p class="empty">No finished days yet.</p>';return}
+    lines($("#ch-time"),{x:months,series:S,xticks:yt.filter((_,k)=>yt.length<=10||k%2===0),xlab:i=>months[i].slice(0,4),
+      yfmt:unit==="share"?v=>pct(v):tfmt,tipfmt:unit==="share"?v=>pct(v,1):v=>v.toFixed(1),yMax:unit==="share"?1:undefined});
+    $("#time-cap").textContent=`Monthly, ${months[0]} to ${months[months.length-1]}. Partial months (the run's current edge) are divided by the days labelled so far.`;
+  }
+  draw();
+})();
+
+/* 4 seasons */
+(function(){
+  legend($("#season-leg"),CL.map(c=>[C[c],NAME[c]]));
+  const mn=["J","F","M","A","M","J","J","A","S","O","N","D"],m=[...Array(12)].map((_,i)=>D.season[i+1]||[null,null,null]);
+  lines($("#ch-month"),{x:mn.map((k,i)=>["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][i]),xlab:i=>mn[i],w:340,h:220,
+    series:CL.map((c,j)=>({name:c,color:C[c],vals:m.map(r=>r[j])})),tipfmt:v=>v.toFixed(1)+" /day"});
+  const share=(O,n)=>{const r=[...Array(n)].map((_,i)=>O[i]||[0,0,0]),t=CL.map((_,j)=>r.reduce((a,z)=>a+z[j],0));return CL.map((c,j)=>({name:c,color:C[c],vals:r.map(z=>t[j]?z[j]/t[j]:null)}))};
+  lines($("#ch-hour"),{x:[...Array(24)].map((_,i)=>String(i).padStart(2,"0")+":00"),xticks:[0,6,12,18,23],xlab:i=>String(i),w:340,h:220,series:share(D.hour,24),yfmt:v=>pct(v),tipfmt:v=>pct(v,1)});
+  const wd=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  lines($("#ch-wd"),{x:wd,xlab:i=>wd[i][0],w:340,h:220,series:share(D.weekday,7),yfmt:v=>pct(v),tipfmt:v=>pct(v,1)});
+})();
+
+/* 5 map, distance, coverage */
+(function(){
+  const MN={onset_median:"onset median",centroid_median:"centroid median",a4:"a4 picks",enveloc:"enveloc",amp_max_snr2:"AmpLoc (SNR-gated)"};
+  const ms=Object.keys(D.grid);let m=ms.includes("onset_median")?"onset_median":ms[0],c="su";
+  if(!m){$("#ch-map").innerHTML='<p class="empty">No locations yet.</p>';return}
+  seg($("#map-m"),ms.map(k=>[k,MN[k]||k]),m,v=>{m=v;draw()});
+  seg($("#map-c"),CL.map(k=>[k,k]),c,v=>{c=v;draw()});
+  const G=BM.geo,W=256*2**G.z,mx=lon=>(lon+180)/360*W-G.px0,my=lat=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*W-G.py0};
+  function draw(){
+    const w=G.w,h=G.h,s=svg($("#ch-map"),w,h),Q=D.grid[m][c],K=D.cell;
+    el("image",{href:BM.light,x:0,y:0,width:w,height:h,class:"bm-light",preserveAspectRatio:"none"},s);
+    el("image",{href:BM.dark,x:0,y:0,width:w,height:h,class:"bm-dark",preserveAspectRatio:"none"},s);
+    const sx=mx(G.summit[1]),sy=my(G.summit[0]);
+    [5,10,22].forEach(r=>{const rr=my(G.summit[0]-r/111.2)-sy;el("circle",{cx:sx,cy:sy,r:rr,fill:"none",stroke:"var(--ink)","stroke-width":r===22?1.4:.8,"stroke-dasharray":"5 4",opacity:.55},s);
+      el("text",{x:sx+4,y:sy-rr-3,class:"tick"},s,r+" km")});
+    const mxn=Math.max(1,...Q.cells.map(z=>z[2]));
+    Q.cells.forEach(([ix,iy,n])=>{const lo=K.lon0+ix*K.dlon,la=K.lat0+iy*K.dlat,x0=mx(lo),x1=mx(lo+K.dlon),y0=my(la+K.dlat),y1=my(la);
+      el("rect",{x:x0,y:y0,width:Math.max(1,x1-x0),height:Math.max(1,y1-y0),fill:C[c],"fill-opacity":(.18+.82*Math.log1p(n)/Math.log1p(mxn)).toFixed(2),"data-tip":`${fmt(n)} ${c} events\n${la.toFixed(3)}, ${lo.toFixed(3)}`},s)});
+    BM.stations.forEach(st=>{const x=mx(st.lon),y=my(st.lat);el("path",{d:`M${x},${y-6} L${x+5},${y+4} L${x-5},${y+4} Z`,fill:"var(--panel)",stroke:"var(--ink)","stroke-width":1.2,"data-tip":st.s},s)});
+    el("path",{d:`M${sx},${sy-9} l3,6 h6 l-5,4 l2,7 l-6,-4 l-6,4 l2,-7 l-5,-4 h6 z`,fill:"var(--accent)",stroke:"var(--panel)","stroke-width":1},s);
+    $("#map-cap").textContent=`${fmt(Q.n)} ${NAME[c]}s located by ${MN[m]||m}; ${fmt(Q.outside)} of them fall outside this map. Each cell is ~0.67 km; darker = more events (log scale). Triangles: stations within 22 km, star: summit.`;
+    // distance histogram, all classes for this method
+    const dd=D.dist[m],bins=D.dist_bins.slice(0,-1);
+    legend($("#dist-leg"),CL.map(k=>[C[k],`${k} · median ${dd[k].med??"–"} km`]));
+    lines($("#ch-dist"),{x:bins.map(b=>`${b}–${b+1} km`),xticks:[0,5,10,15,20,25,29],xlab:i=>String(bins[i]),w:460,h:200,
+      series:CL.map(k=>{const t=dd[k].h.reduce((a,b)=>a+b,0);return {name:k,color:C[k],vals:dd[k].h.map(v=>t?v/t:null)}}),yfmt:v=>pct(v),tipfmt:v=>pct(v,1)});
+  }
+  draw();
+  const ys=Object.keys(D.dist_year||{}).sort();
+  if(ys.length)lines($("#ch-dyear"),{x:ys,w:460,h:180,series:CL.map((k,j)=>({name:k,color:C[k],vals:ys.map(y=>D.dist_year[y][k])})),tipfmt:v=>v.toFixed(1)+" km",yfmt:v=>tfmt(v)+" km"});
+  else $("#ch-dyear").innerHTML='<p class="empty">Needs 20+ located events per class and year.</p>';
+  const MM={onset_median:"onset median",centroid_median:"centroid median",a4:"a4 picks",analyst:"analyst picks (PNSN su)",env_onset:"envelope onset",enveloc:"enveloc",env_peak:"envelope peak",env_centroid:"envelope centroid",amp_max_snr2:"AmpLoc, SNR-gated",amp_max:"AmpLoc, ungated"};
+  $("#cov").innerHTML=`<tr><th>method</th>${CL.map(k=>`<th>${k}</th>`).join("")}<th>all</th></tr>`+Object.entries(D.coverage).map(([k,v])=>`<tr><td>${MM[k]||k}</td>${CL.map(z=>`<td>${pct(v[z],1)}</td>`).join("")}<td>${pct(v.all,1)}</td></tr>`).join("");
+})();
+
+/* 6 PNSN */
+(function(){
+  const ys=Object.keys(D.pnsn_year).sort();let what="agree";
+  seg($("#pn-what"),[["agree","label agreement"],["matched","has a catalog event"],["n","PNSN events per year"]],what,v=>{what=v;draw()});
+  function draw(){
+    if(!ys.length){$("#ch-pnsn").innerHTML='<p class="empty">No PNSN events on finished days yet.</p>';return}
+    const S=CL.map(k=>({name:`PNSN ${k}`,color:C[k],vals:ys.map(y=>D.pnsn_year[y][k]?.[what==="n"?"n":what]??null)}));
+    if(what==="agree")CL.forEach(k=>S.push({name:`PNSN ${k}, catalog_v2`,color:C[k],dash:true,vals:ys.map(y=>D.pnsn_year[y][k]?.agree_v2??null)}));
+    legend($("#pn-leg"),S.map(z=>[z.color,z.name,z.dash]));
+    const isN=what==="n";
+    lines($("#ch-pnsn"),{x:ys,series:S,h:260,yMax:isN?undefined:1,yfmt:isN?tfmt:v=>pct(v),tipfmt:isN?fmt:v=>pct(v,1)});
+    $("#pn-cap").textContent={agree:"Share of PNSN events of each type whose catalog event got the same label (unmatched = wrong). Solid: new labels; dashed: catalog_v2. The model was trained on 2,619 events before 2021.",
+      matched:"Share of PNSN events of each type with any catalog event in the matching window. This is set by catalog_v2's detection, not the relabelling.",n:"PNSN events on finished days."}[what];
+  }
+  draw();
+  $("#pn-conf").innerHTML=Object.entries(D.pnsn_conf).map(([name,M])=>!M?`<div class="panel"><h3>${name}</h3><p class="empty">No finished days in this period yet.</p></div>`:
+    `<div class="panel"><h3>PNSN type → our label, ${name}</h3><div class="scroll"><table><tr><th>PNSN</th>${CL.map(k=>`<th>${k}</th>`).join("")}<th>no event</th><th>n</th></tr>`+
+    CL.map(t=>{const r=M[t],n=r.n||1;return `<tr><td><span class="dot" style="background:${C[t]}"></span>${t}</td>${CL.map(p=>`<td style="${p===t?"font-weight:700;color:var(--ink)":"color:var(--ink2)"}">${pct(r[p]/n,1)}</td>`).join("")}<td>${pct(r.none/n,1)}</td><td>${fmt(r.n)}</td></tr>`}).join("")+`</table></div></div>`).join("");
+  const MM={onset_median:"onset median",centroid_median:"centroid median",a4:"a4 picks",analyst:"analyst picks",env_onset:"envelope onset",enveloc:"enveloc",env_peak:"envelope peak",env_centroid:"envelope centroid",amp_max_snr2:"AmpLoc, SNR-gated",amp_max:"AmpLoc, ungated"};
+  const E=D.pnsn_err,ms=Object.keys(MM).filter(k=>E.eq&&E.eq[k]);
+  $("#pn-err").innerHTML=`<tr><th>method</th><th>eq located</th><th>eq median</th><th>eq p75</th><th>su located</th><th>su median</th><th>su p75</th></tr>`+
+    ms.map(k=>{const a=E.eq[k]||{},b=E.su[k]||{};return `<tr><td>${MM[k]}</td><td>${pct(a.share,0)} <span style="color:var(--muted)">(${fmt(a.n)})</span></td><td>${a.med??"–"} km</td><td>${a.p75??"–"} km</td><td>${pct(b.share,0)} <span style="color:var(--muted)">(${fmt(b.n)})</span></td><td>${b.med??"–"} km</td><td>${b.p75??"–"} km</td></tr>`}).join("")+
+    `<tr><td colspan="7" style="text-align:left;font-family:var(--f-body);color:var(--muted)">${fmt(E.eq?.n)} PNSN earthquakes within 22 km and ${fmt(E.su?.n)} PNSN su with location inputs so far.</td></tr>`;
+})();
+
+/* 7 confidence */
+(function(){
+  legend($("#conf-leg"),CL.map(c=>[C[c],c]));
+  const b=D.conf_bins,x=b.slice(0,-1).map((v,i)=>`${v.toFixed(2)}–${b[i+1].toFixed(2)}`);
+  lines($("#ch-conf"),{x,xlab:i=>b[i].toFixed(2),w:460,h:220,series:CL.map(c=>{const t=D.conf[c].reduce((a,z)=>a+z,0);return {name:c,color:C[c],vals:D.conf[c].map(v=>t?v/t:null)}}),yfmt:v=>pct(v),tipfmt:v=>pct(v,1)});
+  const ys=Object.keys(D.yearly_conf).sort();
+  lines($("#ch-lowc"),{x:ys,w:460,h:220,series:CL.map(c=>({name:c,color:C[c],vals:ys.map(y=>D.yearly_conf[y][c])})),yfmt:v=>pct(v),tipfmt:v=>pct(v,1)});
+  const V=D.v2_vs_new;
+  $("#v2tab").innerHTML=`<tr><th>catalog_v2 →</th>${CL.map(k=>`<th>new ${k}</th>`).join("")}<th>n</th></tr>`+CL.map(a=>{const n=CL.reduce((s,b)=>s+V[a][b],0)||1;
+    return `<tr><td><span class="dot" style="background:${C[a]}"></span>v2 ${a}</td>${CL.map(b=>`<td style="${a===b?"font-weight:700;color:var(--ink)":"color:var(--ink2)"}">${pct(V[a][b]/n,1)} <span style="color:var(--muted)">(${fmt(V[a][b])})</span></td>`).join("")}<td>${fmt(n)}</td></tr>`}).join("");
+})();
+</script>
+</body>
+</html>

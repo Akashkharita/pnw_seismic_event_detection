@@ -1,0 +1,1019 @@
+<meta charset="utf-8">
+<title>Rainier Catalog Progress</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a lab-notebook timeline. One reading column; each chapter hangs off a dated rail on the left.
+   Tokens follow the "Rainier Event Association" explainer so the two pages read as one family. */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#6b7682; --line:#d8dee3; --grid:#e8ecef;
+  --accent:#2357a6; --accentbg:#e3ebf7; --old:#8a949e;
+  --eq:#8a5cc7; --px:#e0602a; --su:#159b6c;
+  --good:#1d7a4a; --goodbg:#e2f2e9; --bad:#b3261e; --badbg:#fbe4e2; --warn:#9a5b00; --warnbg:#fbefd9;
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --old:#6b7682;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c;
+  --good:#6fd39c; --goodbg:#16301f; --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --old:#6b7682;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c;
+  --good:#6fd39c; --goodbg:#16301f; --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 72px}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:48px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;font-weight:800;font-stretch:112%}
+h2{font-size:clamp(21px,2.8vw,27px);line-height:1.2;font-weight:750;font-stretch:108%}
+h3{font-size:16px;font-weight:700}
+p,ul,ol{margin:0}
+ul,ol{padding-left:20px;display:grid;gap:6px}
+a{color:var(--accent)}
+.eyebrow{font:500 12px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:18px;color:var(--ink2);max-width:68ch}
+.stack{display:grid;gap:14px;min-width:0}
+.mono,.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.cap{font-size:13px;color:var(--muted);max-width:72ch}
+code{font:13px var(--f-mono);background:var(--grid);padding:1px 5px;border-radius:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;min-width:0}
+.prose{max-width:70ch;display:grid;gap:12px}
+
+/* hero */
+header{display:grid;gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:4px;align-content:start}
+.tile .k{font-size:13px;color:var(--ink2)}
+.tile .v{font:700 26px/1.15 var(--f-display);font-stretch:108%;font-variant-numeric:tabular-nums}
+.tile .v .from{color:var(--muted);font-weight:600}
+.tile .s{font-size:12.5px;color:var(--muted)}
+.decision{border-left:4px solid var(--accent);background:var(--accentbg);border-radius:0 10px 10px 0;padding:16px 20px;display:grid;gap:10px}
+
+/* timeline index */
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 24px;padding:0;list-style:none}
+.toc a{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.toc a:hover,.toc a:focus-visible{color:var(--accent)}
+.toc .d{font:500 12.5px/1.6 var(--f-mono);color:var(--muted)}
+
+/* chapters on a dated rail */
+.chapter{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;scroll-margin-top:16px}
+.rail{position:relative;border-right:2px solid var(--line);padding-right:16px;text-align:right}
+.rail .d{font:500 13px/1.4 var(--f-mono);color:var(--ink2);position:sticky;top:16px}
+.rail .d b{display:block;font:700 20px/1.15 var(--f-display);color:var(--ink);font-stretch:100%}
+.rail::after{content:"";position:absolute;right:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+.body{display:grid;gap:16px;min-width:0}
+@media (max-width:720px){
+  .chapter{grid-template-columns:1fr;gap:8px}
+  .rail{border-right:0;border-bottom:2px solid var(--line);text-align:left;padding:0 0 6px}
+  .rail::after{display:none}
+  .rail .d{position:static}
+  .rail .d b{display:inline;margin-right:8px}
+}
+.why{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
+.why dt{font:600 12px/1.9 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.why dd{margin:0}
+.verdict{display:inline-block;font:600 12px/1.6 var(--f-mono);padding:1px 8px;border-radius:999px;white-space:nowrap}
+.v-good{background:var(--goodbg);color:var(--good)} .v-bad{background:var(--badbg);color:var(--bad)} .v-warn{background:var(--warnbg);color:var(--warn)}
+
+/* tables */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:600 12px/1.4 var(--f-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:var(--accentbg)}
+
+/* charts */
+.chart{width:100%;min-width:0}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--ink2);font:12px var(--f-body)}
+.chart .tick{fill:var(--muted);font:11px var(--f-mono)}
+.chart .val{fill:var(--ink);font:600 12px var(--f-mono)}
+.chart .gridl{stroke:var(--grid);stroke-width:1}
+.chart .axis{stroke:var(--line);stroke-width:1}
+.chart .hit:hover+.mark,.chart .mark:hover{opacity:.8}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.cls-eq{color:var(--eq);font-weight:600} .cls-px{color:var(--px);font-weight:600} .cls-su{color:var(--su);font-weight:600}
+.cm td.n{position:relative}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+@media (prefers-reduced-motion:no-preference){a{transition:color .15s}}
+/* test datasets box */
+.tests h3{margin-top:10px}
+.tcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.tcard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:4px;align-content:start;font-size:14px;color:var(--ink2)}
+.tcard b{color:var(--ink);font-size:15px}
+.tcard .tn{font:700 13px/1 var(--f-mono);color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;width:24px;height:24px;display:grid;place-items:center}
+.tcard a{font-size:13px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 12.5px var(--f-mono);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accentbg);border-color:var(--accent);color:var(--ink)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* example waveforms */
+.wfh{display:grid;gap:4px;font-size:14px;color:var(--ink2)}
+.wfh .big{font:600 15px var(--f-body);color:var(--ink)}
+.wfh .feats{font:12.5px/1.6 var(--f-mono);color:var(--muted)}
+.pk{font:700 12px var(--f-mono);color:var(--ink)}
+.chart .wave{fill:none;stroke:var(--ink2);stroke-width:.9}
+.chart .clip{fill:none;stroke:var(--bad);stroke-width:.9}
+/* root-cause waveforms */
+.steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;color:var(--ink2);max-width:80ch}
+.steps b{color:var(--ink)}
+.cw-fam{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.cw-fam .h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:13px;color:var(--muted)}
+.cw-fam .h b{font-size:15px}
+.cw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.cw-cell{border:1px solid var(--line);border-radius:8px;padding:6px 8px 4px;cursor:pointer;background:var(--panel);text-align:left;font:inherit;color:inherit}
+.cw-cell:hover{border-color:var(--ink2)} .cw-cell[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.cw-cell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cw-cell .m{font:11.5px/1.5 var(--f-mono);color:var(--muted)}
+.chart .env{fill:none;stroke:var(--accent);stroke-width:1.4}
+.chart .thr{stroke:var(--bad);stroke-width:1;stroke-dasharray:4 3}
+.chart .nz{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 3}
+</style>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Mt. Rainier 15-year catalog · progress report · 2 Oct – <span id="built-short"></span></p>
+  <h1>From the catalog's impossible summit blasts to a new event classifier</h1>
+  <p class="lede">The catalog put explosion (px) labels on events at Rainier's summit, where there are no blasts. This page walks through what we tried, what failed, the root cause we found, and why we are now relabelling all 1.55M catalog events with an event-level classifier.</p>
+  <div class="tiles" id="tiles"></div>
+  <div class="decision">
+    <h3>Decision: deploy the event-level classifier (QuakeXNet v13 + amplitude + phase pickers)</h3>
+    <ul>
+      <li>It removes the impossible summit px. On 1,000 random summit events, px drops from 9.4% (old model) to 1.5%. This holds for weak, mid and strong events, and day and night.</li>
+      <li>It does not lose accuracy on analyst labels. On 748 PNSN-labelled events from 2021–22 (none used in training), macro F1 rises from 0.915 to 0.946, and analyst su called px drops from 3.6% to 0%.</li>
+      <li>The gain comes from evidence QuakeXNet cannot provide on its own: how amplitude falls off across the network, and whether phase pickers see a P and an S.</li>
+      <li>Numbers above are for the model retrained without the bad station-periods (<a href="#qc">Nov 4</a>). Open risks: <a href="#next">last section</a>.</li>
+    </ul>
+  </div>
+</header>
+
+<nav aria-label="Timeline">
+  <p class="eyebrow" style="margin-bottom:8px">Timeline</p>
+  <ul class="toc" id="toc"></ul>
+</nav>
+
+<!-- 1 -->
+<section class="chapter" id="labels" data-date="Oct 2–3" data-title="The starting catalog and its labels">
+  <div class="rail"><p class="d"><b>Oct 2–3</b>2026</p></div>
+  <div class="body">
+    <h2>The starting catalog and its labels</h2>
+    <div class="prose">
+      <p>The catalog then was built from per-station QuakeXNet (v3) detections. Detections were grouped into events, and each event took the majority class of its stations.</p>
+      <p><b>A tie-break bug.</b> Each station votes for its top class and the event takes the majority. When the vote tied (say 2 stations px, 2 su), the code (<code>votes.mode().iloc[0]</code>) took the alphabetically first class, so px always beat su. The fix: in a tie, the event takes the class of its single most confident station. Example: stations px 0.62, px 0.55, su 0.81, su 0.58 → su, because 0.81 is the highest. This changed 7.4% of labels, and 31.5% of the summit px (≤ 5 km) became su.</p>
+      <p><b>The aggregation rule barely matters.</b> Eight simple rules (votes, summed or mean probability, weighted votes) all scored macro F1 0.872–0.874 on 2019–26 PNSN events. The px/su confusion is already in the station classifier, mostly on small events: PNSN su are called px 12–13% of the time at 3–8 stations, against 1.8% at 9 or more.</p>
+      <p><b>Summit px are not blasts.</b> Only 23–25% of summit px fall in weekday work hours, close to chance. Real quarry blasts are almost all daytime. In waveform tests (N = 200 per group), summit px, tied px/su events and small su could not be told apart on duration, rise time or frequency.</p>
+      <p><b>A confidence score.</b> (top class summed probability − runner-up) / √(number of stations) ranks errors with AUROC 0.84. Calibrated on 2010–18, it has 3.3% calibration error on 2019–26. The catalog now carries P(correct) for every event.</p>
+    </div>
+    <dl class="why"><dt>Takeaway</dt><dd>The summit px problem is not in the vote. It comes from the station classifier on small events.</dd></dl>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="chapter" id="assoc" data-date="Oct 3–7" data-title="Association: turning detections into events">
+  <div class="rail"><p class="d"><b>Oct 3–7</b>2026</p></div>
+  <div class="body">
+    <h2>Association: turning detections into events</h2>
+    <div class="prose">
+      <p>We tested how detections from different stations are grouped into one event, scoring each recipe against PNSN labels (fit on 2010–17, tested on 2018–22). The production recipe grouped on each detection's start time in a 120 s window.</p>
+      <ul>
+        <li>Counting every detection that overlaps the window made things worse (F1 0.874 → 0.844). Detections already running before an event are mostly background su chatter at the summit stations.</li>
+        <li>Grouping on each detection's <b>peak time</b> in a 60 s window, and weighting each station by its signal-to-noise ratio, worked. Measured without knowing the true origin time, F1 rose from 0.862 to 0.893, and px → su fell from 26% to 17%.</li>
+        <li>On events QuakeXNet never saw in training, most of the gain came from the peak-time grouping. SNR weighting added little there.</li>
+      </ul>
+    </div>
+    <div class="panel stack">
+      <h3>Test macro F1 for each association recipe (origin-blind, 2018–22 PNSN events)</h3>
+      <div class="chart" id="ch-assoc"></div>
+      <p class="cap">Each step adds to the one above it. The last row is the ghost merge from Oct 25, and catalog v2 measured 0.894 in production. The axis starts at 0.85 so the small differences are visible.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="chapter" id="gpu" data-date="Oct 7–8" data-title="Re-running detection on the GPU">
+  <div class="rail"><p class="d"><b>Oct 7–8</b>2026</p></div>
+  <div class="body">
+    <h2>Re-running detection on the GPU</h2>
+    <div class="prose">
+      <p>The new association needs each detection's peak time, which the old detection logs did not store. The old logs also mixed three code versions: of ~110k files, ~41k predate a resampling fix, ~63k predate a data-gap fix, and only ~5.5k came from current code.</p>
+      <p>A GPU rewrite of detection matches the CPU model (largest probability difference 1.4 × 10⁻³) and runs 3–6× faster. The full re-run took 22.7 h: 102,086 station-days, 94,240 processed, 10.56M detections.</p>
+    </div>
+    <dl class="why"><dt>Why</dt><dd>One consistent detection set, with peak times and SNR, under the whole catalog.</dd></dl>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="chapter" id="v2" data-date="Oct 25–27" data-title="Ghost events and catalog v2">
+  <div class="rail"><p class="d"><b>Oct 25–27</b>2026</p></div>
+  <div class="body">
+    <h2>Ghost events and catalog v2</h2>
+    <div class="prose">
+      <p><b>Ghosts.</b> On a PNSN blast (uw 30148), peak-time grouping made the right px event, but also a second "su" event just before it. The envelopes show the ground shook only once. The extra group is made of the same stations seeing the blast at the edge of their 100 s window. We measured ~8 such ghosts per 100 events, mostly next to blasts.</p>
+      <p><b>Fix.</b> Merging a group into the next one by shared stations alone removed real events as fast as ghosts. Adding an energy check worked: merge only if fewer than 3 of the group's stations rise above 3× their own noise before the next event. On test, ghosts fell from 10.4 to 1.1 per 100 events, 95% of real preceding events were kept, and F1 rose from 0.893 to 0.899.</p>
+      <p><b>Catalog v2.</b> This needed continuous 1 s envelopes for every station-day. The production run produced <b>1,554,691 events</b> (su 703k, eq 615k, px 237k), with test F1 0.894. Approved as the final association on Oct 27.</p>
+    </div>
+    <dl class="why"><dt>Still open</dt><dd>Association was now solid, but the labels still came from QuakeXNet v3 station votes. Summit px stayed (8.4% of summit events in v2). The next question was why the station classifier does this.</dd></dl>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="chapter" id="why" data-date="Oct 27" data-title="Why QuakeXNet confuses px and su">
+  <div class="rail"><p class="d"><b>Oct 27</b>2026</p></div>
+  <div class="body">
+    <h2>Why QuakeXNet confuses px and su</h2>
+    <div class="prose">
+      <p><b>An onset-position shortcut.</b> In training, every 100 s window starts 5–40 s before the P onset. In continuous data the onset can be anywhere. Shifting test windows showed it: px with the onset in the trained range are 85% px, but coda-only px windows are 62% su. su is the only class trained on long, decaying signals, so anything that looks like a tail becomes su.</p>
+      <p><b>Scores were partly in-sample.</b> Training split by trace, not by event. 96% of the 2010–17 PNSN su used in our tests were in QuakeXNet's training set. On unseen events F1 drops from 0.903 to 0.841. The px → su rate is ~25% whether or not the event was seen, so retraining on the same labels alone would not fix it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="chapter" id="retrain" data-date="Oct 27–29" data-title="Retraining QuakeXNet: nine versions">
+  <div class="rail"><p class="d"><b>Oct 27–29</b>2026</p></div>
+  <div class="body">
+    <h2>Retraining QuakeXNet: nine versions, one gate</h2>
+    <div class="prose">
+      <p><b>v4</b> placed the onset anywhere in the window. It fixed the shift problem (macro F1 on shifted test windows 0.52 → 0.81). But on continuous summit data it turned su into px: at OBSR the px share went from 0.10 to 0.68. We stopped its full detection run at 64%.</p>
+      <p>The cause was an SNR shortcut. Training su are high-SNR (median 31 dB vs 24 dB for px), and below 15 dB there are 1,212 px against 382 su. So the model learned "weak and not an earthquake means px".</p>
+      <p>We then tried one fix per version and scored each on a <b>summit gate</b>: 96 station-days of continuous data at summit stations, measuring the px share of px + su detections. Summit px should be near zero. The box below explains each test.</p>
+    </div>
+
+    <div class="panel tests stack" id="tests">
+      <p class="eyebrow">Test datasets</p>
+      <h3 style="font-size:20px">How every version from v4 to v13 was scored</h3>
+      <div class="prose"><p>Each version went through the same tests. They were split by <b>year</b>: the model trains only on events before 2021 and is tested on 2021–22, so no test event was ever seen in training. Each test catches a different failure. v4 passed the first test and still failed at the summit, which is why the gate exists.</p>
+        <p><b>Why split by event, not by trace.</b> One event is recorded at many stations, and its traces are alike: same source, same moment, same path out of the source. If some of an event's traces go to training and others to testing, the model has already seen that event when it is tested, so the score measures memory, not skill. The original QuakeXNet was split by trace, which is why our earlier scores were partly in-sample (<a href="#why">Oct 27 chapter</a>). Here every trace of an event goes to the same side.</p>
+        <p><b>Why split by time as well.</b> Events close in time are not independent either. A swarm repeats near-identical waveforms for days, a quarry blasts on a schedule, stations get new instruments and new noise, and analysts' labelling habits drift. A random split by event would still put a test event's swarm-mates and same-week blasts in training, and the score would again be too high. Testing on later years is also how the model is used: on data from years it has never seen. Validation (used only to pick the best training epoch) is split by event inside the pre-2021 data.</p></div>
+
+
+      <h3>Where the data come from, by year</h3>
+      <div class="chart" id="ch-years"></div>
+      <div class="legend"><span><i style="background:var(--eq)"></i>eq</span><span><i style="background:var(--px)"></i>px</span><span><i style="background:var(--su)"></i>su</span><span>shaded = held out for testing</span></div>
+      <p class="cap">Traces per onset year in the retraining set (PNWML: ComCat eq and px, "exotic" su, all with analyst picks). Training and validation use events before 2021 (validation = a fixed 15% of events, chosen by event ID hash). Test = every 2021–22 event. The exotic su catalog has no 2022 events, so all test su are from 2021. The markers show where the summit gate weeks and Tests A and B sit in time.</p>
+
+      <h3 id="t1" style="scroll-margin-top:16px">Test 1 · the held-out test split</h3>
+      <div class="two">
+        <div class="stack">
+          <p>What is in it: <b class="num" id="t1-n"></b>. They come from <b id="t1-sta"></b> stations across the Pacific Northwest, plus <b id="t1-noise"></b> noise traces from the same years. The darker part of each bar is at Rainier stations.</p>
+          <div class="chart" id="ch-t1comp"></div>
+          <p class="cap">Only about one trace in six is at a Rainier station, and these events are analyst-picked, so mostly clear and strong. That is the blind spot: the small, short summit su that the catalog mislabels are almost absent.</p>
+        </div>
+        <div class="stack">
+          <p><b>1a · Onset shift</b> (<code>evaluate.py</code>). Every test trace is cut 25 times, with the onset from −30 s to +90 s in 5 s steps. v3 was trained with the onset only at 5–40 s, so outside that range it called most blasts su.</p>
+          <div class="chart" id="ch-shift"></div>
+          <p class="cap">Share of true px called su, by where the onset sits in the 100 s window. Shaded = v3's training range. Macro F1 over all positions: v3 <span id="sh-f3"></span>, v4 <span id="sh-f4"></span>.</p>
+        </div>
+      </div>
+      <div class="stack">
+        <p><b>1b · Burial in noise</b> (<code>eval_snr.py</code>). Each test window (onset at −10, 0, 10, 25, 40 or 60 s) gets a random 100 s cut of a PNWML noise trace from the same test years added to all three components, scaled so the event's peak sits a fixed 5, 8, 12, 16, 20 or 30 dB above the new noise floor. SNR is measured on Z, 1–20 Hz: peak 1 s power in the first 60 s after the onset over mean noise power. The trace's own pre-onset noise is counted in the floor, and events already weaker than the target are skipped. This turns strong analyst events into weak ones. It was added after v4 to measure how often a weak su is called px, the error the gate saw at the summit.</p>
+        <p class="cap"><b>Caveat on the noise.</b> PNWML "noise" means no catalogued event, not checked to be quiet. A later check without QuakeXNet (<code>noise_clean.py</code>: amplitude spikes and STA/LTA, a phase picker, long-period drift) flags 59% of the 3,270 test-year noise traces (39% transients, 6% picker hits, 34% drift). Burying in only the clean traces moves the numbers a few points (12 dB su called px: v3 9% → 7%, v6 20% → 23%) but does not change the ranking. v10 and v11 below were scored with the clean noise, the rest with all of it.</p>
+        <div class="seg" role="group" aria-label="Models shown" id="snr-seg"></div>
+        <div class="two">
+          <div class="stack"><p class="eyebrow">true su: share called px (lower is better)</p><div class="chart" id="ch-snr-supx"></div></div>
+          <div class="stack"><p class="eyebrow">true px: share called su (lower is better)</p><div class="chart" id="ch-snr-pxsu"></div></div>
+        </div>
+        <p class="cap">Same measure as the gate: of the su the model called px or su, the share it called px (events it missed entirely, called noise, are left out). Right: the mirror for blasts. <span id="snr-cap"></span> v3 rarely calls weak su px but calls many blasts su; v4 fixed the blasts and broke weak su. Click a model to add or remove it. v4 and v5 were scored on the counts version of the data, v6 onward on velocity (instrument response removed); the test events are the same.</p>
+      </div>
+
+      <h3 id="t2" style="scroll-margin-top:16px">Test 2 · the summit gate</h3>
+      <div class="stack">
+        <div class="stack">
+          <p>Five summit stations (OBSR, RCS, STAR, RCM, PR04) over three weeks in different seasons and years: <b>15–22 Jan 2014</b>, <b>1–8 Jun 2016</b>, <b>1–8 Jul 2019</b>. Each model runs the full detection pipeline on the continuous data, as in production. There are no labels. Rainier's summit has no quarries, so every px detection is an error, and we score the <b>px share of px + su detections</b>.</p>
+          <p>Why this test matters: it is the only one that looks like the catalog. It covers every detection, weak or strong, at the stations where the error lives.</p>
+          <p class="cap">Two limits. (1) The gate does not check eq, so a model could pass by calling everything su. That is why the su count is tracked alongside, and why Tests A and B come later. (2) PR04 has only 8 days and few su.</p>
+        </div>
+        <div class="stack">
+          <div class="seg" role="group" aria-label="Model" id="gate-seg"></div>
+          <div class="chart" id="ch-gategrid"></div>
+          <div class="legend" id="gate-legend"></div>
+          <p class="cap" id="gate-cap"></p>
+          <p class="cap"><b>Why STAR looks dark in July 2019 under v13.</b> The share is computed from very few detections. Over the 8 days, v13 has only 17 px and 13 su at STAR (px share 57%). In Jan 2014 it has 25 px and 400 su (6%). Most of the 17 px are not blasts. They are weak (median max prob 0.58, median SNR ≈ 3, right at the decision threshold) and repeat at the same clock time each day: 4 at 09:33–09:36 local on 3, 6, 7 and 8 Jul, and 2 at 16:05 on 2 and 5 Jul. That points to a daily noise source near the station. One call at 22:23 on 4 Jul (prob 0.88) is likely fireworks. Only the pair at 12:02 and 12:06 on 2 Jul is strong (SNR ≈ 450) and still needs a waveform check. v12 called 29 px on the same days, so v13 has fewer px, not more. Eight summer days are too few to show a post-2019 trend.</p>
+        </div>
+      </div>
+
+      <h3>The tests side by side</h3>
+      <div class="tw"><table>
+        <thead><tr><th>Test</th><th>Data</th><th>Labels from</th><th>Catches</th><th>Misses</th></tr></thead>
+        <tbody>
+          <tr><td><b>1a</b> onset shift</td><td>2021–22 test split, 5,723 traces</td><td>PNSN analysts</td><td>The onset-position shortcut (px coda → su)</td><td>Weak events, the summit</td></tr>
+          <tr><td><b>1b</b> noise burial</td><td>Same traces at 5–30 dB</td><td>PNSN analysts</td><td>"Weak means px" (su → px at low SNR)</td><td>Real summit su are shorter than buried test su</td></tr>
+          <tr><td><b>2</b> summit gate</td><td>96 station-days, 5 summit stations</td><td>None (px impossible)</td><td>The catalog's actual error, on continuous data</td><td>eq accuracy; any accuracy away from the summit</td></tr>
+          <tr><td><b>A</b> analyst events</td><td>748 PNSN events at Rainier, 2021–22</td><td>PNSN analysts</td><td>Accuracy at Rainier, all three classes</td><td>Weak events (analysts label few)</td></tr>
+          <tr><td><b>B</b> summit events</td><td>1,000 random catalog events ≤ 5 km of the summit, 2021–22</td><td>None (px impossible)</td><td>Summit px at event level, weak events included</td><td>eq vs su</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="panel stack">
+      <h3>Summit gate: px share of px + su detections (96 station-days)</h3>
+      <div class="chart" id="ch-gate"></div>
+      <p class="cap">Lower is better. v3 is the deployed model at the time. v4 was checked per station rather than on this gate. Only v13 passes.</p>
+    </div>
+    <div class="tw panel" style="padding:4px 8px"><table id="tb-gate"></table></div>
+    <dl class="why"><dt>Lesson</dt><dd>After v12 we stopped adding training knobs. None of them targeted a measured cause, and none beat v6. The next step was to find out what the model actually uses.</dd></dl>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="chapter" id="cause" data-date="Oct 29–30" data-title="The root cause: training su are long, summit su are short">
+  <div class="rail"><p class="d"><b>Oct 29–30</b>2026</p></div>
+  <div class="body">
+    <h2>The root cause: training su are long, summit su are short</h2>
+    <div class="prose">
+      <p>We compared physical features (duration, spectrum, timing) of summit events with the training classes, and ran three phase pickers (PhaseNet STEAD, PhaseNet volcano, and the surfcat su picker).</p>
+    </div>
+    <div class="two">
+      <div class="panel stack">
+        <h3>Duration</h3>
+        <div class="chart" id="ch-dur"></div>
+        <p class="cap">Median Z-component duration. Only 17% of training su are shorter than 8 s, against 68% of summit su.</p>
+      </div>
+      <div class="panel stack">
+        <h3>Phase pickers: near stations with both P and S</h3>
+        <div class="chart" id="ch-pick"></div>
+        <p class="cap">PhaseNet (volcano) P and S both picked, share of near stations.</p>
+      </div>
+    </div>
+
+    <h3>How duration, spectrum and timing were measured</h3>
+    <div class="panel stack">
+      <p class="cap">Code: <code>src/su_features.py</code>, run by <code>src/retrain/px_diag.py</code> on the vertical component only. Every trace is cut from 20 s before the onset to 80 s after, as ground velocity at 50 Hz. The four families: <b>training su</b> and <b>training px</b> are the PNWML retraining traces (onset = analyst pick). <b>Summit su</b> and <b>summit px</b> are what model v6 detected at the five summit stations in the gate weeks (onset found on the waveform, step 1). Click any trace in the grid below to draw it here.</p>
+      <div class="wfh" id="cw-head"></div>
+      <div class="chart" id="ch-cw"></div>
+      <div class="legend"><span><i style="background:var(--ink2)"></i>waveform, 1–20 Hz</span><span><i style="background:var(--accent)"></i>sliding RMS (row 1) / envelope (row 2)</span><span><i style="background:var(--bad)"></i>threshold</span><span><i style="background:var(--muted)"></i>noise level</span><span><i style="background:var(--accentbg);border:1px solid var(--line)"></i>noise window / duration / event window</span></div>
+      <ol class="steps">
+        <li><b>Clean and filter.</b> Remove mean and linear trend, 5% taper, 4-pole zero-phase bandpass 1–20 Hz (below 1 Hz is microseism, above 20 Hz is mostly site noise).</li>
+        <li><b>Onset (summit only).</b> <code>detect_onset</code> slides a 5 s RMS window in 1 s steps over the 110 s around the detection. Noise = 20th percentile of that RMS profile. The onset is the last time before the RMS peak that the profile was below 2 × noise. SNR = 20 log₁₀(RMS peak / noise). The onset is the start of that 5 s window, so it sits up to a few seconds before the first clear energy. Training traces use the analyst pick instead.</li>
+        <li><b>Envelope.</b> |Hilbert transform| smoothed with a 0.5 s moving average. Noise floor = median envelope from −20 to −5 s (the shaded window in row 1).</li>
+        <li><b>Duration.</b> Threshold = the larger of 2 × noise floor and 10% of the envelope peak. Duration is the unbroken stretch around the peak where the envelope stays above it (shaded in row 2). The 10% floor stops strong events from being measured into their faint coda, so duration is comparable across SNR.</li>
+        <li><b>Spectrum.</b> Welch PSD (4 s segments, 50% overlap) of the event window only: the duration span plus 1 s each side (dashed lines in row 2), so pre-event noise does not dilute it. Peak frequency = the 1–20 Hz bin with the most power. Resolution is 0.25 Hz.</li>
+        <li><b>Timing.</b> Hour of day of the onset (training: the ComCat origin time), in local time taken as UTC − 8 with no daylight saving, which is good enough for a day/night split. Night = 20:00–06:00.</li>
+      </ol>
+    </div>
+
+    <h3>Representative traces from each family</h3>
+    <div class="panel stack">
+      <p class="cap" id="cw-pickcap"></p>
+      <div id="cw-fams" class="stack"></div>
+    </div>
+
+    <div class="panel stack">
+      <h3>Timing: hour of day</h3>
+      <div class="chart" id="ch-cwhour"></div>
+      <div class="legend" id="cw-hourleg"></div>
+      <p class="cap">Share of each family's traces by local hour (UTC − 8). Shaded = night (20:00–06:00). Training px are quarry blasts, set off in working hours, with almost none at night. Natural su (training and summit) run around the clock. Summit px have the same flat day/night spread as summit su, so they are not blasts.</p>
+    </div>
+    <div class="prose">
+      <ul>
+        <li><b>Summit px are not blasts.</b> 42% happen at night, the same as summit su. Training px are 1% night. Day and night summit px have identical features.</li>
+        <li><b>Summit px look like summit su.</b> Their spectra peak at 3.1–3.5 Hz, like su. Training px peak at 1.8–2 Hz, the signature of distant quarry blasts (training px are a median 224 km from Rainier).</li>
+        <li><b>The pickers cannot tell summit px from summit su,</b> and neither looks like an earthquake. For earthquakes, S − P grows with distance (0.106 s/km) and P moveout is fast and clean (~7 km/s, correlation 0.98). For summit px and su, S − P is flat with distance (0.02–0.07 s/km) and moveout is slow (3–4 km/s, correlation 0.7–0.8). That fits a shallow surface source.</li>
+      </ul>
+      <p>So the training su class covers long events (rockfalls, large surface events), and the short summit population was missing from it. The model learned "short and not an earthquake means px". A simple boosted-tree model trained on physical features makes the same mistake (48% of summit su called px-like). The problem is in the training labels, not the network.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="chapter" id="v13" data-date="Oct 30" data-title="Fixing the data: curated summit su and v13">
+  <div class="rail"><p class="d"><b>Oct 30</b>2026</p></div>
+  <div class="body">
+    <h2>Fixing the data: curated summit su and v13</h2>
+    <div class="prose">
+      <p><b>Curated set.</b> We took 3,994 catalog events within 5 km of the summit (2010–22), excluding anything within 60 s of a PNSN earthquake. The labels came from physics, not from QuakeXNet. Events were dropped as earthquake-like if PhaseNet saw a clear S at ≥ 5 stations or the surfcat picker saw an earthquake at ≥ 2. They were dropped as weak if fewer than 3 stations were above 10 dB. The rest became summit su: 15,632 traces from 3,098 events. Their median duration is 8.4–9 s, against 16.9 s for training su.</p>
+      <p><b>Cheap test first.</b> Before retraining, a boosted-tree model showed that adding these events to su cut summit → px from 0.46 to 0.18, at a cost in px recall (0.88 → 0.80).</p>
+      <p><b>v13</b> is the v6 recipe plus the curated summit su (pre-2021 only; 2021–22 kept for testing). It is the first model to pass the gate: summit px share 0.34 → 0.12, and su detections up from 4,676 to 6,969. On the original test set macro F1 is unchanged (0.771 → 0.776). The cost is more px → su at low SNR (0.06 → 0.11 at 8–12 dB).</p>
+      <p><b>Remaining weakness.</b> On a Rainier benchmark built from non-model evidence, v13 still calls su px at stations 7–15 km from the summit (PARA 64%, PANH 62%, SIFT 76%). A single station's waveform does not know the source distance.</p>
+    </div>
+    <dl class="why"><dt>Next idea</dt><dd>Decide at the event level, using what the network as a whole sees: how amplitude falls off across stations, and whether pickers find P and S.</dd></dl>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="chapter" id="event" data-date="Oct 30 – Nov 1" data-title="From station votes to an event-level classifier">
+  <div class="rail"><p class="d"><b>Oct 30 – Nov 1</b>2026</p></div>
+  <div class="body">
+    <h2>From station votes to an event-level classifier</h2>
+    <div class="prose">
+      <p>For each event we cut the waveform at all 30 stations within 22 km and compute three groups of features. A gradient-boosted tree classifies the event as eq, px or su.</p>
+      <ul>
+        <li><b>QuakeXNet:</b> per-station class probabilities, as mean, vote, and the three loudest stations.</li>
+        <li><b>Amplitude:</b> where the loudest stations are relative to the summit, how fast amplitude decays with distance, and how many stations are above noise.</li>
+        <li><b>Pickers:</b> how many stations have an S pick, an earthquake-P pick and a surface-event onset, the S − P time, and the P moveout speed.</li>
+      </ul>
+      <p>The model was trained on events before 2021 (PNSN eq 800, px 219, su 800, curated summit su 800), with class-balanced weights.</p>
+      <p><b>A circular first result, caught.</b> The first score (F1 0.957) was inflated, because picker features had also been used to define some of the test labels. We rebuilt the evaluation with two tests whose labels do not come from the pickers:</p>
+      <ul>
+        <li><b>Test A:</b> 748 PNSN analyst-labelled events from 2021–22 (eq 428, su 248, px 72). The score is macro F1.</li>
+        <li><b>Test B:</b> 1,000 random catalog events within 5 km of the summit, 2021–22, with PNSN earthquakes removed. There are no labels, but any px is wrong, so the px share is the error.</li>
+      </ul>
+    </div>
+    <div class="panel stack">
+      <h3>Each feature group added, for the old (v3) and new (v13) QuakeXNet</h3>
+      <div class="legend"><span><i style="background:var(--old)"></i>with v3 probabilities</span><span><i style="background:var(--accent)"></i>with v13 probabilities</span></div>
+      <div class="two">
+        <div class="stack"><p class="eyebrow">Test A · macro F1 (higher is better)</p><div class="chart" id="ch-ladA"></div></div>
+        <div class="stack"><p class="eyebrow">Test B · summit px share (lower is better)</p><div class="chart" id="ch-ladB"></div></div>
+      </div>
+      <p class="cap">"Station average" is the old way: the mean of per-station probabilities. Test A's axis starts at 0.80.</p>
+    </div>
+    <div class="prose">
+      <p><b>Most of the gain comes from the event-level layer, not from the new weights.</b> v3 with amplitude and pickers already reaches 0.928 and 1.1%. v13 adds a little on both tests (0.941, 0.8%). Removing a feature group from the final model costs F1 0.048 for the pickers, 0.029 for QuakeXNet and 0.009 for amplitude.</p>
+      <p><b>A fix along the way.</b> The first SNR measure (peak over median) saturated: every event had ≥ 9 stations "above 10 dB". We replaced it with pre-event RMS noise against the event's RMS, so "weak" now means ≤ 3 stations above 10 dB.</p>
+      <p><b>Weak earthquakes.</b> Weak PNSN eq were often called su (45%). These turned out to be regional: median 80 km away, 99% beyond 22 km. Within 22 km, eq recall is 0.96–0.97.</p>
+    </div>
+    <div class="panel stack">
+      <h3>Test A: where each analyst class goes</h3>
+      <div class="two" id="cm"></div>
+      <p class="cap">Rows are the analyst label, columns the model's label, shares of each row. Old = v3 station average. New = event-level classifier.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="chapter" id="checks" data-date="Nov 1–2" data-title="Checks before deploying">
+  <div class="rail"><p class="d"><b>Nov 1–2</b>2026</p></div>
+  <div class="body">
+    <h2>Checks before deploying</h2>
+    <div class="prose">
+      <p><b>Does it now confuse summit eq and su?</b> On PNSN analyst events within 5 km of the summit (leave-one-year-out), eq stay eq 94.6% of the time (n = 353) and su stay su 98.3% (n = 472). The summit eq it calls su are shallow: median depth −1.8 km (above sea level), against 1.0 km for those it calls eq. These may be icequakes that PNSN located as earthquakes.</p>
+      <p><b>Does it lose real blasts?</b> All 291 PNSN px events from 2010–22, leave-one-year-out:</p>
+    </div>
+    <div class="panel stack">
+      <h3>Where real PNSN blasts go, by event strength</h3>
+      <div class="legend"><span><i style="background:var(--px)"></i>px</span><span><i style="background:var(--su)"></i>su</span><span><i style="background:var(--eq)"></i>eq</span><span>lighter bar = old v3 station average, full colour = new classifier</span></div>
+      <div class="chart" id="ch-pxfate"></div>
+      <p class="cap">Strength = stations above 10 dB. 98% of these blasts are more than 22 km from Rainier (median 37 km).</p>
+    </div>
+    <div class="prose">
+      <p>Strong blasts are kept (95.6% px). Weak and mid blasts leak to su a bit more than before, and px → eq rises from 1.7% to 4.8%. We accept this cost: blasts are regional and few, while the summit px error affected thousands of events.</p>
+      <p><b>Test B events the model calls eq</b> (5.5%): none match a USGS ComCat earthquake. They are weak (median 3 stations above 10 dB) and rarely have S picks. Probably not real earthquakes, but we cannot prove it.</p>
+      <p><b>Why leave-one-year-out.</b> These checks use all labelled events from 2010–22, so each year is scored by a model trained on the other twelve. All stations of one event fall in the same year, so the model never sees the event it scores, and it also never sees the weeks around it, which share the same swarms, quarry schedule and station noise.</p>
+    </div>
+    <div class="panel stack" id="wf">
+      <h3>What the classifier sees: one event from each check</h3>
+      <p class="cap">The processed waveforms that go into the features. Each row is one station within 22 km of the summit, sorted by distance from the summit. It shows vertical ground velocity (instrument response removed, 50 Hz, 1–20 Hz band-pass: the band QuakeXNet filters to). 0 s is the reference time (the analyst onset for PNSN events). Each event is the one closest to its group's median strength, not hand-picked. Labels are leave-one-year-out (Test B: the 2010–20 model).</p>
+      <div class="seg" role="group" aria-label="Example event" id="wf-seg"></div>
+      <div class="seg" role="group" aria-label="Trace scaling" id="wf-scale"></div>
+      <div id="wf-head" class="wfh"></div>
+      <div class="chart" id="ch-wf"></div>
+      <div class="legend"><span><b class="pk" style="color:var(--accent)">P</b> P pick (PhaseNet volpick ≥ 0.3)</span><span><b class="pk">S</b> S pick (≥ 0.3)</span><span><b class="pk" style="color:var(--eq)">E</b> earthquake P (surface-event picker's earthquake class, ≥ 0.5)</span><span>shaded = window where picks count as features</span></div>
+      <div class="legend"><span>QuakeXNet v13 per station:</span><span><i style="background:var(--eq)"></i>eq</span><span><i style="background:var(--px)"></i>px</span><span><i style="background:var(--su)"></i>su</span><span><i style="background:var(--grid);border:1px solid var(--line)"></i>noise</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="chapter" id="deploy" data-date="Nov 2–3" data-title="Deployment: relabelling all 1.55M events">
+  <div class="rail"><p class="d"><b>Nov 2–3</b>2026</p></div>
+  <div class="body">
+    <h2>Deployment: relabelling all 1.55M events</h2>
+    <div class="prose">
+      <p><b>Cost.</b> Running the per-event evaluation code on the whole catalog would take ~55 days and ~6.5 TB of waveforms. Instead we read each station-day once, cut every event of that day from it, and batch QuakeXNet and the pickers on the GPU. Only features are kept. This takes ~45 s for a busy 2022 day, and about 3–4 days in total.</p>
+      <p><b>Verified against the evaluation code.</b> On 60 events of a 2022 day (pnwstore) and 60 of a 2024 day (IRIS), all 120 labels match the per-event path, with probabilities within 10⁻³. Two timing bugs had to be fixed first:</p>
+      <ul>
+        <li>Parsing a whole pnwstore day file joins records across small time tears. By mid-day the data drifted 0.15 s, which changed amplitudes by up to 30%. We now parse each event window on its own.</li>
+        <li>IRIS returns only samples inside the window, while obspy keeps the nearest sample. One extra sample shifts the phase of the 50 Hz decimation and moves amplitudes by up to 35% at UW stations.</li>
+      </ul>
+      <p><b>A sanity check on six relabelled days against USGS ComCat (150 km).</b> The new model calls many catalog v2 "eq" su (111 of 225 on 2024-06-15). The v2 eq label came from QuakeXNet v3 votes, not analysts. ComCat lists only 1–5 earthquakes per day here, and v2 had 100+ "eq" per day.</p>
+    </div>
+    <div class="tw panel" style="padding:4px 8px">
+      <table>
+        <thead><tr><th>Six days, catalog v2 events</th><th class="n">n</th><th class="n">new eq</th><th class="n">new px</th><th class="n">new su</th></tr></thead>
+        <tbody>
+          <tr class="hl"><td>Matched to a ComCat earthquake</td><td class="n">29</td><td class="n">25</td><td class="n">1</td><td class="n">3</td></tr>
+          <tr><td>… of those within 60 km</td><td class="n">16</td><td class="n">16</td><td class="n">0</td><td class="n">0</td></tr>
+          <tr><td>v2 "eq" with no ComCat match</td><td class="n">616</td><td class="n">213</td><td class="n">8</td><td class="n">395</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">The 3 ComCat earthquakes called su are 60–150 km away and weak. The unmatched v2 "eq" are weak too (median 3 stations above 10 dB). PNSN may miss very small earthquakes, so ComCat cannot settle these.</p>
+    <div class="panel stack">
+      <h3>Relabel run progress <span class="verdict" id="run-state"></span></h3>
+      <div class="chart" id="ch-prog"></div>
+      <p class="cap" id="prog-cap"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="chapter" id="rush" data-date="Nov 4" data-title="A broken station: RUSH, March–June 2020">
+  <div class="rail"><p class="d"><b>Nov 4</b>2026</p></div>
+  <div class="body">
+    <h2>A broken station: RUSH, March–June 2020</h2>
+    <div class="prose">
+      <p>In the example waveforms of the <a href="#checks">Nov 1–2 chapter</a>, CC.RUSH records only spikes from <b>19 March to 16 June 2020</b>: a vertical peak of ~0.02 m/s in almost every event, against ~50 nm/s before and after. RUSH (15 km from the summit) became the "loudest" station in nearly every event of those 90 days, <b>32,507 events (2.1% of 1.55M)</b>. Dropping it there (<code>BAD_SPANS</code> in <code>src/retrain/event_net.py</code>) changed 16% of their labels and led to the <a href="#qc">systematic station check</a>, which includes this span and replaces its test numbers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="chapter" id="qc" data-date="Nov 4" data-title="Systematic station check: broken, dead and noisy stations">
+  <div class="rail"><p class="d"><b>Nov 4</b>2026</p></div>
+  <div class="body">
+    <h2>Systematic station check: broken, dead and noisy stations</h2>
+    <div class="prose">
+      <p>RUSH was found by eye. To find the others, every station is checked on every day (<span id="qc-cover"></span>; <code>src/retrain/station_qc.py</code>): its amplitude relative to the other stations of each event, and its SNR, against its own all-time normal. Days that are 1000× off (broken), 3× quieter or louder with collapsed SNR (dead, noisy) are joined into spans and left out of the features. The method is explained step by step on the <a href="https://claude.ai/artifact/UuTT4d7UCxu1rY5jpcd5JX" target="_blank" rel="noopener">Station QC page</a>.</p>
+    </div>
+    <div class="panel stack">
+      <h3>Which stations, when</h3>
+      <div class="legend"><span><i style="background:var(--bad)"></i>broken</span><span><i style="background:var(--ink2)"></i>dead</span><span><i style="background:var(--warn)"></i>noisy</span><span><i style="background:var(--grid);border:1px solid var(--line)"></i>fine</span><span>darker = more days of the month · blank = no data</span></div>
+      <div class="chart" id="ch-qc"></div>
+      <p class="cap" id="qc-cap"></p>
+    </div>
+    <div class="prose">
+      <p><b>What it found</b> (rerun on 2010–25 on 8 Nov): 83 spans, 4 broken (RUSH in 2020, LON in 2014 and 2015, PR04 in 2018), 58 dead and 21 noisy. The large ones last months:</p>
+      <ul>
+        <li><b>RVC</b> (19 km from the summit) is dead for about half of 2015, the second half of 2018 and early 2019, 100–200× quieter than usual.</li>
+        <li><b>STAR</b> (2.5 km) is dead for much of 2012, 2016 and 2018–19, about 30× quieter.</li>
+        <li><b>RER</b> (7 km) is dead for most of 2011 and much of 2012, about 7× quieter.</li>
+        <li><b>RCS</b> (2.9 km) is noisy from November 2021 to September 2022: 16× louder, with a median SNR of 1.7 dB against its usual 16 dB.</li>
+      </ul>
+      <p><b>Why RCS matters most.</b> RCS sits next to the summit. While it was noisy, it was among the three "loudest" stations in 98% of events, against 45% in early 2021. So the model saw nearly every 2022 event as close to the summit, which is evidence for su. Test A and Test B are both from 2021–22, so the tests were affected too.</p>
+    </div>
+    <div class="panel stack">
+      <h3>The tests with no stations dropped, with RUSH dropped, and with every bad span dropped</h3>
+      <div class="tw"><table id="qc-tab"></table></div>
+      <p class="cap">"Range" = 10 refits, each on a random 95% of the training events. 1,180 of the 2,619 training events and 308 of the 1,241 test events have at least one dropped station.</p>
+    </div>
+    <div class="prose">
+      <p><b>What changed.</b> Test A improves beyond the refit noise (F1 0.941 → 0.946, range 0.943–0.948). The 2022 Test A earthquakes called su drop from 12.4% to 8.3%, close to 2021's 5.7%. The loudest stations of 2022 summit events now sit 7.7 km from the summit (median), as in 2021, instead of 4.9 km. Summit px stays within its refit range.</p>
+      <p><b>One thing got worse.</b> More Test B summit events are called eq: 5.5% → 9.1%, in both years. These have no analyst label. The earlier ones matched no ComCat earthquake, so this is probably more error, not more earthquakes.</p>
+      <p><b>For the catalog,</b> <span id="qc-touch"></span> The test numbers above were measured with the 75 spans of 2010–22; the 8 Nov rerun added 10 spans in 2023–25 and relabelled the 90 affected days without retraining.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="chapter" id="next" data-date="Next" data-title="Open risks and next steps">
+  <div class="rail"><p class="d"><b>Next</b></p></div>
+  <div class="body">
+    <h2>Open risks and next steps</h2>
+    <div class="two">
+      <div class="panel stack">
+        <h3>Open risks</h3>
+        <ul>
+          <li><b>Weak events are unvalidated.</b> Analyst summit events are almost all mid or strong. On Test A, only 27 events are weak (F1 0.24 old, 0.24 new).</li>
+          <li><b>eq → su is not improved</b> (7.9% → 8.6% on Test A). Part of it is shallow summit eq that may really be icequakes.</li>
+          <li><b>Mid-strength Test A events got worse</b> (F1 0.88 → 0.68, n = 34). The sample is small, but we are watching it.</li>
+          <li><b>Weak regional earthquakes</b> beyond 22 km are called su about half the time.</li>
+          <li><b>Labels of weak events are unstable.</b> Retraining after the RUSH fix changed only 154 of 2,619 training events, yet it changed 9.7% of labels on unaffected days (Jul–Aug 2020). Test scores barely moved, so the flips are in events the tests barely cover, most likely weak ones.</li>
+          <li><b>Amplitude features carry sampling-phase noise</b> of up to ~35% at UW stations. This is also in the training data.</li>
+        </ul>
+      </div>
+      <div class="panel stack">
+        <h3>Next steps</h3>
+        <p>The relabel run, station check and first validation are done. Current work and next steps are tracked on the <a href="https://claude.ai/artifact/KYMn6mYJmDzUKraGQw8XL6" target="_blank" rel="noopener">Rainier Catalog Status</a> page, and validation results on <a href="https://claude.ai/artifact/LKyrd7RGB1KmDsYxrDcAE3" target="_blank" rel="noopener">Rainier Catalog Validation</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel stack" id="earlier">
+  <h3>Earlier dashboards</h3>
+  <p class="cap">The chapters above summarise these pages. Open them for the original interactive figures.</p>
+  <ul>
+    <li><a href="https://claude.ai/artifact/WHuEuQUzKtwC4jJJj9diLj" target="_blank" rel="noopener">Rainier Event Association</a>: association explainer, ghost merge (25–27 Oct)</li>
+    <li><a href="https://claude.ai/artifact/TPnScxHS1h8YAJyKLb4NAq" target="_blank" rel="noopener">QuakeXNet Event Labelling</a>: labelling walkthrough, GPU re-run, shift test (3–27 Oct)</li>
+    <li><a href="https://claude.ai/artifact/RGMoy5zNMSqnDMJDBbDFy8" target="_blank" rel="noopener">Rainier Summit px Review</a>: evidence that summit px are small surface events (3 Oct)</li>
+    <li><a href="https://claude.ai/artifact/YQuQLvdDagfWFbPFr9MMN5" target="_blank" rel="noopener">Event classifier report card</a>: Tests A and B, confusion tables (1 Nov)</li>
+  </ul>
+</section>
+
+<footer>Built <span id="built"></span>. Numbers come from the evaluation reports in <code>/data/wsd01/ak287/event_net</code>, the model report card (<code>src/retrain/dash_data.py</code>) and the relabel run in <code>/data/wsd01/ak287/relabel</code>. Rebuild with <code>dashboard/association/build_report.py</code>.</footer>
+</div>
+
+<script>
+const D=/*__DATA__*/;
+const NS="http://www.w3.org/2000/svg";
+const $=s=>document.querySelector(s);
+const pct=(v,d=1)=>(100*v).toFixed(d)+"%";
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function svg(host,w,h){host.innerHTML="";return el("svg",{viewBox:`0 0 ${w} ${h}`,role:"img"},host)}
+function tip(node,text){el("title",{},node,text)}
+
+// horizontal bars from zero (or a dot plot when lo > 0). rows: {label, value, color, note, strong}
+function hbars(host,rows,{lo=0,hi=1,ticks=[],fmt=v=>v,labelW=210,w=640,rowH=28,dot=false}){
+  const h=rows.length*rowH+26, x0=labelW, x1=w-58, sx=v=>x0+(x1-x0)*(v-lo)/(hi-lo);
+  const s=svg(host,w,h);
+  ticks.forEach(t=>{el("line",{x1:sx(t),x2:sx(t),y1:0,y2:h-22,class:"gridl"},s);el("text",{x:sx(t),y:h-6,"text-anchor":"middle",class:"tick"},s,fmt(t))});
+  rows.forEach((r,i)=>{
+    const y=i*rowH+4, cy=y+rowH/2-2;
+    el("text",{x:x0-10,y:cy+4,"text-anchor":"end","font-weight":r.strong?"600":"400"},s,r.label);
+    const g=el("g",{},s);
+    if(dot){el("line",{x1:sx(lo),x2:sx(r.value),y1:cy,y2:cy,class:"gridl"},g);el("circle",{cx:sx(r.value),cy,r:6,fill:r.color},g)}
+    else el("rect",{x:x0,y:cy-8,width:Math.max(2,sx(r.value)-x0),height:16,rx:3,fill:r.color},g);
+    el("text",{x:sx(r.value)+(dot?12:6),y:cy+4,class:"val"},g,fmt(r.value));
+    el("rect",{x:0,y,width:w,height:rowH,fill:"transparent"},g);
+    tip(g,`${r.label}: ${fmt(r.value)}${r.note?" · "+r.note:""}`);
+  });
+}
+
+// tiles
+const T=[
+  ["Summit px share (Test B, 1,000 events)","9.4%","1.5%","old v3 station average → new classifier, after the Nov 4 station check"],
+  ["Test A macro F1 (748 PNSN analyst events)","0.915","0.946","2021–22, none used in training"],
+  ["Analyst su called px (Test A)","3.6%","0%","the error that started this"],
+];
+const done=D.progress.reduce((a,p)=>a+p.events_done,0), tot=D.progress.reduce((a,p)=>a+p.events,0);
+$("#tiles").innerHTML=T.map(([k,a,b,s])=>`<div class="tile"><span class="k">${k}</span><span class="v"><span class="from">${a} →</span> ${b}</span><span class="s">${s}</span></div>`).join("")+
+  `<div class="tile"><span class="k">Catalog relabelled so far</span><span class="v">${pct(done/tot,0)}</span><span class="s">${done.toLocaleString()} of ${tot.toLocaleString()} events · ETA ~Nov 6</span></div>`;
+$("#built").textContent=D.built; $("#built-short").textContent=new Date(D.built.slice(0,10)+"T12:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
+
+// timeline index
+$("#toc").innerHTML=[...document.querySelectorAll(".chapter")].map(c=>`<li><a href="#${c.id}"><span class="d">${c.dataset.date}</span><span>${c.dataset.title}</span></a></li>`).join("");
+
+// association ladder
+hbars($("#ch-assoc"),[
+  {label:"Production (start time, 120 s)",value:.862,color:"var(--old)"},
+  {label:"Peak time, 60 s",value:.879,color:"var(--accent)"},
+  {label:"+ SNR, origin windows",value:.884,color:"var(--accent)",note:"needs the true origin, not usable in production"},
+  {label:"+ SNR around each detection",value:.893,color:"var(--accent)"},
+  {label:"+ ghost merge with energy check",value:.899,color:"var(--accent)",strong:true,note:"Oct 25; production catalog v2 measured 0.894"},
+],{lo:.85,hi:.905,ticks:[.85,.86,.87,.88,.89,.9],fmt:v=>v.toFixed(3),dot:true,labelW:230});
+
+// test datasets box
+(function(){
+  const X=D.tests, C={eq:"var(--eq)",px:"var(--px)",su:"var(--su)"};
+  // data by year: stacked columns, test years shaded, gate weeks and Tests A/B marked
+  {
+    const Y=X.split.per_year, w=900, h=250, x0=48, x1=w-10, y0=34, y1=h-26, bw=(x1-x0)/Y.length;
+    const mx=Math.max(...Y.map(r=>r.eq+r.px+r.su)), top=Math.ceil(mx/1000)*1000, sy=v=>y1-(y1-y0)*v/top;
+    const s=svg($("#ch-years"),w,h);
+    const ti=Y.findIndex(r=>r.year>=2021);
+    el("rect",{x:x0+ti*bw,y:y0-30,width:(Y.length-ti)*bw,height:y1-y0+30,fill:"var(--accentbg)"},s);
+    el("text",{x:x0+ti*bw+6,y:y0-16,class:"val"},s,"TEST");
+    el("text",{x:x0+4,y:y0-16,class:"tick"},s,"train + validation: everything before 2021");
+    for(let v=0;v<=top;v+=1000){el("line",{x1:x0,x2:x1,y1:sy(v),y2:sy(v),class:"gridl"},s);el("text",{x:x0-6,y:sy(v)+4,"text-anchor":"end",class:"tick"},s,v?(v/1000)+"k":"0")}
+    Y.forEach((r,i)=>{
+      let acc=0; const g=el("g",{},s), x=x0+i*bw+2;
+      ["eq","px","su"].forEach(c=>{const v=r[c]; if(v){el("rect",{x,y:sy(acc+v)+1,width:bw-4,height:Math.max(0,sy(acc)-sy(acc+v)-2),fill:C[c],rx:1.5},g)} acc+=v});
+      el("rect",{x:x0+i*bw,y:y0,width:bw,height:y1-y0,fill:"transparent"},g);
+      tip(g,`${r.year}: eq ${r.eq.toLocaleString()} · px ${r.px.toLocaleString()} · su ${r.su.toLocaleString()} traces${r.year>=2021?" (test)":""}`);
+      if(r.year%2===0||r.year===2021)el("text",{x:x0+i*bw+bw/2,y:h-8,"text-anchor":"middle",class:"tick"},s,r.year);
+    });
+    const mark=(yr,label)=>{const i=Y.findIndex(r=>r.year===yr), cx=x0+i*bw+bw/2;
+      el("path",{d:`M${cx-5},${y0-12} L${cx+5},${y0-12} L${cx},${y0-4} Z`,fill:"var(--ink)"},s);
+      el("text",{x:cx,y:y0-16,"text-anchor":"middle",class:"tick"},s,label)};
+    mark(2014,"gate");mark(2016,"gate");mark(2019,"gate");
+    el("text",{x:x0+(ti+1)*bw,y:y0+12,"text-anchor":"middle",class:"tick"},s,"Tests A, B");
+  }
+  // test 1 composition
+  {
+    const R=X.split.test, tot=R.reduce((a,r)=>a+r.traces,0), ev=R.reduce((a,r)=>a+r.events,0);
+    $("#t1-n").textContent=`${tot.toLocaleString()} traces from ${ev.toLocaleString()} events`;
+    $("#t1-sta").textContent=X.split.stations; $("#t1-noise").textContent=X.split.noise_test.toLocaleString();
+    const w=460, rowH=46, h=R.length*rowH+24, x0=40, x1=w-120, mx=Math.max(...R.map(r=>r.traces)), sx=v=>x0+(x1-x0)*v/mx;
+    const s=svg($("#ch-t1comp"),w,h);
+    R.forEach((r,i)=>{
+      const y=i*rowH+8, g=el("g",{},s);
+      el("text",{x:x0-8,y:y+15,"text-anchor":"end","font-weight":"600"},s,r.cls);
+      el("rect",{x:x0,y,width:sx(r.traces)-x0,height:20,rx:3,fill:C[r.cls],opacity:.35},g);
+      el("rect",{x:x0,y,width:Math.max(2,sx(r.rainier_traces)-x0),height:20,rx:3,fill:C[r.cls]},g);
+      el("text",{x:sx(r.traces)+6,y:y+15,class:"val"},g,r.traces.toLocaleString());
+      el("text",{x:x0,y:y+35,class:"tick"},g,`${r.events.toLocaleString()} events · at Rainier: ${r.rainier_traces} traces, ${r.rainier_events} events`);
+      el("rect",{x:0,y,width:w,height:rowH,fill:"transparent"},g);
+      tip(g,`${r.cls}: ${r.traces} traces (${r.events} events); at Rainier stations ${r.rainier_traces} traces (${r.rainier_events} events)`);
+    });
+  }
+  // line chart over categorical x. series: {name, color, dash, width, values}
+  function lines(host,xs,series,{w=460,h=230,lo=0,hi=1,ticks=[0,.25,.5,.75,1],fmt=v=>pct(v,0),band=null,xlab=""}){
+    const x0=40,x1=w-46,y0=10,y1=h-40,sx=i=>x0+(x1-x0)*i/(xs.length-1),sy=v=>y1-(y1-y0)*(v-lo)/(hi-lo);
+    const s=svg(host,w,h);
+    if(band)el("rect",{x:sx(band[0]),y:y0,width:sx(band[1])-sx(band[0]),height:y1-y0,fill:"var(--accentbg)"},s);
+    ticks.forEach(t=>{el("line",{x1:x0,x2:x1,y1:sy(t),y2:sy(t),class:"gridl"},s);el("text",{x:x0-6,y:sy(t)+4,"text-anchor":"end",class:"tick"},s,fmt(t))});
+    const every=Math.ceil(xs.length/8);
+    xs.forEach((x,i)=>{if(i%every===0||i===xs.length-1)el("text",{x:sx(i),y:y1+16,"text-anchor":"middle",class:"tick"},s,x)});
+    el("text",{x:(x0+x1)/2,y:h-4,"text-anchor":"middle",class:"tick"},s,xlab);
+    series.forEach(r=>el("path",{d:r.values.map((v,i)=>(i?"L":"M")+sx(i)+","+sy(v)).join(""),fill:"none",stroke:r.color,"stroke-width":r.width||2,"stroke-dasharray":r.dash||"","stroke-linejoin":"round"},s));
+    // end labels, pushed apart so they never overlap
+    const n=xs.length-1, lab=series.map(r=>({r,y:sy(r.values[n])+4})).sort((a,b)=>a.y-b.y);
+    lab.forEach((l,i)=>{if(i&&l.y-lab[i-1].y<12)l.y=lab[i-1].y+12});
+    lab.forEach(l=>el("text",{x:sx(n)+6,y:l.y,class:"val"},s,l.r.name));
+    // hover: nearest x shows every series' value
+    const hl=el("line",{y1:y0,y2:y1,stroke:"var(--muted)","stroke-width":1,opacity:0},s);
+    xs.forEach((x,i)=>{const g=el("rect",{x:sx(i)-(x1-x0)/(xs.length-1)/2,y:y0,width:(x1-x0)/(xs.length-1),height:y1-y0,fill:"transparent"},s);
+      tip(g,`${x}${xlab?" ("+xlab+")":""}\n`+series.map(r=>`${r.name}: ${fmt(r.values[i])}`).join("\n"));
+      g.addEventListener("mouseenter",()=>{hl.setAttribute("x1",sx(i));hl.setAttribute("x2",sx(i));hl.setAttribute("opacity",.6)});
+      g.addEventListener("mouseleave",()=>hl.setAttribute("opacity",0))});
+  }
+  const MS={v3:{color:"var(--old)",width:2.5},v4:{color:"var(--ink2)",dash:"6 4"},v5:{color:"var(--ink2)",dash:"2 3"},v6:{color:"var(--accent)",dash:"6 4"},
+            v7:{color:"var(--muted)",dash:"1 3"},v8:{color:"var(--muted)",dash:"4 2"},v9:{color:"var(--muted)",dash:"8 3 2 3"},v10:{color:"var(--muted)",dash:"3 3"},
+            v11:{color:"var(--muted)",dash:"10 4"},v12:{color:"var(--muted)",dash:"2 2"},v13:{color:"var(--accent)",width:3}};
+  // 1a onset shift
+  {
+    const pos=Object.keys(X.shift.v3.by_pos).map(Number).sort((a,b)=>a-b);
+    lines($("#ch-shift"),pos.map(p=>p+" s"),["v3","v4"].map(m=>({name:m,...MS[m],values:pos.map(p=>X.shift[m].by_pos[p])})),
+      {band:[pos.indexOf(5),pos.indexOf(40)],xlab:"onset position in window",hi:.8,ticks:[0,.2,.4,.6,.8]});
+    $("#sh-f3").textContent=X.shift.v3.macro_f1.toFixed(2); $("#sh-f4").textContent=X.shift.v4.macro_f1.toFixed(2);
+  }
+  // 1b SNR burial, model chips
+  {
+    const order=["5","8","12","16","20","30","clean"], models=["v3","v4","v5","v6","v7","v8","v9","v10","v11","v12","v13"];
+    const val=(m,k,sn)=>{const r=X.snr.find(r=>r.model===m&&String(parseFloat(r.snr)||r.snr)===sn); return r?r[k]:null};
+    let on=new Set(["v3","v4","v6","v13"]);
+    const seg=$("#snr-seg");
+    const draw=()=>{
+      // same measure as the gate: of the su called px or su, the share called px (and the mirror for px)
+      const share=(m,a,b,o)=>{const x=val(m,a,o),y=val(m,b,o); return x==null||y==null?null:x/(x+y)};
+      const ser=(a,b)=>models.filter(m=>on.has(m)).map(m=>({name:m,...MS[m],values:order.map(o=>share(m,a,b,o))})).filter(r=>r.values.every(v=>v!=null));
+      const xs=order.map(o=>o==="clean"?"clean":o+" dB");
+      lines($("#ch-snr-supx"),xs,ser("su_px","su_su"),{xlab:"SNR after burial",hi:.8,ticks:[0,.2,.4,.6,.8]});
+      lines($("#ch-snr-pxsu"),xs,ser("px_su","px_px"),{xlab:"SNR after burial",hi:.8,ticks:[0,.2,.4,.6,.8]});
+      $("#snr-cap").textContent="At 12 dB, su called px: "+["v3","v4","v5","v6","v13"].map(m=>`${m} ${pct(share(m,"su_px","su_su","12"),0)}`).join(", ")+
+        ". Blasts called su: "+["v3","v4","v6","v13"].map(m=>`${m} ${pct(share(m,"px_su","px_px","12"),0)}`).join(", ")+".";
+    };
+    models.forEach(m=>{const b=document.createElement("button");b.textContent=m;b.setAttribute("aria-pressed",on.has(m));
+      b.onclick=()=>{on.has(m)?on.delete(m):on.add(m);b.setAttribute("aria-pressed",on.has(m));draw()};seg.appendChild(b)});
+    draw();
+  }
+  // 2 summit gate: station x day grid, cell = px share, for the chosen model
+  {
+    const models=["v3","v5","v6","v7","v8","v9","v10","v11","v12","v13"], stas=["OBSR","RCS","STAR","RCM","PR04"];
+    const days=[...new Set(X.gate.v13.map(r=>r.day))].sort();
+    const seg=$("#gate-seg"); let cur="v3";
+    const w=900, cw=(w-76)/days.length, ch=34, h=stas.length*ch+58;
+    const col=v=>`color-mix(in oklab, var(--px) ${Math.round(8+92*v)}%, var(--panel))`;
+    function draw(){
+      const s=svg($("#ch-gategrid"),w,h), M={}; X.gate[cur].forEach(r=>M[r.sta+r.day]=r);
+      let gap=0;
+      days.forEach((d,j)=>{
+        if(j&&d.slice(0,4)!==days[j-1].slice(0,4))gap+=8;
+        const x=52+j*cw+gap-(gap?0:0);
+        if(j===0||d.slice(0,4)!==days[j-1].slice(0,4))el("text",{x,y:h-28,class:"tick"},s,{"2014":"Jan 2014","2016":"Jun 2016","2019":"Jul 2019"}[d.slice(0,4)]);
+        stas.forEach((st,i)=>{const r=M[st+d], y=i*ch+4;
+          if(!r){el("rect",{x:x+1,y:y+1,width:cw-6,height:ch-4,rx:2,fill:"none",stroke:"var(--grid)"},s);return}
+          const sh=r.px/Math.max(1,r.px+r.su), g=el("g",{},s);
+          el("rect",{x:x+1,y:y+1,width:cw-6,height:ch-4,rx:2,fill:col(sh)},g);
+          tip(g,`${cur} · ${st} · ${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}\npx ${r.px}, su ${r.su}, eq ${r.eq}\npx share ${pct(sh,0)}`)});
+      });
+      stas.forEach((st,i)=>el("text",{x:46,y:i*ch+22,"text-anchor":"end",class:"tick"},s,st));
+      const px=X.gate[cur].reduce((a,r)=>a+r.px,0), su=X.gate[cur].reduce((a,r)=>a+r.su,0);
+      el("text",{x:52,y:h-8,class:"val"},s,`${cur}: px share ${pct(px/(px+su),0)} · ${su.toLocaleString()} su, ${px.toLocaleString()} px detections`);
+      $("#gate-cap").textContent="Each cell is one station-day; darker = more of the px + su detections called px. Empty cells = no data that day. Hover a cell for counts. v3 is the model the catalog was built with; v13 is the one that passed.";
+    }
+    $("#gate-legend").innerHTML=[0,.25,.5,.75,1].map(v=>`<span><i style="background:${col(v)};border:1px solid var(--line)"></i>${pct(v,0)}</span>`).join("")+"<span>px share</span>";
+    models.forEach(m=>{const b=document.createElement("button");b.textContent=m;b.setAttribute("aria-pressed",m===cur);
+      b.onclick=()=>{cur=m;seg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()};seg.appendChild(b)});
+    draw();
+  }
+})();
+
+// retrain gate
+const G=[
+  ["v3","deployed model, PNWML training",.26,"base","—"],
+  ["v5","v4 + bury signals in noise",.53,"bad","reject"],
+  ["v6","v5 + remove instrument response",.34,"warn","best until v13"],
+  ["v7","v6 + balance stations",.52,"bad","reject"],
+  ["v8","v6 + real Rainier noise",.52,"bad","reject"],
+  ["v9","v8 + site augmentation",.41,"bad","reject"],
+  ["v10","v6 + cleaned noise",.35,"warn","no gain"],
+  ["v11","v6 + cleaned PNWML noise only",.48,"bad","reject"],
+  ["v12","v6 + SNR matching, component dropout, consistency",.58,"bad","reject"],
+  ["v13","v6 + curated short summit su",.12,"good","passes"],
+];
+hbars($("#ch-gate"),G.map(([v,d,x,k])=>({label:v,value:x,note:d,color:v==="v13"?"var(--su)":v==="v3"?"var(--old)":"var(--px)",strong:v==="v13"||v==="v3"})),
+  {lo:0,hi:.6,ticks:[0,.1,.2,.3,.4,.5,.6],fmt:v=>pct(v,0),labelW:60,rowH:24});
+$("#tb-gate").innerHTML=`<thead><tr><th>Model</th><th>What changed</th><th class="n">Gate px</th><th>Verdict</th></tr></thead><tbody>`+
+  [["v4","onset anywhere in the window (Oct 27)","—","bad","fails per-station check"]].concat(G).sort((a,b)=>+a[0].slice(1)-+b[0].slice(1))
+  .map(([v,d,x,k,vd])=>`<tr${v==="v13"?' class="hl"':""}><td class="mono">${v}</td><td>${d}</td><td class="n">${typeof x==="number"?pct(x,0):x}</td><td>${k==="base"?"reference":`<span class="verdict v-${k}">${vd}</span>`}</td></tr>`).join("")+"</tbody>";
+
+// duration and pickers
+hbars($("#ch-dur"),[
+  {label:"Training su",value:16.9,color:"var(--su)"},
+  {label:"Curated summit su",value:8.7,color:"var(--su)",note:"8.4–9 s by group"},
+  {label:"Summit px (strong)",value:4.8,color:"var(--px)",note:"SNR > 30 dB"},
+],{lo:0,hi:20,ticks:[0,5,10,15,20],fmt:v=>v+" s",labelW:150,w:420});
+hbars($("#ch-pick"),[
+  {label:"Summit eq",value:.83,color:"var(--eq)"},
+  {label:"Training px",value:.86,color:"var(--px)",note:"distant quarry blasts"},
+  {label:"Summit px",value:.14,color:"var(--px)"},
+  {label:"Summit su",value:.14,color:"var(--su)"},
+],{lo:0,hi:1,ticks:[0,.5,1],fmt:v=>pct(v,0),labelW:110,w:420});
+
+// root cause: how duration / spectrum / timing are measured, on real traces (src/retrain/export_cause_waveforms.py)
+(function(){
+  const C=D.cause, F=C.fam, PRE=C.pre;
+  const FAMS=[["train_su","Training su","var(--su)","4 3"],["train_px","Training px","var(--px)","4 3"],
+              ["summit_su","Summit su","var(--su)",null],["summit_px","Summit px","var(--px)",null]];
+  const tpts=(arr,t0,t1)=>arr.map((v,j)=>[t0+(t1-t0)*j/(arr.length-1),v]);
+  const path=(pts,sx,sy,ta,tb)=>{let d="";pts.forEach(([t,v])=>{if(t<ta||t>tb)return;d+=(d?"L":"M")+sx(t).toFixed(1)+","+sy(v).toFixed(1)});return d};
+  const hh=h=>h==null?"?":String(h).padStart(2,"0")+":00";
+  const meta=e=>`${e.sta} · ${e.onset.replace("T"," ")} UTC · SNR ${Math.round(e.snr)} dB`;
+  let cur=["summit_su",1];
+
+  function worked(){
+    const [k,i]=cur, e=F[k].ex[i], fam=FAMS.find(f=>f[0]===k);
+    $("#cw-head").innerHTML=`<span class="big"><span style="color:${fam[2]}">${fam[1]}</span> · ${meta(e)}</span>`+
+      `<span class="feats">duration ${e.dur} s · peak frequency ${e.pf} Hz · local hour ${hh(e.hour)}${k.startsWith("train")?` · ${e.d_note}, event ${e.event}`:""} · peak ground velocity ${(e.peak_vel*1e6).toFixed(2)} µm/s</span>`;
+    const w=900, x0=60, x1=890, ta=-20, tb=60, sx=t=>x0+(x1-x0)*(t-ta)/(tb-ta), s=svg($("#ch-cw"),w,520);
+    const wv=tpts(e.w,-PRE,C.post), env=tpts(e.env,-PRE,C.post);
+    const lab=(y,t)=>el("text",{x:0,y,"font-weight":"600"},s,t);
+    // row 1: waveform, RMS profile, onset
+    const c1=70, a1=55, y1=v=>c1-v*a1;
+    el("rect",{x:sx(-20),y:c1-a1-5,width:sx(-5)-sx(-20),height:2*a1+10,fill:"var(--accentbg)",opacity:.7},s);
+    el("path",{d:path(wv,sx,y1,ta,tb),class:"wave"},s);
+    el("path",{d:path(e.rms_t.map((t,j)=>[t,e.rms[j]]),sx,y1,ta,tb),class:"env"},s);
+    el("line",{x1:x0,x2:x1,y1:y1(2*e.rms_noise),y2:y1(2*e.rms_noise),class:"thr"},s);
+    el("line",{x1:sx(0),x2:sx(0),y1:c1-a1-5,y2:c1+a1+5,stroke:"var(--ink)","stroke-width":1.5},s);
+    el("text",{x:sx(0)+4,y:c1-a1+6,class:"tick"},s,k.startsWith("train")?"onset (analyst pick)":"onset: RMS last below 2 × noise");
+    el("text",{x:sx(-12.5),y:c1+a1+2,"text-anchor":"middle",class:"tick"},s,"noise window");
+    lab(14,"1 · onset");
+    // row 2: envelope, threshold, duration span, event window
+    const b2=290, a2=130, y2=v=>b2-v/e.peak*a2;
+    el("rect",{x:sx(e.t_lo),y:b2-a2-4,width:sx(e.t_hi)-sx(e.t_lo),height:a2+4,fill:"var(--accentbg)"},s);
+    [e.t_wa,e.t_wb].forEach(t=>el("line",{x1:sx(t),x2:sx(t),y1:b2-a2-4,y2:b2,stroke:"var(--accent)","stroke-dasharray":"3 3"},s));
+    el("path",{d:path(wv.map(([t,v])=>[t,Math.abs(v)]),sx,y2,ta,tb),class:"wave",opacity:.35},s);
+    el("path",{d:path(env,sx,y2,ta,tb),class:"env"},s);
+    el("line",{x1:x0,x2:x1,y1:y2(e.thr),y2:y2(e.thr),class:"thr"},s);
+    el("line",{x1:x0,x2:x1,y1:y2(e.noise),y2:y2(e.noise),class:"nz"},s);
+    el("line",{x1:x0,x2:x1,y1:b2,y2:b2,class:"axis"},s);
+    el("text",{x:x1,y:y2(e.thr)-4,"text-anchor":"end",style:"fill:var(--bad);font:11px var(--f-mono)"},s,
+       e.thr>2*e.noise+1e-9?"threshold = 10% of peak":"threshold = 2 × noise floor");
+    el("text",{x:(sx(e.t_lo)+sx(e.t_hi))/2,y:b2-a2-8,"text-anchor":"middle",class:"val"},s,`duration ${e.dur} s`);
+    el("text",{x:sx(e.t_wb)+4,y:b2-a2/2,class:"tick"},s,"event window (± 1 s)");
+    lab(b2-a2-8,"2 · duration");
+    for(let t=ta;t<=tb;t+=10){el("line",{x1:sx(t),x2:sx(t),y1:b2,y2:b2+4,class:"axis"},s);el("text",{x:sx(t),y:b2+16,"text-anchor":"middle",class:"tick"},s,t+" s")}
+    // row 3: spectrum of the event window
+    const f0=1, f1=20, fx0=x0, fx1=x1, fx=f=>fx0+(fx1-fx0)*(f-f0)/(f1-f0), b3=500, a3=150, y3=v=>b3-v*a3;
+    lab(b3-a3-8,"3 · spectrum");
+    for(let f=2;f<=20;f+=2){el("line",{x1:fx(f),x2:fx(f),y1:b3-a3,y2:b3,class:"gridl"},s);el("text",{x:fx(f),y:b3+16,"text-anchor":"middle",class:"tick"},s,f+" Hz")}
+    el("path",{d:e.f.map((f,j)=>(j?"L":"M")+fx(f).toFixed(1)+","+y3(e.p[j]).toFixed(1)).join("")+`L${fx(e.f[e.f.length-1])},${b3}L${fx(e.f[0])},${b3}Z`,fill:fam[2],opacity:.25},s);
+    el("path",{d:e.f.map((f,j)=>(j?"L":"M")+fx(f).toFixed(1)+","+y3(e.p[j]).toFixed(1)).join(""),fill:"none",stroke:fam[2],"stroke-width":1.6},s);
+    el("line",{x1:fx(e.pf),x2:fx(e.pf),y1:b3-a3-4,y2:b3,stroke:"var(--ink)","stroke-width":1.5},s);
+    el("text",{x:fx(e.pf)+6,y:b3-a3+8,class:"val"},s,`peak ${e.pf} Hz`);
+    el("line",{x1:fx0,x2:fx1,y1:b3,y2:b3,class:"axis"},s);
+    el("text",{x:fx1,y:b3-a3+8,"text-anchor":"end",class:"tick"},s,"Welch PSD of the event window, scaled to its maximum");
+    document.querySelectorAll(".cw-cell").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k&&+b.dataset.i===i));
+  }
+
+  // representative grid
+  $("#cw-pickcap").textContent=`For each family, the ${F.train_su.ex.length} traces closest to the family's median duration and median peak frequency (log scale), among traces with SNR ≥ ${C.snr_min} dB so the shape is visible, one per station. Each trace is scaled to its own peak, and the time axis (−5 to 35 s) is the same everywhere so durations compare directly. Shaded = measured duration. Below each trace is its spectrum, 1–20 Hz, with the peak marked.`;
+  $("#cw-fams").innerHTML=FAMS.map(([k,name,col])=>{const f=F[k];
+    return `<div class="cw-fam"><div class="h"><b style="color:${col}">${name}</b><span>n = ${f.n.toLocaleString()}</span><span>median duration ${f.med_dur} s</span><span>median peak ${f.med_pf} Hz</span><span>${pct(f.short8,0)} shorter than 8 s</span><span>${pct(f.night,0)} at night</span></div>`+
+      `<div class="cw-grid">${f.ex.map((e,i)=>`<button type="button" class="cw-cell" data-k="${k}" data-i="${i}"><div class="chart" id="cw-${k}-${i}"></div>`+
+      `<div class="m">${e.sta} · ${e.onset.slice(0,10)} · ${Math.round(e.snr)} dB<br>${e.dur} s · ${e.pf} Hz · ${hh(e.hour)} local</div></button>`).join("")}</div></div>`}).join("");
+  FAMS.forEach(([k,,col])=>F[k].ex.forEach((e,i)=>{
+    const w=300, ta=-5, tb=35, x0=4, x1=296, sx=t=>x0+(x1-x0)*(t-ta)/(tb-ta), s=svg($(`#cw-${k}-${i}`),w,128);
+    el("rect",{x:sx(e.t_lo),y:2,width:sx(e.t_hi)-sx(e.t_lo),height:70,fill:"var(--accentbg)"},s);
+    el("path",{d:path(tpts(e.w,-PRE,C.post),sx,v=>37-v*33,ta,tb),class:"wave"},s);
+    for(let t=0;t<=30;t+=10)el("text",{x:sx(t),y:84,"text-anchor":"middle",class:"tick"},s,t+" s");
+    const fx=f=>x0+(x1-x0)*(f-1)/19, y3=v=>124-v*32;
+    el("path",{d:e.f.map((f,j)=>(j?"L":"M")+fx(f).toFixed(1)+","+y3(e.p[j]).toFixed(1)).join(""),fill:"none",stroke:col,"stroke-width":1.4},s);
+    el("line",{x1:fx(e.pf),x2:fx(e.pf),y1:90,y2:124,stroke:"var(--ink)"},s);
+    el("line",{x1:x0,x2:x1,y1:124,y2:124,class:"axis"},s);
+    tip(s,`${meta(e)}\nduration ${e.dur} s, peak ${e.pf} Hz, ${hh(e.hour)} local`);
+  }));
+  $("#cw-fams").onclick=ev=>{const b=ev.target.closest(".cw-cell"); if(b){cur=[b.dataset.k,+b.dataset.i]; worked(); $("#ch-cw").scrollIntoView({behavior:"smooth",block:"center"})}};
+  worked();
+
+  // hour of day
+  const w=640, h=230, x0=44, x1=630, y0=200, sx=hr=>x0+(x1-x0)*hr/23, mx=Math.max(...FAMS.map(([k])=>Math.max(...F[k].hours)));
+  const top=Math.ceil(mx*20)/20, sy=v=>y0-(y0-10)*v/top, s=svg($("#ch-cwhour"),w,h);
+  [[0,6],[20,23]].forEach(([a,b])=>el("rect",{x:sx(a)-(a?6:0),y:10,width:sx(b)-sx(a)+(a?6:6),height:y0-10,fill:"var(--accentbg)",opacity:.7},s));
+  for(let v=0;v<=top+1e-9;v+=.05){el("line",{x1:x0,x2:x1,y1:sy(v),y2:sy(v),class:"gridl"},s);el("text",{x:x0-6,y:sy(v)+4,"text-anchor":"end",class:"tick"},s,pct(v,0))}
+  for(let hr=0;hr<24;hr+=3)el("text",{x:sx(hr),y:y0+18,"text-anchor":"middle",class:"tick"},s,String(hr).padStart(2,"0")+"h");
+  FAMS.forEach(([k,name,col,dash])=>{const g=el("g",{},s);
+    el("path",{d:F[k].hours.map((v,j)=>(j?"L":"M")+sx(j).toFixed(1)+","+sy(v).toFixed(1)).join(""),fill:"none",stroke:col,"stroke-width":2,...(dash?{"stroke-dasharray":dash}:{})},g);
+    tip(g,`${name}: ${pct(F[k].night,0)} at night`)});
+  $("#cw-hourleg").innerHTML=FAMS.map(([k,name,col,dash])=>`<span><svg width="22" height="10" style="vertical-align:0;margin-right:6px"><line x1="0" x2="22" y1="5" y2="5" stroke="${col}" stroke-width="2"${dash?` stroke-dasharray="${dash}"`:""}/></svg>${name} (${pct(F[k].night,0)} night)</span>`).join("");
+})();
+
+// event-level ladder
+const steps=["Station average","QuakeXNet (event-level)","+ amplitude","+ pickers"];
+function ladder(host,key,opts){
+  const rows=[];
+  steps.forEach((s,i)=>["v3","v13"].forEach(m=>{const r=D.ladder.find(x=>x.model===m&&x.step===i);
+    rows.push({label:m==="v3"?s:"",value:r[key],color:m==="v3"?"var(--old)":"var(--accent)",note:m+" · "+s,strong:i===3})}));
+  hbars(host,rows,Object.assign({labelW:170,w:440,rowH:20},opts));
+}
+ladder($("#ch-ladA"),"A_f1",{lo:.8,hi:.96,ticks:[.8,.85,.9,.95],fmt:v=>v.toFixed(3),dot:true});
+ladder($("#ch-ladB"),"B_px",{lo:0,hi:.15,ticks:[0,.05,.1,.15],fmt:v=>pct(v)});
+
+// confusion
+const C=["eq","px","su"];
+$("#cm").innerHTML=["old","new"].map(m=>`<div class="tw"><p class="eyebrow">${m==="old"?"Old · v3 station average":"New · event-level classifier"}</p><table class="cm"><thead><tr><th>analyst ↓</th>${C.map(c=>`<th class="n cls-${c}">${c}</th>`).join("")}</tr></thead><tbody>`+
+  C.map(t=>`<tr><td class="cls-${t}">${t}</td>`+C.map(p=>{const v=D.conf.find(x=>x.model===m&&x.true===t&&x.pred===p).share;
+    return `<td class="n" style="background:color-mix(in srgb,var(--${t===p?"good":"bad"}) ${Math.round((t===p?18:70)*Math.min(1,v*(t===p?1:4)))}%,transparent)">${pct(v)}</td>`}).join("")+"</tr>").join("")+"</tbody></table></div>").join("");
+
+// px fate: 100% stacked bars
+(function(){
+  const host=$("#ch-pxfate"), rows=[...D.pxfate].sort((a,b)=>D.pxfate.indexOf(a)-D.pxfate.indexOf(b)+(a.strength===b.strength?(a.model==="old"?-10:10):0)), w=640, rowH=26, labelW=190, x0=labelW, x1=w-10, h=rows.length*rowH+8;
+  const s=svg(host,w,h);
+  rows.forEach((r,i)=>{
+    const y=i*rowH+4; let x=x0;
+    el("text",{x:x0-10,y:y+15,"text-anchor":"end","font-weight":r.model==="new"?"600":"400"},s,`${r.strength} · ${r.model}`+(r.model==="old"?"":` (n ${r.n})`));
+    [["px","to_px"],["su","to_su"],["eq","to_eq"]].forEach(([c,k])=>{
+      const ww=(x1-x0)*r[k]; if(ww<=0)return;
+      const g=el("g",{},s);
+      el("rect",{x:x+1,y,width:Math.max(0,ww-2),height:20,rx:2,fill:`var(--${c})`,opacity:r.model==="old"?.55:1},g);
+      if(ww>40)el("text",{x:x+ww/2,y:y+14,"text-anchor":"middle",style:"fill:#fff;font:600 11px var(--f-mono)"},g,pct(r[k],0));
+      tip(g,`${r.strength} · ${r.model} model · ${c}: ${pct(r[k])} of ${r.n}`);
+      x+=ww;
+    });
+  });
+})();
+
+// example waveforms: record section of one event per check, from src/retrain/export_waveforms.py
+(function(){
+  const W=D.waves, NOTE={
+    eq_eq:"Sharp P then S at the near-summit stations, S − P ≈ 1 s: a close source with both phases (zoom in to see them). QuakeXNet says eq at most stations, and the model says eq. It also shows a data problem: LO2 has a glitch (a flat block at −10 s) and RUSH only spikes, with a peak of 10.7 mm/s. From 19 March to 16 June 2020 RUSH recorded only such spikes (see the Nov 4 chapter), so here the \"loudest stations\" are RUSH, RVC and LO2, 15 km from the summit, and the amplitude features are misleading. The pickers carry this event.",
+    eq_su:"PNSN located this eq 2.7 km above sea level, inside the edifice. QuakeXNet says su at most stations, the loudest stations are near the summit, and amplitude falls off fast with distance (−0.10 log₁₀ per km). The model calls it su with 0.999. It may be an icequake or rockfall that PNSN located as an earthquake: we cannot tell from here.",
+    su_su:"Emergent onsets with long codas and almost no S picks (1 near-summit station). QuakeXNet says su at nearly every station above noise. The model agrees with the analyst.",
+    px_px:"A blast 36 km away. The loudest stations are the far PR stations, and the signal arrives there first and reaches the summit stations later (moveout). P and S are both clear (S − P ≈ 5 s). QuakeXNet says px at most stations.",
+    px_su:"A weak blast 41 km away: only 6 stations have data and 4 are above 10 dB. STAR and FMW are at noise level (5 and 9 dB), yet QuakeXNet calls them su; only LO2 and RVC, which see the blast, say px. The model's px probability is 0.34, so this is a low-confidence call: the weakness discussed above.",
+    b_eq:"A weak summit event with no analyst label: 3 stations above 10 dB and no S pick. QuakeXNet says eq at OBSR, FMW, GTWY and CRBN. No ComCat earthquake matches it. The model calls it eq with 0.64, a low-confidence call.",
+  };
+  let cur=W[0].key, scale="own", zoom=false;
+  const seg=$("#wf-seg"), sc=$("#wf-scale");
+  seg.innerHTML=W.map(e=>`<button type="button" data-k="${e.key}">${e.title}</button>`).join("");
+  sc.innerHTML=`<button type="button" data-s="own">each trace to its own peak</button><button type="button" data-s="rel">true relative amplitude</button><button type="button" data-z="1">zoom: −5 to 25 s</button>`;
+  seg.onclick=ev=>{const b=ev.target.closest("button"); if(b){cur=b.dataset.k; draw()}};
+  sc.onclick=ev=>{const b=ev.target.closest("button"); if(!b)return; if(b.dataset.z)zoom=!zoom; else scale=b.dataset.s; draw()};
+  const um=v=>v>=1e-3?(v*1e3).toFixed(1)+" mm/s":v>=1e-6?(v*1e6).toFixed(2)+" µm/s":(v*1e9).toFixed(0)+" nm/s";
+  function draw(){
+    seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===cur));
+    sc.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.z?zoom:b.dataset.s===scale));
+    const e=W.find(x=>x.key===cur), f=e.feats, S=e.stations;
+    const lab=c=>c==="unk"?"none":`<span class="cls-${c}">${c}</span>`;
+    $("#wf-head").innerHTML=`<span class="big">Analyst: ${lab(e.label)} → model: ${lab(e.pred)} <span class="mono" style="font-weight:400;color:var(--muted)">(eq ${e.prob.eq.toFixed(2)} · px ${e.prob.px.toFixed(2)} · su ${e.prob.su.toFixed(2)})</span></span>`+
+      `<span>${e.what} · ${e.tref.replace("T"," ")} UTC${e.d_km!=null?` · ${e.d_km} km from the summit`:""}${e.depth!=null?`, depth ${e.depth} km`:""} · 1 of ${e.n_group} such events</span>`+
+      `<span class="feats">stations ≥ 10 dB ${f.n_snr10} · QuakeXNet detections ${f.n_det} · loudest stations ${f.top_d_summit.toFixed(1)} km from summit · amplitude decay ${f.amp_decay.toFixed(3)} log₁₀/km · near-summit S picks ${f.nS} · earthquake-P picks ${f.nE} · surface-event onsets ${f.nP}${f.sp_med!=null?` · S − P ${f.sp_med.toFixed(1)} s`:""}</span>`+
+      `<span>${NOTE[e.key]}</span>`;
+    // relative scale: the loudest station above 10 dB (a few stations have broken responses and huge, noisy peaks)
+    const ref=Math.max(...S.filter(s=>s.snr>=10).map(s=>s.peak),1e-30);
+    const w=900, rowH=30, x0=118, x1=690, b0=708, b1=818, h=S.length*rowH+34, top=8;
+    const [ta,tb]=zoom?[-5,25]:[e.t0,e.t1], sx=t=>x0+(x1-x0)*(t-ta)/(tb-ta), s=svg($("#ch-wf"),w,h), y1=top+S.length*rowH;
+    const n0=Math.round((ta-e.t0)/(e.t1-e.t0)*(S[0].w.length-1)), n1=Math.round((tb-e.t0)/(e.t1-e.t0)*(S[0].w.length-1));
+    el("rect",{x:sx(Math.max(ta,-20)),y:top,width:sx(Math.min(tb,40))-sx(Math.max(ta,-20)),height:y1-top,fill:"var(--accentbg)",opacity:.6},s);
+    for(let t=zoom?-5:-40;t<=tb-5;t+=zoom?5:20){el("line",{x1:sx(t),x2:sx(t),y1:top,y2:y1,class:t===0?"axis":"gridl"},s);el("text",{x:sx(t),y:y1+16,"text-anchor":"middle",class:"tick"},s,t+" s")}
+    el("text",{x:(b0+b1)/2,y:y1+16,"text-anchor":"middle",class:"tick"},s,"QuakeXNet");
+    el("text",{x:w,y:y1+16,"text-anchor":"end",class:"tick"},s,"peak");
+    S.forEach((st,i)=>{
+      const cy=top+i*rowH+rowH/2, g=el("g",{},s), k=scale==="own"?1:st.peak/ref, amp=rowH*.47;
+      el("text",{x:0,y:cy-1,"font-weight":"600"},g,st.sta);
+      el("text",{x:0,y:cy+11,class:"tick"},g,`${st.d} km · ${Math.round(st.snr)} dB`);
+      const n=st.w.length; let d="", clip=false;
+      for(let j=n0;j<=n1;j++){let v=st.w[j]*k; if(Math.abs(v)>1){v=Math.sign(v);clip=true} d+=(j>n0?"L":"M")+sx(e.t0+(e.t1-e.t0)*j/(n-1)).toFixed(1)+","+(cy-v*amp).toFixed(1)}
+      el("path",{d,class:clip?"clip":"wave"},g);
+      [["P","var(--accent)"],["S","var(--ink)"],["E","var(--eq)"]].forEach(([p,col])=>{
+        if(st[p]==null||st[p]<ta||st[p]>tb)return; const x=sx(st[p]);
+        el("line",{x1:x,x2:x,y1:cy-rowH/2+2,y2:cy+rowH/2-2,stroke:col,"stroke-width":2},g);
+        el("text",{x:x+2,y:cy-rowH/2+10,style:`fill:${col};font:700 10px var(--f-mono)`},g,p)});
+      let bx=b0; ["eq","px","su","no"].forEach(c=>{const ww=(b1-b0)*st.q[c]; if(ww>.5)el("rect",{x:bx,y:cy-7,width:Math.max(0,ww-1),height:14,rx:2,fill:c==="no"?"var(--grid)":`var(--${c})`},g); bx+=ww});
+      el("text",{x:w,y:cy+4,"text-anchor":"end",class:"tick"},g,um(st.peak));
+      el("rect",{x:0,y:cy-rowH/2,width:w,height:rowH,fill:"transparent"},g);
+      tip(g,`${st.sta}: ${st.d} km from summit, SNR ${st.snr} dB, peak ${um(st.peak)}${clip?" (clipped at the row height)":""}\nQuakeXNet: eq ${st.q.eq} · px ${st.q.px} · su ${st.q.su} · noise ${st.q.no}`+
+        ["P","S","E"].filter(p=>st[p]!=null).map(p=>`\n${p} pick at ${st[p]} s`).join(""));
+    });
+  }
+  draw();
+})();
+
+// station check: month grid per station, and the tests with and without the dropped spans
+(function(){
+  const Q=D.qc, M=Q.months.filter(r=>r.m<"2024");
+  const months=[...new Set(M.map(r=>r.m))].sort(), K={broken:"var(--bad)",dead:"var(--ink2)",noisy:"var(--warn)"};
+  const bad=s=>M.filter(r=>r.station===s).reduce((a,r)=>a+r.broken+r.dead+r.noisy,0);
+  const sts=[...new Set(M.map(r=>r.station))].sort((a,b)=>bad(b)-bad(a)||a.localeCompare(b));
+  const w=900, x0=70, x1=w-4, rowH=15, top=4, cw=(x1-x0)/months.length, h=top+sts.length*rowH+22, s=svg($("#ch-qc"),w,h);
+  const by={}; M.forEach(r=>by[r.station+"|"+r.m]=r);
+  sts.forEach((st,i)=>{
+    const y=top+i*rowH;
+    el("text",{x:x0-6,y:y+11,"text-anchor":"end",class:"tick"},s,st.split(".")[1]);
+    months.forEach((m,j)=>{const r=by[st+"|"+m]; if(!r)return;
+      const b=r.broken+r.dead+r.noisy, k=["broken","dead","noisy"].reduce((a,c)=>r[c]>r[a]?c:a,"dead");
+      const c=el("rect",{x:x0+j*cw,y:y+1,width:Math.max(1,cw-.6),height:rowH-2,fill:b>0?K[k]:"var(--grid)","fill-opacity":b>0?Math.max(.25,b):1},s);
+      if(b>0)tip(c,`${st} ${m}: ${Math.round(100*b)}% of days bad (${["broken","dead","noisy"].filter(x=>r[x]>0).map(x=>x+" "+Math.round(100*r[x])+"%").join(", ")})`);
+    });
+  });
+  months.forEach((m,j)=>{if(m.endsWith("-01")&&(+m.slice(0,4))%2===0)el("text",{x:x0+j*cw,y:h-6,class:"tick"},s,m.slice(0,4))});
+  const mo=m=>new Date(m+"-15T00:00Z").toLocaleDateString("en-US",{month:"short",year:"numeric",timeZone:"UTC"});
+  $("#qc-cover").textContent=`${Q.n_sta} stations, ${mo(months[0])} to ${mo(months[months.length-1])}, ${Q.n_ev.toLocaleString()} events`;
+  $("#qc-cap").textContent=`Each cell is one station-month. Stations are sorted by the number of bad days. ${Q.spans.length} spans in total. Hover a cell for the shares.`;
+  $("#qc-touch").textContent=`${Q.touched.toLocaleString()} of the ${Q.n_ev.toLocaleString()} events checked so far (${pct(Q.touched/Q.n_ev,0)}) have at least one dropped station. Their labels will come from the retrained model with those stations left out.`;
+  const E=D.qc_effect, V=[["none","No station dropped (Nov 1)"],["rush","RUSH dropped"],["qc","Every bad span dropped (deployed)"]];
+  const rg=(a,f)=>`${f(a[0])}–${f(a[1])}`, f3=v=>v.toFixed(3);
+  $("#qc-tab").innerHTML=`<thead><tr><th></th><th class="n">Test A F1</th><th class="n">range</th><th class="n">Test B px</th><th class="n">range</th><th class="n">Test B eq</th><th class="n">A eq→su</th><th class="n">A eq→su, 2022</th></tr></thead><tbody>`+
+    V.map(([k,l])=>{const e=E[k]; return `<tr${k==="qc"?' class="hl"':""}><td>${l}</td><td class="n">${f3(e.F1)}</td><td class="n">${rg(e.F1_range,f3)}</td><td class="n">${pct(e.Bpx)}</td><td class="n">${rg(e.Bpx_range,v=>pct(v))}</td><td class="n">${pct(e.Beq)}</td><td class="n">${pct(e.eq_su)}</td><td class="n">${pct(e.years["2022"].eq_su)}</td></tr>`}).join("")+"</tbody>";
+})();
+
+// progress
+(function(){
+  const P=D.progress.filter(p=>p.year<"2026");
+  hbars($("#ch-prog"),P.map(p=>({label:p.year,value:p.done/p.days,color:p.done===p.days?"var(--su)":"var(--accent)",
+    note:`${p.done} of ${p.days} days · ${p.events_done.toLocaleString()} of ${p.events.toLocaleString()} events`})),
+    {lo:0,hi:1,ticks:[0,.5,1],fmt:v=>pct(v,0),labelW:60,rowH:20});
+  const st=$("#run-state"); st.textContent=D.running?"running":"stopped"; st.className="verdict "+(D.running?"v-good":"v-warn");
+  $("#prog-cap").textContent=`Snapshot ${D.built}: ${done.toLocaleString()} of ${tot.toLocaleString()} events (${pct(done/tot)}), ${D.crashes} crashes. Later years are slower: 2010–15 have ~9 stations per event and ~70k events per year; 2023–25 have ~24 stations and ~160k events per year, read from IRIS.`;
+})();
+</script>
+

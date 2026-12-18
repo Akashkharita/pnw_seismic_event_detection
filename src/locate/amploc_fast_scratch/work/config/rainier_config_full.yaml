@@ -1,0 +1,356 @@
+# LOOSE / NO-GATE CONFIG -- 2026-09-09
+# Purpose: produce an amploc solution for EVERY enveloc-located event, however
+# poor, and defer all quality filtering to the finished catalog. Nothing here
+# is a production setting.
+#
+# Derived from rainier_config_369.yaml. Only the gates changed:
+#   freq          [3,6,9] -> [3,6]   (9 Hz measured p50 17.3 km, 0% within 5 km,
+#                                     stage_d369_D_perband.txt)
+#   min_stas      5 -> 2             now actually reaches the solver: before this
+#                                    date all_amp_locate.py never passed min_stas
+#                                    to locgrid.parallel_grid_locs, so the floor
+#                                    was locgrid's hardcoded default of 3 and the
+#                                    config value fed only the dashboard. 375/400
+#                                    events on the d369 run died at
+#                                    "Not enough stations above noise n < 3".
+#   snr           1.2 -> 1.0         THE yield lever: locgrid only admits stations
+#                                    above this, and min_stas counts what survives.
+#                                    1.0 = amplitude at least equals the noise
+#                                    floor. Going below 1.0 fits sub-noise
+#                                    amplitudes and is not recommended even here.
+#   edge_check    true -> false      keep grid-edge solutions (they are the
+#                                    signature of a flat misfit surface; kept so
+#                                    they can be counted, not trusted)
+#   restrict_slope [-1.5,0.25] -> [-10,0]   accept any decaying-amplitude fit
+#   max_gap       200 -> 360         no azimuthal-coverage requirement
+#   min_residual  0.7 -> 0.0         no fit-quality requirement
+#   delta         100 -> 200         no station-distance requirement
+#   amp_method_id 102 -> 103         amp_loc has no uniqueness constraint; the id
+#                                    is what keeps these rows separable from the
+#                                    100/101/102 runs. Read back with
+#                                    `amploc_results.py --amp-method-id 103`.
+#
+# WARNING on n_sta=2: the LS fit is log(amp) vs log(radius) with two free
+# parameters, so two stations are exactly determined -- residual is perfect by
+# construction, R2 is meaningless, and calc_gap on two azimuths is degenerate.
+# Those rows carry no quality information. Filter on n_sta downstream.
+
+# DATABASE PARAMETERS
+db: "amp_rainier"                                                   # database name
+method_key: 3                                                       # correction method key
+# 101 = the 2026-09-07 re-run: freq narrowed to [6,9,12,15], inclusive
+# check_edge, check_depth=True. amp_loc has no uniqueness constraint, so the
+# id is what keeps these rows separable from the 100 (six-band) run already in
+# the table -- read them back with `amploc_results.py --amp-method-id 101`.
+amp_method_id: 999                                                  # surfcat ESEC location test, 2026-10-13 (isolated copy)
+
+# FILEPATH PARAMETERS
+sta_file: "staInfo_rainier.txt"                                     # list of stations with location information
+
+# DATA SOURCE PARAMETERS
+# wave_source: list of sources tried in order (CVO for CC/UW/PB)
+wave_source: ["PNWSTORE", "EARTHSCOPE"]
+metadata_source: ["EARTHSCOPE"]                                           # List of paths or FDSN names; dirs expect {NETWORK}.xml
+catalog_source: "USGS"                                              # source for catalog information
+
+# AMPLITUDE LOCATION PARAMETERS
+persistant_noise_window: false                                      # per-event trailing noise window.
+                                                                    # A FIXED noise window breaks a multi-year batch: amp_processing.py:349
+                                                                    # fetches ONE span [noise_start-buf, signal_stop+buf] whenever
+                                                                    # signal_start - noise_stop < 60, so any event EARLIER than the fixed
+                                                                    # noise window inverts the request (starttime > endtime -> HTTP 422).
+noise_start: "2023-08-15T23:12:00Z"
+noise_stop: "2023-08-15T23:22:00Z"
+# signal_start: "2025-07-08T00:00:00Z",
+# signal_stop: "2025-07-11T05:00:00Z",
+# signal_start: "2025-08-11T01:30:00Z",
+# signal_stop: "2025-08-11T02:00:00Z",
+signal_start: "2023-08-15T23:22:00Z"                                # PLACEHOLDER. run_amploc_batch.py overrides this per event.
+signal_stop: "2023-08-15T23:22:15Z"                                 # = signal_start + sara_int (15 s) -> exactly ONE location per event
+# 2026-09-09 CHANNEL-HISTORY FIX. The loose run solved 189/203 events from 2018
+# on but only 14/197 before 2018 -- a step change at 2018, not a gradual one,
+# and uncorrelated with enveloc's station count (39% solved at 3 stations, 24%
+# at 4). Cause: this list pins ONE channel per station, but the stations changed
+# channel code over time. Probed against pnwstore:
+#     UW.RCM   EHZ through ~2014, nothing, then HHZ from 2019
+#     UW.FMW   EHZ through 2018, HHZ from 2019
+#     UW.RER   EHZ in every year probed (2012-2021); HHZ never returned data
+# So RCM/FMW/RER -- enveloc's 2nd, 6th and 7th most-used stations (225/179/149
+# of 400 events) -- were silently empty before 2018 because the request asked
+# for a channel that did not exist yet. No min_stas or snr setting can recover
+# a station that was never fetched.
+# The EHZ variants are added below. They are already present in the corrections
+# file (UW.RCM..EHZ, UW.RER..EHZ, UW.FMW..EHZ in rainierCorrections_M3_*.txt),
+# i.e. the corrections were built for them and only the nslc list was missing
+# them. amploc tries sources per station, and the probes show the EHZ and HHZ
+# epochs do not overlap for RCM or FMW, so no station is double-counted in
+# n_sta; RER is EHZ-only throughout.
+nslc: [
+  "CC.OBSR..BHZ",   # 89934 su events
+  "UW.RCS..EHZ",    # 76032
+  "UW.RCM..HHZ",    # 74765
+  "UW.RCM..EHZ",   # channel-history fix: RCM ran EHZ pre-2015
+  "UW.FMW..EHZ",   # channel-history fix: FMW ran EHZ through 2018
+  "UW.RER..EHZ",   # channel-history fix: RER is EHZ in every year probed
+  "CC.PANH..BHZ",   # 65730
+  "UW.FMW..HHZ",    # 58284
+  "UW.STAR..EHZ",   # 58153
+  "UW.RER..HHZ",    # 48774
+  "CC.PARA..BHZ",   # 40054
+  "CC.MILD..BHZ",   # 33298
+  "CC.COPP..BHZ",   # 31582
+  "UW.LO2..EHZ",    # 30388
+  "UW.LON..HHZ",    # 20954
+  "CC.PR05..BHZ",   # 20203
+  "CC.SIFT..BHZ",   # 19204
+  "CC.RUSH..BHZ",   # 19121
+  "CC.GNOB..BHZ",   # 17296
+  "CC.ARAT..BHZ",   # 16093
+  "CC.KAVK..BHZ",   # 13142
+  "CC.PR04..BHZ",   # 11021
+  "CC.VOIT..BHZ",   # 9733
+  "CC.OPCH..BHZ",   # 9446
+  "CC.GTWY..BHZ",   # 8171
+  "CC.TABR..BHZ",   # 7270
+  "UW.RVC..EHZ",    # 7202
+  "CC.CARB..BHZ",   # 6236
+  "CC.TAVI..BHZ",   # 5922
+  "CC.CRBN..BHZ",   # 5892
+  "CC.PR01..BHZ",   # 4558
+  "CC.KAUT..BHZ",   # 3183
+  "CC.PR03..BHZ",   # 2696
+  "CC.PR02..BHZ",   # 2042
+  "CC.WOW..BHZ",    # 1661
+  "CC.SR41..EHZ",   # 1349
+  "CC.LONR..BHZ",   # 711
+  "CC.GOBB..BHZ",   # 667
+  "CC.CRYS..HHZ",   # 547
+  "CC.LONE..BHZ",   # 339
+  "CC.STYX..BHZ",   # 1
+]
+# 1.5 and 3 Hz REMOVED. Amploc infers distance from exp(-pi*f*r/(Q*beta));
+# with Q=200, beta=3.5 that factor over 10 km is 0.935 at 1.5 Hz and 0.874 at
+# 3 Hz -- a 6-13% amplitude change, at or below the station-correction scatter.
+# The misfit surface is then flat and the solution drifts to the grid edge.
+# Measured on the Stage-D100 sample (src/stage_d100_*): 1.5 Hz gave median
+# 13.3 km from the summit with 0/16 within 5 km; 6 Hz gave 3.1 km with 3/4
+# within 5 km. Same code, same stations, same events -- only the band changed.
+freq: [3, 6]                                                        # 9 Hz dropped (see header)
+# freq: [1.5, 3, 6, 9, 12, 15],  # pre-2026-09-07 default
+# freq: [6],  # frequency for calculation of predicted amps
+beta: [3.5]                                                         # S-wave speed in km/s for prediction of amps
+Q: [200]                                                            # quality factor for prediction of amps
+edge_check: false                                                   # keep grid-edge solutions
+sara_int: 15                                                        # SARA filter window length (s)
+snr: 1.0                                                            # loosened from 1.2 (see header)
+
+# snr_gate: false -- compute signal-to-noise, record it, do NOT filter on it.
+# amp_noise.apply_s2n_mask normally masks every envelope sample at or below
+# noise_median*snr, and locgrid.py skips any trace whose picked sample is
+# masked, so the SNR threshold is what drops a station from the inversion.
+# With the gate off nothing is masked, every station reaches the inversion, and
+# the per-station ratio is written to station_amp_loc.snr (a column that has
+# existed since the schema was created but that nothing populated -- all 3231
+# pre-2026-09-09 rows are NULL). Filter on it once the catalog is complete.
+#
+# EXPECT AN OUTWARD BIAS, not just extra scatter. Amploc infers distance from
+# exp(-pi*f*r/(Q*beta)), i.e. from how fast amplitude decays across the array.
+# Site/instrument noise does not decay with distance, so a station whose true
+# signal is under the noise floor reports roughly the noise level instead of a
+# smaller number -- which FLATTENS the observed decay, and a flatter decay is
+# fit by a more distant source. That is the same scale degeneracy this config's
+# own header documents for 1.5 Hz, where the solution slid to the grid edge
+# (median dE -11.7 km). The snr column is what makes it recoverable afterwards.
+snr_gate: false
+# fmin: [5],  # minimum frequency of bandpass filter
+# fmax: [7],    # maximum frequency of bandpass filter
+# Must stay index-aligned with `freq` above; the 0.7-2 and 2-4 Hz bands were
+# dropped alongside 1.5 and 3 Hz.
+fmin: [2, 5]                                                        # index-aligned with freq
+fmax: [4, 7]                                                        # index-aligned with freq
+remove_clip: true                                                   # boolean flag to remove clipping
+write_results: false
+
+# REALTIME AMPLOC PARAMETERS
+real_time: true                                                     # is this being done in realtime?
+interval: 300                                                       # how often to run a new location process
+rt_latency: 20                                                      # how long should I wait for all of the data to arrive before processing
+noise_window: 120                                                   # trailing noise window (s). Was 600; noise dominated per-event
+                                                                    # cost (19,140 station-seconds of noise vs 2,175 of signal) and
+                                                                    # create_masked_streams reprocesses it once per frequency.
+
+res_method: "LS"                                                    # method of calculating residual (e.g., LS, B2, B1, I1)
+
+# LEAST SQUARES PARAMETERS
+r_threshold: 0.0                                                    # if initial R2 fit is below this threshold, stop trying
+cull_residuals: false                                               # whether to cull residuals
+pearson_threshold: 2                                                # threshold for culled residuals
+cull_leverage: false                                                # whether to cull leverage
+cooks_threshold: 3                                                  # leverage threshold
+percent_threshold: 0.0                                              # "good" solution threshold
+restrict_slope: [
+  -10.0,
+  0.0
+]                                                                   # resist solutions deeper than these slopes
+
+# BATTAGLIA PARAMETERS (only used if resMethod is B1 or B2)
+loop_amps: true                                                     # whether to loop through amplitude or just attempt to project (looping over amplitudes is slower)
+num_stas: 2                                                         # number of stations to use to project the amplitudes
+amp_search_percent: 0.5                                             # percent of the maximum amp to search above for amplitude at source
+n_amp_loop: 30                                                      # number of iteration in loop to find the amplitude at source
+
+# INTENSITY PARAMETERS (only used if resMethod is I1)
+wavetype: "surface"                                                 # wavetype, either 'body' or 'surface'
+distance_weight: true
+radii_corner: 7
+radii_max: 20
+
+# GRID PARAMETERS
+grid_center_lat: 46.85194
+grid_center_lon: -121.76009
+dep: -4.3                                                           # top depth, in km (Columbia Crest summit 4.392 km asl)
+xdim: 30                                                            # x dimension of grid
+ydim: 30                                                            # y dimension of grid
+zdim: 4                                                             # z dimension of grid
+xdelta: 0.5                                                         # grid spacing in km
+ydelta: 0.5                                                         # grid spacing in km
+zdelta: 1.0                                                         # grid spacing in km
+rotate: 0.0                                                        # grid rotation in degrees (positive = clockwise, negative = CCW)
+subset_grid: true                                                    # boolean on whether to subset grid after initial location
+n_delta: 3.0                                                        # size of the subsetted grid in number of deltas of the original grid
+decfac_delta: 2.0                                                   # factor to decrease the size of the delta compared to the original grid
+
+# PLOT AND QUALITY PARAMETERS
+# 8 was unreachable: across all 70 rows of the six-band Stage-D100 run exactly
+# ONE had n_sta >= 8, so the production threshold could never pass regardless
+# of how the per-window solution was picked. NOTE this key only feeds the
+# dashboard and catalog.py filtering -- the batch's real quality gate is
+# amploc_results.py --min-stas.
+min_stas: 2                                                         # now reaches the solver (see header)
+min_residual: 0.0                                                   # no fit-quality gate
+max_residual: 999999                                                # maximum residual
+max_gap: 360                                                        # no azimuthal-coverage gate
+delta: 200                                                          # no station-distance gate
+extent: [-121.95, -121.58, 46.72, 46.95]                            # All volcano
+# extent: [-121.9, -121.75, 46.75, 46.85], # Tahoma Creek
+plot_nslc: [
+  "CC.OBSR..BHZ",   # 89934 su events
+  "UW.RCS..EHZ",    # 76032
+  "UW.RCM..HHZ",    # 74765
+  "UW.RCM..EHZ",   # channel-history fix: RCM ran EHZ pre-2015
+  "UW.FMW..EHZ",   # channel-history fix: FMW ran EHZ through 2018
+  "UW.RER..EHZ",   # channel-history fix: RER is EHZ in every year probed
+  "CC.PANH..BHZ",   # 65730
+  "UW.FMW..HHZ",    # 58284
+  "UW.STAR..EHZ",   # 58153
+  "UW.RER..HHZ",    # 48774
+  "CC.PARA..BHZ",   # 40054
+  "CC.MILD..BHZ",   # 33298
+  "CC.COPP..BHZ",   # 31582
+  "UW.LO2..EHZ",    # 30388
+  "UW.LON..HHZ",    # 20954
+  "CC.PR05..BHZ",   # 20203
+  "CC.SIFT..BHZ",   # 19204
+  "CC.RUSH..BHZ",   # 19121
+  "CC.GNOB..BHZ",   # 17296
+  "CC.ARAT..BHZ",   # 16093
+  "CC.KAVK..BHZ",   # 13142
+  "CC.PR04..BHZ",   # 11021
+  "CC.VOIT..BHZ",   # 9733
+  "CC.OPCH..BHZ",   # 9446
+  "CC.GTWY..BHZ",   # 8171
+  "CC.TABR..BHZ",   # 7270
+  "UW.RVC..EHZ",    # 7202
+  "CC.CARB..BHZ",   # 6236
+  "CC.TAVI..BHZ",   # 5922
+  "CC.CRBN..BHZ",   # 5892
+  "CC.PR01..BHZ",   # 4558
+  "CC.KAUT..BHZ",   # 3183
+  "CC.PR03..BHZ",   # 2696
+  "CC.PR02..BHZ",   # 2042
+  "CC.WOW..BHZ",    # 1661
+  "CC.SR41..EHZ",   # 1349
+  "CC.LONR..BHZ",   # 711
+  "CC.GOBB..BHZ",   # 667
+  "CC.CRYS..HHZ",   # 547
+  "CC.LONE..BHZ",   # 339
+  "CC.STYX..BHZ",   # 1
+]
+lat_0: 46.85194
+lon_0: -121.76009
+
+# STATION LOAD PARAMETERS
+region: "rainier"                                                   # region name
+radius_station: 30                                                  # radius in km to include stations from clat, clon NOTE: move to station load, correction
+type: "all"                                                         # either 'current' or 'all' depending on if station history is needed NOTE: move to staiotn load Ior setup), corretion
+networks: ["CC", "UW"]                                        # list of networks to load, NOTE: move to data_processing NOTE: correction
+
+# CATALOG PARAMETERS
+cat_min_radius: 50                                                  # minimum radius for earthquakes (needs to be well outside network) NOTE: THis doesnt make sense to me... why was it 30? That's outside the local netwokr
+cat_max_radius: 150                                                 # was 300. Beyond ~150 km the lapse-time cut
+                                                                    # (coeff * S-O time > max elapsed_time of 65 s) rejects
+                                                                    # every coda window: 0 of 2802 events past 147 km ever
+                                                                    # produced a row. Raise elapsed_time/post_cut before
+                                                                    # raising this again.
+# cat_start_date: "2010-01-01T00:00",  # start date
+cat_start_date: "2010-01-01T00:00"                                  # start date
+cat_end_date: "2026-01-01T00:00"                                    # "2023-01-01T00:00" end date
+cat_lat: 46.85194                                                   # center of catalog, in case it shouldn't be the volcano
+cat_lon: -121.76009                                                 # longitude of catalog center
+cat_min_mag: 2.0                                                    # minimum magnitude for catalog
+cat_max_mag: 6.0                                                    # maximum magnitude for catalog
+net_prepend: true                                                   # should only be false if an older corrections database
+
+# CODA PROCESSING PARAMETERS
+elapsed_time: [
+  25, 30, 35, 40, 45, 50, 55, 60, 65                                # time after the arrival of the S-wave to consider amplitude
+]
+window_length: 5.12                                                 # window length in seconds for considering amplitude
+pre_cut: 20                                                         # seconds to cut before the event
+post_cut: 360                                                       # seconds to cut after the event
+amp_type: "velocity"                                                # amplitude type
+coda_method: "median"                                               # method for correction calculation
+
+# CORRECTIONS PARAMETERS
+correction_lat: 46.85194                                            # center latitude of grid, usually the volcanic center NOTE: used  in both, but potentially different (catalog center vs. grid center)
+correction_lon: -121.76009                                          # center longitude of grid, usually the volcanic center NOTE: same as above
+s2n: 2                                                              # signal to noise ratio of coda amplitude measurements
+ref_sta: "CC.OBSR..BHZ"                                             # reference station (should be a quality, long-lived station with lots of picks)
+coeff: 2                                                            # multiplier on S-wave time to cut elapsed times on (typically either 2 or 3)
+corr_start_date: "2010-01-01T00:00"                                 # "2023-01-01T00:00" time of first event used
+corr_end_date: "2026-01-01T00:00"                                 # was 2025-09-01; catalogue extends to 2025-12-25 and
+                                                                    # the earlier cutoff had no stated reason (review section 6.4)
+channels: [
+  "EHZ",
+  "ELZ",
+  "HHZ",
+  "BHZ",
+  "SHZ"                                                             # channels to accept for the corrections
+]
+corr_min_radius: 50                                                 # radius to consider earthquakes
+corr_max_radius: 150                                                # was 200. Match cat_max_radius; nothing beyond 150 km exists.
+corr_elapsed_time: [
+  30, 35, 40, 45, 50, 55, 60                                        # elapsed times to consider when generating corrections
+]
+comment: "OBSR Reference Corrections w/ vertical channels only"     # comment kept in the database
+
+# PENSIVE PARAMETERS
+out_web_dir: "/data/www/html/pensive-env-amploc"
+latency: 180
+duration: 600
+group: "CVO"
+env_fmin: [0.7, 5, 11]                                              # minimum frequency of bandpass filter
+env_fmax: [2, 7, 13]
+buffer: 15
+max_amp: 1.0e-6
+dist_lim: [0,15]
+pensive_sta_list:  [
+  "UW.RCM..HHZ",
+  "UW.RER..HHZ",
+  "CC.OBSR..BHZ",
+  "CC.COPP..BHZ",
+  "CC.MILD..BHZ",
+  "CC.PARA..BHZ",
+  "CC.PANH..BHZ",
+# "UW.FMW..HHZ",
+]

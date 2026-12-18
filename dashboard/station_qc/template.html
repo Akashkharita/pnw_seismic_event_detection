@@ -1,0 +1,533 @@
+<title>Rainier Station QC</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a field notebook read top to bottom; four numbered steps (a real sequence), text column beside its figure on wide screens, stacked on phones; then the result. */
+:root{
+  --bg:#f4f5f2; --panel:#ffffff; --ink:#1b2228; --ink2:#47525c; --muted:#76818b; --rule:#d8dcd6; --grid:#e7eae4;
+  --accent:#1d6b66; --accent-ink:#ffffff;
+  --ok:#a7afb6; --dead:#2563b8; --noisy:#b5730c; --broken:#c7304a; --gain_low:#6d4bb5; --gain_high:#a0457e; --excess:#2f8a4e;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13171b; --panel:#1a1f24; --ink:#e6e9e5; --ink2:#b3bbc2; --muted:#87919a; --rule:#2d353c; --grid:#232a30;
+  --accent:#5fb8b0; --accent-ink:#0f1417;
+  --ok:#59636c; --dead:#4f8de0; --noisy:#b97d1a; --broken:#e0526c; --gain_low:#a48be6; --gain_high:#d47bb2; --excess:#5cc07f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#13171b; --panel:#1a1f24; --ink:#e6e9e5; --ink2:#b3bbc2; --muted:#87919a; --rule:#2d353c; --grid:#232a30;
+  --accent:#5fb8b0; --accent-ink:#0f1417;
+  --ok:#59636c; --dead:#4f8de0; --noisy:#b97d1a; --broken:#e0526c; --gain_low:#a48be6; --gain_high:#d47bb2; --excess:#5cc07f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1120px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(2.3rem,6vw,4.2rem);font-weight:800;font-stretch:72%;line-height:.98}
+h2{font-size:clamp(1.6rem,3.4vw,2.3rem);font-weight:750;font-stretch:80%;line-height:1.05}
+h3{font-size:1.05rem;font-weight:700;font-stretch:90%}
+p{margin:0;max-width:66ch}
+.mono,code{font-family:var(--mono);font-size:.88em}
+code{background:var(--grid);padding:.08em .35em;border-radius:3px}
+.eyebrow{font-family:var(--mono);font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)} .ink2{color:var(--ink2)}
+header.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;padding-block:44px 28px;border-bottom:1px solid var(--rule)}
+.hero .lead{font-size:1.1rem;color:var(--ink2);margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:28px;border-top:1px solid var(--rule)}
+.stat{padding:14px 14px 0 0;display:flex;flex-direction:column;gap:2px}
+.stat b{font-family:var(--display);font-stretch:75%;font-size:1.9rem;font-weight:750;font-variant-numeric:tabular-nums;line-height:1}
+.stat span{font-size:.8rem;color:var(--muted);line-height:1.3}
+.traces{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px 6px}
+.traces canvas{width:100%;height:250px;display:block}
+.traces .cap{font-size:.78rem;color:var(--muted);padding-top:4px}
+section.step{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.5fr);gap:36px;padding-block:52px;border-bottom:1px solid var(--rule)}
+section.full{padding-block:52px;border-bottom:1px solid var(--rule);display:flex;flex-direction:column;gap:20px}
+.txt{display:flex;flex-direction:column;gap:14px;min-width:0}
+.num{font-family:var(--display);font-stretch:62%;font-weight:800;font-size:3.4rem;line-height:.8;color:var(--accent)}
+.fig{min-width:0;display:flex;flex-direction:column;gap:10px}
+.fig canvas{width:100%;display:block;touch-action:pan-y}
+.formula{font-family:var(--mono);font-size:.9rem;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;line-height:1.7;overflow-x:auto}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.b,.chip{font:500 .85rem var(--body);border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 13px;cursor:pointer;line-height:1.2}
+button.b.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,.chip:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden;background:var(--panel)}
+.seg button{font:500 .82rem var(--body);border:0;background:transparent;color:var(--ink2);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;color:var(--ink2);align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:5px}
+.k-ok{color:var(--ok)} .k-dead{color:var(--dead)} .k-noisy{color:var(--noisy)} .k-broken{color:var(--broken)} .k-gain_low{color:var(--gain_low)} .k-gain_high{color:var(--gain_high)} .k-excess{color:var(--excess)}
+.kinds{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.kind{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:.88rem}
+.kind .t{font-family:var(--display);font-weight:750;font-stretch:85%;font-size:1.05rem;display:flex;align-items:center;gap:6px}
+.kind .r{font-family:var(--mono);font-size:.78rem;color:var(--ink2)}
+.kind .c{font-family:var(--mono);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.kind.on{border-color:currentColor}
+.narr{font-family:var(--mono);font-size:.82rem;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:9px 12px;min-height:3.6em;color:var(--ink2)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;font:12px/1.45 var(--mono);box-shadow:0 4px 18px rgba(0,0,0,.14);max-width:260px;font-variant-numeric:tabular-nums}
+.gantt-wrap{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 10px 4px}
+.gantt-wrap svg{display:block;width:100%;height:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+table{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{font-family:var(--mono);font-weight:500;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td.n{text-align:right} th.n{text-align:right}
+.tbl{overflow-x:auto;max-height:420px;overflow-y:auto;border:1px solid var(--rule);border-radius:6px;background:var(--panel)}
+details summary{cursor:pointer;font-weight:600}
+.note{border-left:3px solid var(--accent);padding:4px 0 4px 14px;color:var(--ink2)}
+@media (max-width:860px){
+  header.hero,section.step,.two{grid-template-columns:minmax(0,1fr)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kinds{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="eyebrow">Mt. Rainier · 23 stations · 2010–2025</div>
+    <h1 style="margin-top:10px">Which station was broken, and when?</h1>
+    <p class="lead">Every catalog event gets its features from station amplitudes. A station that has gone dead, or records only noise, makes the event look wrong. Station QC finds those station-periods and drops them from the features. The 4 steps below show how, on real data.</p>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="traces" aria-label="Illustration: four kinds of station signals">
+    <canvas id="hero"></canvas>
+    <div class="cap">Illustration (synthetic traces): the same event as seen by a station in four states.</div>
+  </div>
+</header>
+
+<section class="step" id="s1">
+  <div class="txt">
+    <div class="num">1</div>
+    <h2>Remove the event size: relative amplitude <span class="mono" style="font-size:.7em">r</span></h2>
+    <p>A big event gives a larger amplitude at every station, a small one a smaller amplitude. To see the health of the station itself, the event size has to be removed. So in every event each station’s amplitude is compared with the median over all stations of that event.</p>
+    <div class="formula">r = log10(amp<sub>station</sub>) − median<sub>stations</sub> log10(amp)</div>
+    <p id="s1txt" class="ink2"></p>
+  </div>
+  <div class="fig">
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Step 1 view">
+        <button id="v1a" aria-pressed="true">A · log amplitude</button>
+        <button id="v1b" aria-pressed="false">B · r</button>
+        <button id="v1c" aria-pressed="false">C · r over the day</button>
+      </div>
+      <button class="b primary" id="play1">▶ Play</button>
+    </div>
+    <canvas id="c1" style="height:340px" aria-label="Station-wise amplitude of two events on 2019-07-10"></canvas>
+    <div class="legend" id="lg1"></div>
+  </div>
+</section>
+
+<section class="step" id="s2">
+  <div class="txt">
+    <div class="num">2</div>
+    <h2>Every station, every day, against its own normal</h2>
+    <p>For each station and day, take the median <span class="mono">r</span> and the median SNR over that day’s events (days with ≥ 20 events only). Then subtract the station’s median over all 16 years, <span class="mono">r0</span>:</p>
+    <div class="formula">dev = median<sub>day</sub>(r) − r0<br>factor = 10<sup>dev</sup></div>
+    <p>The top chart is <b>dev</b>: 0 means the station is normal, +0.5 about 3× louder, −0.5 about 3× quieter. The bottom chart is that day’s median SNR. Coloured dots are days the step 3 rule flagged, and a light band is a whole span (step 4).</p>
+    <p class="muted" style="font-size:.88rem">Drag on the chart to zoom; double-click or "All years" to reset. Clicking a span in the timeline below zooms here.</p>
+  </div>
+  <div class="fig">
+    <div class="controls" id="stChips" role="group" aria-label="Choose a station"></div>
+    <div class="controls"><button class="b" id="zr">All years 2010–2025</button><span class="mono muted" id="s2info" style="font-size:.8rem"></span></div>
+    <canvas id="c2a" style="height:250px" aria-label="Daily dev of the selected station"></canvas>
+    <canvas id="c2b" style="height:150px" aria-label="Daily median SNR of the selected station"></canvas>
+    <div class="legend" id="lg2"></div>
+  </div>
+</section>
+
+<section class="step" id="s3">
+  <div class="txt">
+    <div class="num">3</div>
+    <h2>The rule: call a day broken, dead or noisy</h2>
+    <p>A day counts as bad when the amplitude has changed <b>and</b> the station cannot see the signal. Being loud is not enough, because stations near the summit are loud in real events too. So there is an SNR condition as well.</p>
+    <div class="kinds">
+      <div class="kind k-broken" id="kb"><div class="t">✕ broken</div><div class="r">|dev| ≥ 3 (1000×)</div><div class="ink2">A gain or instrument fault. No real source changes the amplitude that much.</div><div class="c" id="cb"></div></div>
+      <div class="kind k-dead" id="kd"><div class="t">▼ dead</div><div class="r">dev ≤ −0.5, SNR ≤ 3.5 dB, SNR0 − SNR ≥ 3 dB</div><div class="ink2">More than ~3× quieter, and the station hears only its own noise.</div><div class="c" id="cd"></div></div>
+      <div class="kind k-noisy" id="kn"><div class="t">▲ noisy</div><div class="r">dev ≥ +0.5, SNR ≤ 3.5 dB, SNR0 − SNR ≥ 3 dB</div><div class="ink2">About 3× louder, but the loudness is noise, not signal (UW.RCS 2022).</div><div class="c" id="cn"></div></div>
+    </div>
+    <p class="muted" style="font-size:.88rem">Each dot is one station-day. x = dev, y = how far the SNR dropped (SNR0 − SNR). Some grey dots sit inside the coloured boxes: their SNR was above 3.5 dB, so they were not called bad.</p>
+  </div>
+  <div class="fig">
+    <div class="controls"><button class="b primary" id="play3">▶ Apply the rule</button><button class="b" id="reset3">Reset</button><span class="mono muted" id="s3info" style="font-size:.8rem"></span></div>
+    <canvas id="c3" style="height:380px" aria-label="Station-days: dev against SNR drop"></canvas>
+    <div class="legend" id="lg3"></div>
+  </div>
+</section>
+
+<section class="step" id="s4">
+  <div class="txt">
+    <div class="num">4</div>
+    <h2>Join bad days into spans</h2>
+    <p>Single-day verdicts are noisy, so bad days of the same kind are joined:</p>
+    <div class="formula">• kind changes → new run<br>• gaps of up to 3 days are bridged (ok or empty days in between too)<br>• a run with ≥ 3 bad days → span<br>• inside a span the station is dropped from the features</div>
+    <p>Example: UW.STAR, Aug–Dec 2019. First noisy, then long dead stretches. Press Play, or drag the slider.</p>
+  </div>
+  <div class="fig">
+    <div class="controls"><button class="b primary" id="play4">▶ Play</button><button class="b" id="reset4">Reset</button></div>
+    <input type="range" id="sl4" min="0" max="100" value="0" aria-label="Choose a day">
+    <canvas id="c4" style="height:200px" aria-label="UW.STAR daily verdicts and spans, Aug-Dec 2019"></canvas>
+    <div class="narr" id="narr4" aria-live="polite"></div>
+    <div class="legend" id="lg4"></div>
+  </div>
+</section>
+
+<section class="step" id="s4b">
+  <div class="txt">
+    <div class="num">5</div>
+    <h2>Two rules added on 10 Nov 2026</h2>
+    <p>The trend work found two Longmire problems the rule of step 3 missed. Both are now rules, applied to every station.</p>
+    <div class="formula">• <span class="k-gain_low">gain_low</span>: 7-day median dev ≤ −0.8 (6× quieter), whatever the SNR<br>• <span class="k-gain_high">gain_high</span>: 7-day median dev ≥ +0.8 while the SNR stays below normal<br>• <span class="k-excess">excess</span>: ≥ 2.5× the usual detection count of a twin station within 1 km, while the twin is healthy<br>• spans need ≥ 7 bad days; the 7-day window is centred on the day, so a span starts on the right day<br>• a gap of ≤ 14 days between a new-rule span and another bad span of the same station is filled</div>
+    <p><b>Why the old rule missed UW.LO2 in Oct 2018 – May 2019.</b> LO2 read about 14× quieter, but its usual SNR is only 3.9 dB, so it could not drop the 3 dB the dead rule asks for. gain_low has no SNR condition.</p>
+    <p><b>Why louder-and-clearer is left alone.</b> A real source next to a station makes it louder and clearer at once (UW.RCS, Nov–Dec 2024). gain_high only fires when the extra loudness is not signal.</p>
+    <p><b>Twins.</b> UW.LO2 made up local detections in Feb–Aug 2013 and Sep 2018, about 4× more than UW.LON at the same site. Twins are UW.LO2 / UW.LON, CC.GOBB / CC.GNOB and CC.PR01 / CC.PR03. Comparing with the nearest non-twin stations was tried and rejected: the network changes too much and it gave 335 spans, mostly false.</p>
+    <p><b>Not a station fault: UW.LON from 20 Jun 2019.</b> LON's seismometer moved from BH to HH channels, and the detection run kept reading the strong-motion accelerometer (EN), so LON detected 1–4 events a day instead of ~40. Labels, locations and sizes read the right channel. The detection rerun on HH is done, and UW.LON was added to the station lists of 79,271 events (the catalog was not rebuilt; 32 days of Nov 2021 are still missing).</p>
+    <div class="controls"><button class="b primary" id="goLO2">Show UW.LO2 2012–2019 in step 2</button></div>
+  </div>
+  <div class="fig">
+    <div class="tbl" style="max-height:340px"><table id="newTbl"></table></div>
+    <p class="muted" style="font-size:.85rem;margin-top:6px">Spans from the 10 Nov rules, longest first.</p>
+  </div>
+</section>
+
+<section class="full" id="s5">
+  <div class="eyebrow">Result</div>
+  <h2 id="h5"></h2>
+  <p class="ink2">Each row is a station (ordered by distance from the summit). Each bar is a span in which that station was dropped from the features. Hover a bar for details, click it to zoom in step 2. Solid outlines: new with the 10 Nov 2026 rules (step 5); dashed outlines: new in the 8 Nov 2026 rerun (2023–25 data).</p>
+  <div class="controls" id="kChips" role="group" aria-label="Kind filter"></div>
+  <div class="gantt-wrap"><svg id="gantt" role="img" aria-label="Timeline of all bad spans per station"></svg></div>
+  <div class="two">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <h3>By kind</h3>
+      <div class="tbl" style="max-height:none"><table id="kindTbl"></table></div>
+      <h3 style="margin-top:8px">Impact</h3>
+      <p class="note" id="impact"></p>
+      <p class="note">Worst case: <b>UW.RCS</b> was noisy from Nov 2021 to Sep 2022 and posed as the loudest near-summit station in 98% of events. That pushed 2022 events toward su. With the span dropped, Test A F1 reached 0.946.</p>
+      <p class="note">The 8 Nov 2026 rerun found 10 new spans (mostly UW.STAR and UW.RCS, in 2023–25). The labels of 90 days were redone; the model was not retrained.</p>
+      <p class="note">The 10 Nov 2026 rules (step 5) added <span id="n10"></span> spans. All earlier spans are unchanged. The bad days fall mostly on UW.LO2, UW.STAR and UW.FMW. Labels, locations, sizes and location uncertainties of the 935 affected days were redone (two passes, finished 11 Nov 2026); the model was not retrained.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+      <h3>All spans</h3>
+      <div class="tbl"><table id="spanTbl"></table></div>
+    </div>
+  </div>
+</section>
+<p class="muted" style="font-size:.8rem;margin-top:20px">Source: <code>src/retrain/station_qc.py</code> → <code>data/station_qc/bad_spans.csv</code> (event_net.BAD_SPANS); station-day data <code>/data/wsd01/ak287/relabel/station_qc/station_day.csv</code>. The scatter shows every bad day and 12,000 random ok days.</p>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const D = __DATA__;
+const $ = s => document.querySelector(s);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const KIND = ['ok','dead','noisy','broken','gain_low','gain_high','excess'];
+const KN = {ok:0,dead:1,noisy:2,broken:3,gain_low:4,gain_high:5,excess:6};
+const kcol = k => css('--'+KIND[k]);
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const short = s => s.split('.')[1];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DAY = 864e5;
+const tday = d => Date.parse(d+'T00:00:00Z');
+const iso = t => new Date(t).toISOString().slice(0,10);
+const tip = $('#tip');
+function showTip(html,x,y){tip.innerHTML=html;tip.hidden=false;const w=tip.offsetWidth,h=tip.offsetHeight;
+  let L=x+14,T=y+14; if(L+w>innerWidth-8)L=x-w-14; if(T+h>innerHeight-8)T=y-h-14; tip.style.left=Math.max(8,L)+'px';tip.style.top=Math.max(8,T)+'px'}
+function hideTip(){tip.hidden=true}
+function cv(el){const dpr=devicePixelRatio||1,w=el.clientWidth,h=el.clientHeight;el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);
+  const c=el.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);return{c,w,h}}
+function marker(c,k,x,y,r){c.beginPath();
+  if(k===1){c.moveTo(x-r,y-r*.8);c.lineTo(x+r,y-r*.8);c.lineTo(x,y+r);c.closePath();c.fill()}
+  else if(k===2){c.moveTo(x-r,y+r*.8);c.lineTo(x+r,y+r*.8);c.lineTo(x,y-r);c.closePath();c.fill()}
+  else if(k===3){c.lineWidth=2;c.moveTo(x-r,y-r);c.lineTo(x+r,y+r);c.moveTo(x+r,y-r);c.lineTo(x-r,y+r);c.stroke()}
+  else if(k===4){c.rect(x-r*.8,y-r*.8,r*1.6,r*1.6);c.fill()}
+  else if(k===5){c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath();c.fill()}
+  else if(k===6){c.lineWidth=2.4;c.moveTo(x-r,y);c.lineTo(x+r,y);c.moveTo(x,y-r);c.lineTo(x,y+r);c.stroke()}
+  else{c.arc(x,y,r,0,7);c.fill()}}
+function legendHTML(items){return items.map(([k,l])=>`<span><svg width="14" height="14" viewBox="-7 -7 14 14" style="vertical-align:-2px;margin-right:5px">${
+  k===1?'<path d="M-6,-4.8H6L0,6Z" fill="var(--dead)"/>':k===2?'<path d="M-6,4.8H6L0,-6Z" fill="var(--noisy)"/>':
+  k===3?'<path d="M-5,-5L5,5M5,-5L-5,5" stroke="var(--broken)" stroke-width="2.2"/>':k===4?'<rect x="-4.5" y="-4.5" width="9" height="9" fill="var(--gain_low)"/>':
+  k===5?'<path d="M0,-6L6,0L0,6L-6,0Z" fill="var(--gain_high)"/>':k===6?'<path d="M-6,0H6M0,-6V6" stroke="var(--excess)" stroke-width="2.4"/>':'<circle r="4" fill="var(--ok)"/>'}</svg>${l}</span>`).join('')}
+const ease = t => t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function animate(dur,fn,done){if(RM){fn(1);done&&done();return}const t0=performance.now();
+  (function f(now){const t=Math.min(1,(now-t0)/dur);fn(ease(t));t<1?requestAnimationFrame(f):done&&done()})(t0)}
+
+/* ---------- stats ---------- */
+(function(){const k=D.stats.kinds, bad=Object.entries(k).filter(([n])=>n!=='ok').reduce((a,[,v])=>a+v,0);
+  $('#stats').innerHTML=[[fmt(D.stats.n_rows),'station-days checked'],[fmt(bad),'bad days found'],[D.spans.length,'spans dropped'],
+   [Math.round(100*D.touched/D.n_ev)+'%','of events had at least one station dropped']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('')})();
+
+/* ---------- hero traces (illustration) ---------- */
+const hero={phase:0};
+function rnd(i){const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+function noise(i){return (rnd(i)+rnd(i+.37)+rnd(i+.71)-1.5)*1.15}
+function drawHero(){const el=$('#hero');const {c,w,h}=cv(el);
+  const rows=[[0,'ok','event clearly visible',1,1],[1,'dead','amplitude ~30× lower, only own noise',.035,1],[2,'noisy','noise hides the event',1,14],[3,'broken','gain 1000×, clipped',1000,1]];
+  const rh=h/rows.length, L=78, ph=hero.phase;
+  rows.forEach(([k,name,desc,g,nz],ri)=>{const y0=ri*rh+rh*.58;
+    c.fillStyle=kcol(k);c.font='700 13px '+css('--display');c.textBaseline='middle';marker(c,k,10,y0-8,5);
+    c.fillStyle=css('--ink');c.fillText(name,20,y0-8);c.fillStyle=css('--muted');c.font='11px '+css('--body');
+    c.strokeStyle=css('--grid');c.lineWidth=1;c.beginPath();c.moveTo(L,y0);c.lineTo(w,y0);c.stroke();
+    c.save();c.beginPath();c.rect(L,ri*rh+4,w-L,rh-8);c.clip();
+    c.strokeStyle=k===0?css('--ink2'):kcol(k);c.lineWidth=1.2;c.beginPath();
+    const N=Math.floor((w-L)/1.5);
+    for(let j=0;j<N;j++){const s=j+ph;const tE=((s%420)-150);
+      let ev=tE>0?Math.exp(-tE/45)*Math.sin(tE*.55)*(tE<6?tE/6:1)*9:0;
+      let v=(ev*g + noise(s+ri*999)*.55*nz*(k===1?.6:1)*(k===3?40:1));
+      if(k===1)v=ev*g*1+noise(s+ri*999)*.55;           // dead: event nearly gone, own noise left
+      let px=v*(rh*.33/9); const lim=rh*.36; if(px>lim)px=lim; if(px<-lim)px=-lim;
+      const x=L+j*1.5; j?c.lineTo(x,y0-px):c.moveTo(x,y0-px)}
+    c.stroke();c.restore();
+    c.fillStyle=css('--muted');c.font='11px '+css('--body');c.textBaseline='alphabetic';c.fillText(desc,L+4,ri*rh+14)});
+}
+let heroOn=false;function heroLoop(){hero.phase+=1.4;drawHero();if(!RM&&!document.hidden)requestAnimationFrame(heroLoop);else heroOn=false}
+function heroStart(){if(!heroOn&&!RM){heroOn=true;requestAnimationFrame(heroLoop)}}
+
+/* ---------- step 1 ---------- */
+const P=D.pair, S1={view:0,t:1,from:0,to:0};
+const st1=P.big.st.map(s=>s.s).sort((a,b)=>P.big.st.find(x=>x.s===a).d-P.big.st.find(x=>x.s===b).d);
+const getS=(e,s)=>e.st.find(x=>x.s===s);
+(function(){const dm=P.big.med-P.small.med;
+  const mr=st1.reduce((a,s)=>a+Math.abs(getS(P.big,s).r-getS(P.small,s).r),0)/st1.length;
+  const star=P.day_r['UW.STAR'];
+  $('#s1txt').innerHTML=`Example ${P.day}: the big event (${P.t[P.big.id].slice(11,16)} UTC) was <b>${(10**dm).toFixed(0)}×</b> bigger than the small one. In view B, after subtracting the median, both sit at the same level. A single event's <span class="mono">r</span> still moves a lot (mean difference ${mr.toFixed(2)}), because the source sits in a different place. So view C takes the median over that day's ~${star.n} events. <b>UW.STAR</b> has a day median of ${star.med.toFixed(2)} against its normal ${star.r0.toFixed(2)}: ${(10**(star.r0-star.med)).toFixed(0)}× quieter. Step 3 calls this day <span class="k-dead">dead</span>.`})();
+function draw1(){const {c,w,h}=cv($('#c1'));const L=46,R=12,T=14,B=44, pw=w-L-R, ph=h-T-B;
+  const v=S1.from, u=S1.to, t=S1.t;
+  // per state: values for big/small and domain
+  const val=(state,e,s)=>state===0?getS(e,s).la:getS(e,s).r;
+  const dom=state=>{if(state===0){const a=[...P.big.st,...P.small.st].map(x=>x.la);return[Math.min(...a)-.3,Math.max(...a)+.3]}
+    const a=[...P.big.st,...P.small.st].map(x=>x.r);if(state===2)Object.values(P.day_r).forEach(o=>o.v.forEach(x=>a.push(x)));return[Math.max(-3.6,Math.min(...a)-.2),Math.min(3.2,Math.max(...a)+.2)]};
+  const d0=dom(v),d1=dom(u), lo=d0[0]+(d1[0]-d0[0])*t, hi=d0[1]+(d1[1]-d0[1])*t;
+  const Y=y=>T+ph*(1-(y-lo)/(hi-lo)), bw=pw/st1.length, X=i=>L+bw*(i+.5);
+  // grid
+  c.strokeStyle=css('--grid');c.fillStyle=css('--muted');c.font='11px '+css('--mono');c.lineWidth=1;c.textAlign='right';c.textBaseline='middle';
+  const step=(hi-lo)>3?1:.5;for(let y=Math.ceil(lo/step)*step;y<=hi;y+=step){c.beginPath();c.moveTo(L,Y(y));c.lineTo(w-R,Y(y));c.stroke();c.fillText(y.toFixed(step<1?1:0),L-6,Y(y))}
+  c.save();c.translate(12,T+ph/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillStyle=css('--ink2');c.font='11px '+css('--body');
+  c.fillText(u===0?'log10 amplitude (m/s)':'r  (log10, relative to event median)',0,0);c.restore();
+  c.textAlign='center';c.textBaseline='top';
+  st1.forEach((s,i)=>{c.fillStyle=css('--ink2');c.font='600 10.5px '+css('--mono');c.fillText(short(s),X(i),T+ph+8);
+    c.fillStyle=css('--muted');c.font='10px '+css('--mono');c.fillText(getS(P.big,s).d+'km',X(i),T+ph+22)});
+  // day cloud (state 2)
+  const cloudA = (v===2?1-t:0)+(u===2?t:0);
+  if(cloudA>0.01){st1.forEach((s,i)=>{const o=P.day_r[s];if(!o)return;
+      c.globalAlpha=.28*cloudA;c.fillStyle=o.kind==='dead'?kcol(1):css('--ink2');
+      o.v.forEach((y,j)=>{c.beginPath();c.arc(X(i)+(rnd(j+i*50)-.5)*bw*.55,Y(Math.max(lo,Math.min(hi,y))),1.6,0,7);c.fill()});
+      c.globalAlpha=cloudA;c.lineWidth=3;c.strokeStyle=o.kind==='dead'?kcol(1):css('--ink');c.beginPath();c.moveTo(X(i)-bw*.36,Y(o.med));c.lineTo(X(i)+bw*.36,Y(o.med));c.stroke();
+      if(o.r0!=null){c.lineWidth=1.5;c.setLineDash([3,3]);c.strokeStyle=css('--accent');c.beginPath();c.moveTo(X(i)-bw*.36,Y(o.r0));c.lineTo(X(i)+bw*.36,Y(o.r0));c.stroke();c.setLineDash([])}
+    });c.globalAlpha=1}
+  const evA=1-cloudA*.75;
+  // median lines
+  [[P.big,css('--ink')],[P.small,css('--ink2')]].forEach(([e,col],k)=>{const m0=v===0?e.med:0,m1=u===0?e.med:0,m=m0+(m1-m0)*t;
+    c.globalAlpha=evA;c.strokeStyle=col;c.setLineDash(k?[2,4]:[6,4]);c.lineWidth=1.2;c.beginPath();c.moveTo(L,Y(m));c.lineTo(w-R,Y(m));c.stroke();c.setLineDash([]);
+    c.fillStyle=col;c.font='10.5px '+css('--body');c.textAlign='right';c.textBaseline='bottom';c.fillText((k?'small':'big')+' event median',w-R-2,Y(m)-(k?-14:2))});
+  // points
+  st1.forEach((s,i)=>{const yb=val(v,P.big,s)+(val(u,P.big,s)-val(v,P.big,s))*t, ys=val(v,P.small,s)+(val(u,P.small,s)-val(v,P.small,s))*t;
+    c.globalAlpha=.45*evA;c.strokeStyle=css('--muted');c.lineWidth=1;c.beginPath();c.moveTo(X(i),Y(yb));c.lineTo(X(i),Y(ys));c.stroke();
+    c.globalAlpha=evA;c.fillStyle=css('--ink');c.beginPath();c.arc(X(i),Y(yb),5,0,7);c.fill();
+    c.fillStyle=css('--panel');c.strokeStyle=css('--ink2');c.lineWidth=2;c.beginPath();c.arc(X(i),Y(ys),4.2,0,7);c.fill();c.stroke()});
+  c.globalAlpha=1;
+}
+function legend1(){const s=S1.to;$('#lg1').innerHTML=s<2?
+  `<span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="var(--ink)"/></svg> big event</span><span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="var(--panel)" stroke="var(--ink2)" stroke-width="2"/></svg> small event</span><span class="muted">x: stations, ordered by distance from the summit</span>`:
+  `<span><svg width="18" height="8"><line x1="0" y1="4" x2="18" y2="4" stroke="var(--ink)" stroke-width="3"/></svg> day median r</span><span><svg width="18" height="8"><line x1="0" y1="4" x2="18" y2="4" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="3 3"/></svg> station's 16-year normal r0</span><span class="k-dead">● UW.STAR: dead day</span>`}
+function go1(n){if(n===S1.to&&S1.t===1)return;S1.from=S1.to;S1.to=n;S1.t=0;['#v1a','#v1b','#v1c'].forEach((q,i)=>$(q).setAttribute('aria-pressed',i===n));legend1();
+  animate(1100,t=>{S1.t=t;draw1()})}
+$('#v1a').onclick=()=>go1(0);$('#v1b').onclick=()=>go1(1);$('#v1c').onclick=()=>go1(2);
+$('#play1').onclick=()=>{S1.from=0;S1.to=0;S1.t=1;go1(1);setTimeout(()=>go1(2),RM?0:1900)};
+legend1();
+
+/* ---------- step 2 ---------- */
+const S2={st:'UW.RCS',dom:[tday('2010-01-01'),tday('2026-01-02')],drag:null,hover:null};
+const T0=tday('2010-01-01'),T1=tday('2026-01-02');
+const F={};Object.entries(D.feat).forEach(([s,f])=>{F[s]={t:f.day.map(tday),...f}});
+$('#stChips').innerHTML=Object.keys(D.feat).map(s=>{const n=D.spans.filter(x=>x.station===s).length;return`<button class="chip" data-s="${s}" aria-pressed="${s===S2.st}">${s} <span class="muted">${n}</span></button>`}).join('');
+$('#stChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;setStation(b.dataset.s)};
+function setStation(s,dom){S2.st=s;document.querySelectorAll('#stChips .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));S2.dom=dom||[T0,T1];draw2()}
+$('#zr').onclick=()=>{S2.dom=[T0,T1];draw2()};
+$('#lg2').innerHTML=legendHTML([[0,'ok day'],[1,'dead'],[2,'noisy'],[3,'broken'],[4,'gain_low'],[5,'gain_high'],[6,'excess']])+`<span class="muted">light band = span</span>`;
+const M2={L:50,R:12,T:10,B:24};
+function x2(t,w){return M2.L+(w-M2.L-M2.R)*(t-S2.dom[0])/(S2.dom[1]-S2.dom[0])}
+function yearTicks(c,w,h,yb){const span=(S2.dom[1]-S2.dom[0])/DAY;c.fillStyle=css('--muted');c.font='10.5px '+css('--mono');c.textAlign='center';c.textBaseline='top';
+  if(span>500){const y0=new Date(S2.dom[0]).getUTCFullYear(),y1=new Date(S2.dom[1]).getUTCFullYear();const st=span>3000?2:1;
+    for(let y=y0;y<=y1;y++){const t=Date.UTC(y,0,1);if(t<S2.dom[0]||t>S2.dom[1])continue;const x=x2(t,w);c.strokeStyle=css('--grid');c.beginPath();c.moveTo(x,M2.T);c.lineTo(x,yb);c.stroke();if((y-y0)%st===0||st===1)c.fillText(y,x,yb+5)}}
+  else{const d=new Date(S2.dom[0]);let t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1);const step=span>200?2:1;
+    while(t<S2.dom[1]){const dd=new Date(t),x=x2(t,w);c.strokeStyle=css('--grid');c.beginPath();c.moveTo(x,M2.T);c.lineTo(x,yb);c.stroke();
+      if(dd.getUTCMonth()%step===0)c.fillText(dd.toISOString().slice(0,7),x,yb+5);t=Date.UTC(dd.getUTCFullYear(),dd.getUTCMonth()+step,1)}}}
+function spanBands(c,w,top,bot){D.spans.filter(s=>s.station===S2.st).forEach(s=>{const a=x2(tday(s.start),w),b=x2(tday(s.end),w);if(b<M2.L||a>w-M2.R)return;
+  c.globalAlpha=.16;c.fillStyle=kcol(KN[s.kind]);c.fillRect(Math.max(M2.L,a),top,Math.max(2,Math.min(w-M2.R,b)-Math.max(M2.L,a)),bot-top);c.globalAlpha=1})}
+function draw2(){const f=F[S2.st];
+  // dev chart
+  let {c,w,h}=cv($('#c2a'));const yb=h-M2.B, lo=-3.6, hi=Math.max(3.4,Math.min(7,Math.max(...f.dev)+.3));
+  const Y=v=>M2.T+(yb-M2.T)*(1-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo));
+  spanBands(c,w,M2.T,yb);yearTicks(c,w,h,yb);
+  c.textAlign='right';c.textBaseline='middle';c.font='10.5px '+css('--mono');
+  [[-3,'1/1000×',3],[-0.5,'1/3×',1],[0,'',0],[0.5,'3×',2],[3,'1000×',3]].forEach(([v,l,k])=>{c.strokeStyle=k?kcol(k):css('--muted');c.lineWidth=1;c.setLineDash(v?[4,4]:[]);c.globalAlpha=v?.7:.6;
+    c.beginPath();c.moveTo(M2.L,Y(v));c.lineTo(w-M2.R,Y(v));c.stroke();c.setLineDash([]);c.globalAlpha=1;c.fillStyle=k?kcol(k):css('--muted');c.fillText(l,M2.L-5,Y(v))});
+  c.save();c.beginPath();c.rect(M2.L,M2.T-4,w-M2.L-M2.R,yb-M2.T+8);c.clip();
+  const vis=[];for(let i=0;i<f.t.length;i++){if(f.t[i]<S2.dom[0]||f.t[i]>S2.dom[1])continue;vis.push(i)}
+  const zoom=(S2.dom[1]-S2.dom[0])/DAY<900, r0=zoom?2.6:1.6;
+  c.globalAlpha=.55;c.fillStyle=kcol(0);vis.forEach(i=>{if(f.kind[i])return;c.beginPath();c.arc(x2(f.t[i],w),Y(f.dev[i]),r0,0,7);c.fill()});c.globalAlpha=1;
+  vis.forEach(i=>{const k=f.kind[i];if(!k)return;c.fillStyle=c.strokeStyle=kcol(k);marker(c,k,x2(f.t[i],w),Y(f.dev[i]),zoom?4:3)});
+  if(S2.hover!=null){const x=x2(f.t[S2.hover],w);c.strokeStyle=css('--ink');c.lineWidth=1;c.beginPath();c.moveTo(x,M2.T);c.lineTo(x,yb);c.stroke()}
+  if(S2.drag){c.fillStyle=css('--accent');c.globalAlpha=.15;c.fillRect(Math.min(S2.drag[0],S2.drag[1]),M2.T,Math.abs(S2.drag[1]-S2.drag[0]),yb-M2.T);c.globalAlpha=1}
+  c.restore();
+  c.fillStyle=css('--ink2');c.font='600 11px '+css('--body');c.textAlign='left';c.textBaseline='top';c.fillText('dev = day median r − r0  (log10)',M2.L+6,M2.T+2);
+  // snr chart
+  ({c,w,h}=cv($('#c2b')));const yb2=h-M2.B, smax=Math.max(f.snr0+6,12), S=v=>M2.T+(yb2-M2.T)*(1-Math.min(v,smax)/smax);
+  spanBands(c,w,M2.T,yb2);yearTicks(c,w,h,yb2);
+  c.textAlign='right';c.textBaseline='middle';c.font='10.5px '+css('--mono');
+  [[0,'0'],[3.5,'3.5'],[f.snr0,f.snr0.toFixed(1)]].forEach(([v,l],j)=>{c.strokeStyle=j===1?css('--broken'):css('--muted');c.globalAlpha=j?.75:.4;c.setLineDash(j===1?[4,4]:[]);c.beginPath();c.moveTo(M2.L,S(v));c.lineTo(w-M2.R,S(v));c.stroke();c.setLineDash([]);c.globalAlpha=1;c.fillStyle=css('--muted');c.fillText(l,M2.L-5,S(v))});
+  c.save();c.beginPath();c.rect(M2.L,M2.T-4,w-M2.L-M2.R,yb2-M2.T+8);c.clip();
+  vis.forEach(i=>{const k=f.kind[i];c.globalAlpha=k?1:.5;c.fillStyle=c.strokeStyle=kcol(k);k?marker(c,k,x2(f.t[i],w),S(f.snr[i]),zoom?3.5:2.6):(c.beginPath(),c.arc(x2(f.t[i],w),S(f.snr[i]),r0*.9,0,7),c.fill())});c.globalAlpha=1;
+  if(S2.hover!=null){const x=x2(f.t[S2.hover],w);c.strokeStyle=css('--ink');c.lineWidth=1;c.beginPath();c.moveTo(x,M2.T);c.lineTo(x,yb2);c.stroke()}
+  c.restore();
+  c.fillStyle=css('--ink2');c.font='600 11px '+css('--body');c.textAlign='left';c.textBaseline='top';c.fillText(`day median SNR (dB) · station normal SNR0 = ${f.snr0.toFixed(1)} · red line 3.5 dB`,M2.L+6,M2.T+2);
+  const sp=D.spans.filter(s=>s.station===S2.st);
+  $('#s2info').textContent=`${S2.st}: ${f.t.length.toLocaleString('en-US')} days (≥20 events), ${f.kind.filter(k=>k).length} bad, ${sp.length} spans`;
+}
+function near2(ev){const el=$('#c2a'),r=el.getBoundingClientRect(),w=r.width,x=ev.clientX-r.left;const t=S2.dom[0]+(x-M2.L)/(w-M2.L-M2.R)*(S2.dom[1]-S2.dom[0]);
+  const f=F[S2.st];let lo=0,hi=f.t.length-1;while(hi-lo>1){const m=(lo+hi)>>1;f.t[m]<t?lo=m:hi=m}const i=Math.abs(f.t[lo]-t)<Math.abs(f.t[hi]-t)?lo:hi;
+  return Math.abs(f.t[i]-t)<Math.max(3,(S2.dom[1]-S2.dom[0])/DAY/120)*DAY?i:null}
+['#c2a','#c2b'].forEach(q=>{const el=$(q);
+  el.addEventListener('mousemove',ev=>{const r=el.getBoundingClientRect();if(S2.drag){S2.drag[1]=ev.clientX-r.left;draw2();return}
+    const i=near2(ev);S2.hover=i;draw2();if(i==null){hideTip();return}const f=F[S2.st],k=f.kind[i];
+    showTip(`<b>${S2.st}</b> · ${f.day[i]}<br>dev ${f.dev[i]>=0?'+':''}${f.dev[i].toFixed(2)} → ${(10**f.dev[i]).toPrecision(2)}× normal<br>SNR ${f.snr[i].toFixed(1)} dB (normal ${f.snr0.toFixed(1)})<br>${f.n[i]} events<br><span style="color:var(--${KIND[k]})">${KIND[k]}</span>`,ev.clientX,ev.clientY)});
+  el.addEventListener('mouseleave',()=>{S2.hover=null;hideTip();if(S2.drag){S2.drag=null}draw2()});
+  el.addEventListener('mousedown',ev=>{const r=el.getBoundingClientRect();S2.drag=[ev.clientX-r.left,ev.clientX-r.left]});
+  el.addEventListener('mouseup',()=>{if(!S2.drag)return;const [a,b]=S2.drag;S2.drag=null;if(Math.abs(b-a)>8){const w=el.clientWidth,tt=x=>S2.dom[0]+(x-M2.L)/(w-M2.L-M2.R)*(S2.dom[1]-S2.dom[0]);
+    const n=[tt(Math.min(a,b)),tt(Math.max(a,b))];if(n[1]-n[0]>5*DAY)S2.dom=[Math.max(T0,n[0]),Math.min(T1,n[1])]}draw2()});
+  el.addEventListener('dblclick',()=>{S2.dom=[T0,T1];draw2()});
+});
+
+/* ---------- step 3 ---------- */
+const SC=D.scatter, S3={stage:4,t:1};
+const cnt=k=>SC.kind.filter(x=>x===k).length;
+function draw3(){const {c,w,h}=cv($('#c3'));const L=46,R=12,T=12,B=40,pw=w-L-R,ph=h-T-B;
+  const xl=-3.8,xh=5.4,yl=-8,yh=13, X=v=>L+pw*(Math.max(xl,Math.min(xh,v))-xl)/(xh-xl), Y=v=>T+ph*(1-(Math.max(yl,Math.min(yh,v))-yl)/(yh-yl));
+  const st=S3.stage, za=st>=1?1:0;
+  // zones
+  if(za){c.globalAlpha=.12;c.fillStyle=kcol(1);c.fillRect(X(-3),T,X(-.5)-X(-3),Y(3)-T);c.fillStyle=kcol(2);c.fillRect(X(.5),T,X(3)-X(.5),Y(3)-T);
+    c.fillStyle=kcol(3);c.fillRect(L,T,X(-3)-L,ph);c.fillRect(X(3),T,w-R-X(3),ph);c.globalAlpha=1;
+    c.font='700 12px '+css('--display');c.textBaseline='top';c.textAlign='center';
+    [[1,(-3-.5)/2,'dead'],[2,(.5+3)/2,'noisy']].forEach(([k,xm,l])=>{c.fillStyle=kcol(k);c.fillText(l+' zone',X(xm),T+6)});
+    c.fillStyle=kcol(3);c.fillText('broken',(X(3)+w-R)/2,T+6);}
+  // grid + axes
+  c.font='10.5px '+css('--mono');c.fillStyle=css('--muted');c.strokeStyle=css('--grid');c.lineWidth=1;c.textAlign='center';c.textBaseline='top';
+  [-3,-2,-1,-.5,0,.5,1,2,3,4,5].forEach(v=>{const x=X(v);c.beginPath();c.moveTo(x,T);c.lineTo(x,T+ph);c.stroke();if([-3,-1,0,1,3,5].includes(v))c.fillText((v>0?'+':'')+v,x,T+ph+5)});
+  c.textAlign='right';c.textBaseline='middle';[-6,-3,0,3,6,9,12].forEach(v=>{const y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(w-R,y);c.stroke();c.fillText(v,L-5,y)});
+  c.fillStyle=css('--ink2');c.font='11px '+css('--body');c.textAlign='center';c.textBaseline='bottom';c.fillText('dev (log10): ← quieter   ·   louder →',L+pw/2,h-2);
+  c.save();c.translate(11,T+ph/2);c.rotate(-Math.PI/2);c.textBaseline='middle';c.fillText('SNR drop: SNR0 − SNR (dB)',0,0);c.restore();
+  if(za){c.strokeStyle=css('--ink2');c.setLineDash([4,4]);c.lineWidth=1;c.beginPath();c.moveTo(L,Y(3));c.lineTo(w-R,Y(3));c.moveTo(X(-.5),T);c.lineTo(X(-.5),T+ph);c.moveTo(X(.5),T);c.lineTo(X(.5),T+ph);c.stroke();c.setLineDash([])}
+  // points
+  c.save();c.beginPath();c.rect(L,T,pw,ph);c.clip();
+  const n=SC.dev.length;
+  c.fillStyle=kcol(0);c.globalAlpha=.35;for(let i=0;i<n;i++){const k=SC.kind[i];if(k&&st>=k+1)continue;c.fillRect(X(SC.dev[i])-1.1,Y(SC.drop[i])-1.1,2.2,2.2)}c.globalAlpha=1;
+  for(let k=1;k<=3;k++){if(st<k+1)continue;const a=st===k+1?S3.t:1;c.globalAlpha=a;c.fillStyle=c.strokeStyle=kcol(k);
+    for(let i=0;i<n;i++)if(SC.kind[i]===k){const x=X(SC.dev[i]),y=Y(SC.drop[i]);marker(c,k,x,y-(1-a)*12,k===3?3:2.6)}}
+  c.globalAlpha=1;c.restore();
+  // counters
+  [['#cd',1],['#cn',2],['#cb',3]].forEach(([q,k])=>{$(q).textContent=st>=k+1?`${fmt(cnt(k))} station-days`:'—'});
+  ['#kd','#kn','#kb'].forEach((q,i)=>$(q).classList.toggle('on',st===i+2));
+  $('#s3info').textContent=['','zones drawn','dead days coloured','noisy days coloured','broken days coloured'][st]||'';
+}
+$('#lg3').innerHTML=legendHTML([[0,'ok'],[1,'dead'],[2,'noisy'],[3,'broken']]);
+let p3=null;
+$('#play3').onclick=()=>{clearTimeout(p3);S3.stage=0;S3.t=1;draw3();const nx=()=>{if(S3.stage>=4)return;S3.stage++;S3.t=0;animate(700,t=>{S3.t=t;draw3()},()=>{p3=setTimeout(nx,RM?0:650)})};p3=setTimeout(nx,RM?0:400)};
+$('#reset3').onclick=()=>{clearTimeout(p3);S3.stage=0;S3.t=1;draw3()};
+
+/* ---------- step 4 ---------- */
+const W0=tday('2019-08-08'),W1=tday('2019-12-20'),ND=Math.round((W1-W0)/DAY)+1;
+const f4=F['UW.STAR'];const day4=new Array(ND).fill(null);
+f4.t.forEach((t,i)=>{const j=Math.round((t-W0)/DAY);if(j>=0&&j<ND)day4[j]={k:f4.kind[i],dev:f4.dev[i],snr:f4.snr[i],n:f4.n[i]}});
+// runs(): same as station_qc.py (bad days in order; new run when kind changes or gap > 3 days; keep runs with >= 3 days)
+const bad4=[];day4.forEach((d,j)=>{if(d&&d.k)bad4.push({j,k:d.k})});
+const runs4=[];{let cur=[];bad4.forEach(r=>{if(cur.length&&(r.k!==cur[cur.length-1].k||r.j-cur[cur.length-1].j>4)){runs4.push(cur);cur=[]}cur.push(r)});if(cur.length)runs4.push(cur)}
+runs4.forEach((r,i)=>{const last=r[r.length-1].j,next=i+1<runs4.length?runs4[i+1][0].j:ND;r.a=r[0].j;r.b=last;r.close=Math.min(last+5,next);r.keep=r.length>=3});
+const S4={cur:-1,timer:null};$('#sl4').max=ND+5;
+function draw4(){const {c,w,h}=cv($('#c4'));const L=8,R=8,pw=w-L-R,cw=pw/ND,X=j=>L+j*cw, cur=S4.cur;
+  const yA=28,hA=46,yR=104,yS=140;
+  c.font='600 11px '+css('--body');c.fillStyle=css('--ink2');c.textBaseline='alphabetic';c.textAlign='left';
+  c.fillText('verdict per day',L,yA-8);c.fillText('run being built',L,yR-8);c.fillText('span (≥3 days)',L,yS+4-8);
+  // month ticks
+  c.font='10px '+css('--mono');c.fillStyle=css('--muted');c.textBaseline='top';
+  for(let j=0;j<ND;j++){const d=new Date(W0+j*DAY);if(d.getUTCDate()===1){c.strokeStyle=css('--grid');c.beginPath();c.moveTo(X(j),yA-4);c.lineTo(X(j),h-18);c.stroke();c.fillText(d.toISOString().slice(0,7),X(j)+2,h-15)}}
+  for(let j=0;j<ND;j++){const d=day4[j],x=X(j),ww=Math.max(1,cw-(cw>4?1.5:.5));
+    if(j>cur){c.strokeStyle=css('--grid');c.lineWidth=1;c.strokeRect(x+.5,yA+.5,ww-1,hA-1);continue}
+    if(!d){c.strokeStyle=css('--rule');c.lineWidth=1;c.beginPath();c.moveTo(x,yA+hA);c.lineTo(x+ww,yA);c.stroke();continue}
+    c.fillStyle=kcol(d.k);c.globalAlpha=d.k?1:.55;const hh=d.k?hA:hA*.4;c.fillRect(x,yA+hA-hh,ww,hh);c.globalAlpha=1}
+  if(cur>=0&&cur<ND){c.fillStyle=css('--ink');c.beginPath();c.moveTo(X(cur)+cw/2,yA-1);c.lineTo(X(cur)+cw/2-5,yA-8);c.lineTo(X(cur)+cw/2+5,yA-8);c.closePath();c.fill()}
+  runs4.forEach(r=>{if(cur<r.a)return;const col=kcol(r[0].k);
+    if(cur<r.close){const b=Math.min(cur,r.b);const pts=r.filter(x=>x.j<=cur);c.strokeStyle=col;c.lineWidth=2;c.setLineDash([4,3]);c.strokeRect(X(r.a)+.5,yR,X(b)+cw-X(r.a)-1,18);c.setLineDash([]);
+      c.fillStyle=col;c.font='10.5px '+css('--mono');c.textBaseline='middle';c.textAlign='left';const lab=`${pts.length} days`;if(X(b)+cw+4+40<w)c.fillText(lab,X(b)+cw+4,yR+9)}
+    else if(r.keep){c.fillStyle=col;c.fillRect(X(r.a),yS,X(r.b)+cw-X(r.a),16);c.font='600 10.5px '+css('--mono');c.textBaseline='top';c.textAlign='left';c.fillStyle=css('--ink2');
+      const lab=`${r.b-r.a+1}d`;if(X(r.b)+cw-X(r.a)>26)c.fillText(lab,X(r.a)+2,yS+19)}
+    else{c.strokeStyle=css('--muted');c.lineWidth=1;c.globalAlpha=.6;c.beginPath();c.moveTo(X(r.a),yS+8);c.lineTo(X(r.b)+cw,yS+8);c.stroke();c.globalAlpha=1;
+      c.fillStyle=css('--muted');c.font='10px '+css('--mono');c.textBaseline='top';c.textAlign='left';c.fillText('×',X(r.a),yS+11)}});
+  // narration
+  let msg='';if(cur<0)msg='Press Play: the cursor moves one day at a time.';else{
+    const j=Math.min(cur,ND-1),d=day4[j],ds=iso(W0+j*DAY);msg=`${ds}: `+(d?`<span style="color:var(--${KIND[d.k]})">${KIND[d.k]}</span> (dev ${d.dev>=0?'+':''}${d.dev.toFixed(2)}, SNR ${d.snr.toFixed(1)} dB)`:'no data / fewer than 20 events');
+    const open=runs4.find(r=>cur>=r.a&&cur<r.close);const closed=runs4.filter(r=>r.close===cur||(r.close<=cur&&r.close>cur-3)).pop();
+    if(open){const g=cur-open.filter(x=>x.j<=cur).pop().j;msg+=`<br>run (${KIND[open[0].k]}) open: ${open.filter(x=>x.j<=cur).length} bad days`+(g>0?`, no bad day for ${g} days (up to 3 is bridged)`:'')}
+    else if(closed){msg+=`<br>run closed (${closed.b-closed.a+1} days long, ${closed.length} bad days) → `+(closed.keep?`<b>span</b>`:'fewer than 3 bad days, dropped')}
+    if(cur>=ND+4){const k=runs4.filter(r=>r.keep);msg=`Result: ${k.length} spans (${k.map(r=>KIND[r[0].k]).join(', ')}). station_qc.py wrote the same ${D.spans.filter(s=>s.station==='UW.STAR'&&s.start>='2019-08-08'&&s.start<='2019-12-20').length} spans.`}}
+  $('#narr4').innerHTML=msg;$('#sl4').value=Math.max(0,cur);
+}
+$('#lg4').innerHTML=legendHTML([[0,'ok day'],[1,'dead'],[2,'noisy'],[4,'gain_low']])+`<span class="muted">diagonal line = no data that day / &lt;20 events</span>`;
+function stop4(){clearInterval(S4.timer);S4.timer=null;$('#play4').textContent='▶ Play'}
+$('#play4').onclick=()=>{if(S4.timer){stop4();return}if(S4.cur>=ND+4)S4.cur=-1;if(RM){S4.cur=ND+4;draw4();return}$('#play4').textContent='❚❚ Pause';
+  S4.timer=setInterval(()=>{S4.cur++;draw4();if(S4.cur>=ND+4)stop4()},90)};
+$('#reset4').onclick=()=>{stop4();S4.cur=-1;draw4()};
+$('#sl4').oninput=e=>{stop4();S4.cur=+e.target.value;draw4()};
+
+/* ---------- step 5: gantt + tables ---------- */
+const S5={on:new Set([1,2,3,4,5,6])};
+$('#h5').textContent=`${D.spans.length} spans at ${new Set(D.spans.map(s=>s.station)).size} stations, 2010–2025`;
+$('#kChips').innerHTML=[[1,'dead'],[2,'noisy'],[3,'broken'],[4,'gain_low'],[5,'gain_high'],[6,'excess']].map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="true">${legendHTML([[k,l+' · '+D.spans.filter(s=>s.kind===l).length]])}</button>`).join('');
+$('#kChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const k=+b.dataset.k;S5.on.has(k)?S5.on.delete(k):S5.on.add(k);b.setAttribute('aria-pressed',S5.on.has(k));drawGantt()};
+function drawGantt(){const svg=$('#gantt'),W=Math.max(320,svg.parentElement.clientWidth-20),rows=D.stats.stations,rh=20,L=W<520?62:112,R=8,T=6,H=T+rows.length*rh+24;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);const X=t=>L+(W-L-R)*(t-T0)/(T1-T0);let s='';
+  for(let y=2010;y<=2026;y++){const x=X(Date.UTC(y,0,1));s+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${T+rows.length*rh}" stroke="var(--grid)"/>`;
+    if(y<2026&&(W>620||y%2===0))s+=`<text x="${X(Date.UTC(y,6,1))}" y="${T+rows.length*rh+15}" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)">${W>620?y:"'"+String(y).slice(2)}</text>`}
+  rows.forEach((r,i)=>{const y=T+i*rh;const f=D.feat[r.s];
+    s+=`<text x="4" y="${y+rh/2+4}" font-size="11" fill="var(--ink)" font-family="var(--mono)">${W<520?short(r.s):r.s}</text>`;
+    if(W>=520)s+=`<text x="${L-8}" y="${y+rh/2+4}" font-size="10" text-anchor="end" fill="var(--muted)" font-family="var(--mono)">${r.d} km</text>`;
+    s+=`<line x1="${L}" x2="${W-R}" y1="${y+rh/2}" y2="${y+rh/2}" stroke="var(--rule)" stroke-width="1"/>`;
+    if(!r.spans)s+=`<text x="${W-R-2}" y="${y+rh/2-3}" font-size="9.5" text-anchor="end" fill="var(--muted)" font-family="var(--body)">no spans</text>`});
+  D.spans.forEach((p,i)=>{const k=KN[p.kind];if(!S5.on.has(k))return;const ri=rows.findIndex(r=>r.s===p.station);const y=T+ri*rh+4;
+    const a=X(tday(p.start)),b=X(tday(p.end)),ww=Math.max(3,b-a);
+    s+=`<rect class="sp" data-i="${i}" x="${a}" y="${y}" width="${ww}" height="${rh-8}" rx="2" fill="var(--${p.kind})" ${p.new===2?'stroke="var(--ink)" stroke-width="1.6"':p.new===1?'stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 2"':''} style="cursor:pointer"/>`});
+  svg.innerHTML=s}
+$('#gantt').addEventListener('mousemove',e=>{const r=e.target.closest('.sp');if(!r){hideTip();return}const p=D.spans[+r.dataset.i];
+  const end=iso(tday(p.end)-DAY);showTip(`<b>${p.station}</b> · <span style="color:var(--${p.kind})">${p.kind}</span>${p.new===2?' · new 10 Nov':p.new===1?' · new 8 Nov':''}<br>${p.start} → ${end} (${p.days} days, ${p.bad_days} bad)<br>amplitude ${p.factor>=1?p.factor.toPrecision(3)+'× higher':(1/p.factor).toPrecision(3)+'× lower'}<br>SNR ${p.snr} dB (normal ${p.snr0})<br>dropped from ${fmt(p.events)} events<br><span style="color:var(--muted)">click: view in step 2</span>`,e.clientX,e.clientY)});
+$('#gantt').addEventListener('mouseleave',hideTip);
+$('#gantt').addEventListener('click',e=>{const r=e.target.closest('.sp');if(!r)return;const p=D.spans[+r.dataset.i];hideTip();
+  if(!D.feat[p.station]){return}const a=tday(p.start),b=tday(p.end),pad=Math.max(30*DAY,(b-a)*1.2);
+  setStation(p.station,[Math.max(T0,a-pad),Math.min(T1,b+pad)]);$('#s2').scrollIntoView({behavior:RM?'auto':'smooth'})});
+(function(){const g={};D.spans.forEach(s=>{g[s.kind]=g[s.kind]||{n:0,d:0,e:0};g[s.kind].n++;g[s.kind].d+=s.days;g[s.kind].e+=s.events});
+  $('#kindTbl').innerHTML='<thead><tr><th>kind</th><th class="n">spans</th><th class="n">days</th><th class="n">station-events dropped</th></tr></thead><tbody>'+
+   ['dead','noisy','broken','gain_low','gain_high','excess'].map(k=>`<tr><td>${legendHTML([[KN[k],k]])}</td><td class="n">${g[k].n}</td><td class="n">${fmt(g[k].d)}</td><td class="n">${fmt(g[k].e)}</td></tr>`).join('')+'</tbody>';
+  $('#impact').innerHTML=`Of ${fmt(D.n_ev)} events, ~${fmt(D.touched)} (${Math.round(100*D.touched/D.n_ev)}%) had at least one station dropped. The event stays in the catalog; its features come from the remaining good stations.`;
+  const sp=[...D.spans].sort((a,b)=>a.start<b.start?-1:1);
+  $('#spanTbl').innerHTML='<thead><tr><th>station</th><th>kind</th><th>start</th><th>end</th><th class="n">days</th><th class="n">factor</th><th class="n">SNR</th><th class="n">events</th></tr></thead><tbody>'+
+   sp.map(p=>`<tr><td>${p.station}${p.new===2?' <span class="muted">· new 10 Nov</span>':p.new===1?' <span class="muted">· new 8 Nov</span>':''}</td><td class="k-${p.kind}">${p.kind}</td><td>${p.start}</td><td>${iso(tday(p.end)-DAY)}</td><td class="n">${p.days}</td><td class="n">${p.factor==null?'–':(p.factor>=1?p.factor.toPrecision(3):p.factor.toPrecision(2))+'×'}</td><td class="n">${p.snr==null?'–':p.snr}</td><td class="n">${fmt(p.events)}</td></tr>`).join('')+'</tbody>'})();
+
+/* ---------- step 5: the 10 Nov rules ---------- */
+(function(){const n=D.spans.filter(p=>p.new===2);$('#n10').textContent=n.length;
+  $('#newTbl').innerHTML='<thead><tr><th>station</th><th>kind</th><th>start</th><th class="n">days</th><th class="n">factor</th><th class="n">SNR</th></tr></thead><tbody>'+
+   [...n].sort((a,b)=>b.days-a.days).map(p=>`<tr><td>${p.station}</td><td class="k-${p.kind}">${p.kind}</td><td>${p.start}</td><td class="n">${p.days}</td><td class="n">${p.factor==null?'–':(p.factor>=1?p.factor.toPrecision(3):p.factor.toPrecision(2))+'×'}</td><td class="n">${p.snr??'–'}</td></tr>`).join('')+'</tbody>';
+  $('#goLO2').onclick=()=>{if(!D.feat['UW.LO2'])return;setStation('UW.LO2',[Date.UTC(2012,6,1),Date.UTC(2019,11,31)]);$('#s2').scrollIntoView({behavior:RM?'auto':'smooth'})}})();
+
+/* ---------- draw all, theme + resize ---------- */
+function drawAll(){drawHero();draw1();draw2();draw3();draw4();drawGantt()}
+S1.from=0;S1.to=0;S1.t=1;S4.cur=ND+4;
+drawAll();heroStart();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)heroStart()});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(drawAll,120)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawAll);
+new MutationObserver(drawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>

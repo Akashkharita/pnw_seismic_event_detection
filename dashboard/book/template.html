@@ -1,0 +1,170 @@
+<title>Rainier Catalog Book</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same tokens as dashboard/big_picture. Layout: a slim title band, the page itself filling the screen, a page-turn bar. */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#6b7682; --line:#d8dee3; --grid:#e8ecef;
+  --accent:#2357a6; --accentbg:#e3ebf7; --shade:rgba(17,24,32,.35);
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --shade:rgba(0,0,0,.55); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --shade:rgba(0,0,0,.55); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+.band{display:flex;gap:6px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  padding-block:10px 9px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.where{display:grid;gap:1px;min-width:0}
+.where .ch{font:600 11.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.where h1{font-family:var(--f-display);font-size:clamp(17px,2.3vw,23px);line-height:1.2;font-weight:780;font-stretch:108%;margin:0;text-wrap:balance}
+.where .note{font-size:13.5px;color:var(--ink2)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.btn{font:500 12.5px var(--f-mono);padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--ink)}
+.btn.primary{border-color:var(--accent);background:var(--accentbg);color:var(--ink);font-weight:600}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[disabled]{opacity:.4;cursor:default}
+.stage{position:relative;min-height:0}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.turn{display:flex;align-items:center;gap:12px;justify-content:space-between;
+  padding-block:8px calc(8px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:var(--panel);border-top:1px solid var(--line)}
+.dots{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:center;min-width:0}
+.dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted);background:transparent;padding:0;cursor:pointer}
+.dot.on{background:var(--accent);border-color:var(--accent)}
+.dot.sep{margin-left:8px}
+.count{font:500 12.5px var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.scrim{position:fixed;inset:0;background:var(--shade);z-index:20}
+.toc{position:fixed;top:0;bottom:0;left:0;width:min(380px,90vw);background:var(--panel);border-right:1px solid var(--line);z-index:21;overflow:auto;
+  padding-block:calc(18px + env(safe-area-inset-top,0px)) 24px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:18px;display:grid;gap:16px;align-content:start}
+.toc h2{font-family:var(--f-display);font-size:20px;font-weight:780;margin:0}
+.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.toc .chn{font:600 11.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.toc .chn.empty{color:var(--muted)}
+.toc ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
+.toc a{display:block;padding:4px 8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:14px}
+.toc a:hover,.toc a:focus-visible{background:var(--accentbg)}
+.toc a.on{background:var(--accentbg);font-weight:600}
+.toc .soon{font-size:13px;color:var(--muted);padding:2px 8px}
+.toc .pn{font:500 11.5px var(--f-mono);color:var(--muted);margin-right:8px}
+@media (max-width:640px){.where .note{display:none}.dots{display:none}}
+@media (prefers-reduced-motion:no-preference){iframe{transition:opacity .18s}}
+iframe.loading{opacity:.25}
+</style>
+
+<header class="band">
+  <div class="where">
+    <span class="ch" id="ch"></span>
+    <h1 id="title"></h1>
+    <span class="note" id="note"></span>
+  </div>
+  <div class="tools">
+    <button class="btn" id="tocBtn" type="button">Contents</button>
+    <button class="btn" id="fs" type="button">Full screen</button>
+  </div>
+</header>
+
+<main class="stage"><iframe id="frame" title="Book page"></iframe></main>
+
+<footer class="turn">
+  <button class="btn primary" id="prev" type="button">← Previous</button>
+  <div class="dots" id="dots"></div>
+  <span class="count" id="count"></span>
+  <button class="btn primary" id="next" type="button">Next →</button>
+</footer>
+
+<div class="scrim" id="scrim" hidden></div>
+<nav class="toc" id="toc" hidden aria-label="Contents"></nav>
+
+<!--__SOURCES__-->
+<script>
+const B = /*__BOOK__*/;
+const $ = id => document.getElementById(id);
+const P = B.pages, N = P.length;
+const chTitle = id => (B.chapters.find(c => c.id === id) || {}).title || '';
+let cur = 0;
+const SRC = {};
+const FETCHED = new Set(B.fetch || []);
+async function srcFor(p) {
+  if (!(p.key in SRC)) {
+    if (FETCHED.has(p.key)) {
+      // large pages are published as their own files and fetched here (a fetch, not a frame navigation)
+      const r = await fetch('pages/' + p.key + '.html', { credentials: 'same-origin' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      SRC[p.key] = await r.text();
+    } else SRC[p.key] = JSON.parse(document.getElementById('src-' + p.key).textContent);
+  }
+  const tag = '<script>window.__BOOK_SEC__=' + JSON.stringify(p.sec || '') + ';<\/script>';
+  return SRC[p.key].replace(/^\s*<!doctype html>/i, m => m + tag);
+}
+const failPage = (p, e) => '<!doctype html><meta charset="utf-8"><body style="font:15px system-ui;padding:40px;color:#333">' +
+  '<h2 style="margin:0 0 8px">This page could not be loaded</h2><p>' + p.title + ' (pages/' + p.key + '.html): ' + String(e && e.message || e) + '</p><p>Reload the book to try again.</p></body>';
+
+function show(i, push = true) {
+  cur = Math.max(0, Math.min(N - 1, i));
+  const p = P[cur];
+  $('ch').textContent = `Chapter ${p.ch} · ${chTitle(p.ch)}`;
+  $('title').textContent = p.title;
+  $('note').textContent = p.note || '';
+  $('count').textContent = `${cur + 1} / ${N}`;
+  $('prev').disabled = cur === 0; $('next').disabled = cur === N - 1;
+  const f = $('frame');
+  const want = p.key + '#' + (p.sec || '');
+  if (f.dataset.src !== want) {
+    // a fresh frame for each page, so section isolation and animations start clean
+    const g = f.cloneNode(); g.dataset.src = want; g.classList.add('loading');
+    g.onload = () => g.classList.remove('loading');
+    f.replaceWith(g);
+    srcFor(p).then(h => { if (g.isConnected) g.srcdoc = h; }, e => { if (g.isConnected) g.srcdoc = failPage(p, e); });
+  }
+  document.querySelectorAll('.dot').forEach((d, k) => d.classList.toggle('on', k === cur));
+  document.querySelectorAll('.toc a').forEach((a, k) => a.classList.toggle('on', +a.dataset.i === cur));
+  if (push) { try { history.replaceState(null, '', '#p' + (cur + 1)); } catch (e) {} }
+}
+
+// dots, with a gap between chapters
+$('dots').innerHTML = P.map((p, i) => `<button class="dot${i && P[i - 1].ch !== p.ch ? ' sep' : ''}" type="button" data-i="${i}" aria-label="Page ${i + 1}: ${p.title.replace(/"/g, '&quot;')}"></button>`).join('');
+$('dots').onclick = e => { const d = e.target.closest('.dot'); if (d) show(+d.dataset.i); };
+
+// contents
+$('toc').innerHTML = '<h2>Contents</h2><ol>' + B.chapters.map(c => {
+  const ps = P.map((p, i) => [p, i]).filter(([p]) => p.ch === c.id);
+  return `<li><span class="chn${ps.length ? '' : ' empty'}">Chapter ${c.id} · ${c.title}</span>` +
+    (ps.length ? '<ul>' + ps.map(([p, i]) => `<li><a href="#p${i + 1}" data-i="${i}"><span class="pn">${i + 1}</span>${p.title}</a></li>`).join('') + '</ul>'
+               : '<div class="soon">Not built yet</div>') + '</li>';
+}).join('') + '</ol>';
+const openToc = o => { $('toc').hidden = !o; $('scrim').hidden = !o; if (o) ($('toc').querySelector('a.on') || $('toc').querySelector('a'))?.focus(); };
+$('tocBtn').onclick = () => openToc(true);
+$('scrim').onclick = () => openToc(false);
+$('toc').onclick = e => { const a = e.target.closest('a'); if (a) { e.preventDefault(); show(+a.dataset.i); openToc(false); } };
+
+$('prev').onclick = () => show(cur - 1);
+$('next').onclick = () => show(cur + 1);
+$('fs').onclick = () => {
+  const d = document;
+  if (d.fullscreenElement) d.exitFullscreen?.(); else d.documentElement.requestFullscreen?.().catch(() => {});
+};
+document.addEventListener('fullscreenchange', () => $('fs').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen');
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { openToc(false); return; }
+  if (!$('toc').hidden) return;
+  if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+  else if (e.key === 'Home') show(0); else if (e.key === 'End') show(N - 1);
+});
+// keys pressed while a page has focus (PageUp/PageDown, Alt+arrows) come in as messages
+window.addEventListener('message', e => { const m = e.data && e.data.book; if (m === 'next') show(cur + 1); else if (m === 'prev') show(cur - 1); });
+
+const fromHash = () => { const m = /^#p(\d+)$/.exec(location.hash); return m ? +m[1] - 1 : 0; };
+window.addEventListener('hashchange', () => show(fromHash(), false));
+show(fromHash(), false);
+</script>

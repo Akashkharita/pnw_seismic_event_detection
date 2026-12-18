@@ -1,0 +1,671 @@
+<title>Rainier Location Methods</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same tokens as dashboard/big_picture. Layout: numbered method sections; each pairs a short explanation with one
+   live demo (canvas) built on the real 2019 station geometry and the real run parameters. */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#6b7682; --line:#d8dee3; --grid:#e8ecef;
+  --accent:#2357a6; --accentbg:#e3ebf7;
+  --env:#1f6fb2; --amp:#c2410c; --src:#c8102e; --ok:#1d7a4a; --okbg:#e2f2e9; --warn:#9a5b00; --warnbg:#fbefd9;
+  --halo:rgba(255,255,255,.85);
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f;
+  --env:#5aa9ec; --amp:#f08a4b; --src:#ff5a6e; --ok:#6fd39c; --okbg:#16301f; --warn:#f0b65a; --warnbg:#33260f;
+  --halo:rgba(14,18,22,.85); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f;
+  --env:#5aa9ec; --amp:#f08a4b; --src:#ff5a6e; --ok:#6fd39c; --okbg:#16301f; --warn:#f0b65a; --warnbg:#33260f;
+  --halo:rgba(14,18,22,.85); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 72px}
+.wrap{max-width:1040px;margin:0 auto;display:grid;gap:60px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;font-weight:800;font-stretch:112%}
+h2{font-size:clamp(21px,2.8vw,28px);line-height:1.2;font-weight:760;font-stretch:108%}
+h3{font-size:16px;font-weight:700}
+p,ul,ol{margin:0}
+ul,ol{padding-left:20px;display:grid;gap:6px}
+.eyebrow{font:500 12px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:18px;color:var(--ink2);max-width:70ch}
+header{display:grid;gap:14px}
+section{display:grid;gap:18px;scroll-margin-top:16px}
+section > .num{font:600 12px var(--f-mono);letter-spacing:.06em}
+.num.env{color:var(--env)} .num.amp{color:var(--amp)} .num.both{color:var(--accent)}
+.prose{max-width:72ch;display:grid;gap:10px;color:var(--ink2);align-content:start;min-width:0}
+.prose b{color:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:grid;gap:12px;min-width:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.cap{font-size:13px;color:var(--muted);max-width:80ch}
+.demo{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--warn);background:var(--warnbg);border-radius:4px;padding:1px 6px;justify-self:start}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:600 12.5px var(--f-mono);padding:6px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--accentbg);color:var(--ink);cursor:pointer}
+.btn.ghost{background:var(--panel);border-color:var(--line);color:var(--ink2);font-weight:500}
+.btn[aria-pressed="true"]{background:var(--accentbg);border-color:var(--accent);color:var(--ink)}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.readout{font:500 13px var(--f-mono);color:var(--ink2);font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;counter-reset:f}
+.flow div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;color:var(--ink2);display:grid;gap:2px;counter-increment:f}
+.flow div::before{content:counter(f);font:700 12px var(--f-mono);color:var(--accent)}
+.flow b{color:var(--ink);font-size:14px}
+.flow.env div::before{color:var(--env)} .flow.amp div::before{color:var(--amp)}
+.eq{font:500 14px/1.7 var(--f-mono);background:var(--grid);border-radius:8px;padding:10px 14px;color:var(--ink);overflow-x:auto}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.4 var(--f-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font:600 11px var(--f-mono);letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.tag.ok{background:var(--okbg);color:var(--ok)} .tag.warn{background:var(--warnbg);color:var(--warn)}
+.callout{border-left:4px solid var(--warn);background:var(--warnbg);border-radius:0 10px 10px 0;padding:14px 18px;display:grid;gap:6px;color:var(--ink2)}
+.callout b{color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:2px}
+.tile .k{font-size:13px;color:var(--ink2)} .tile .v{font:700 24px/1.15 var(--f-display);font-variant-numeric:tabular-nums}
+.tile .s{font-size:12px;color:var(--muted)}
+.tile.env{border-top:3px solid var(--env)} .tile.amp{border-top:3px solid var(--amp)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px;display:grid;gap:6px}
+code{font:12.5px var(--f-mono);background:var(--grid);padding:1px 5px;border-radius:4px}
+</style>
+
+<div class="wrap">
+<header>
+  <p class="eyebrow">Mt. Rainier 15-year catalog · how the first catalog was located</p>
+  <h1>Two ways to find where an event happened: timing and amplitude</h1>
+  <p class="lede">The atlas locates events with two methods. ENVELOC asks where a source must be for the envelopes to arrive at each station with the delays we see. AmpLoc asks where a source must be for the amplitudes to fall off with distance the way we see. This page shows each step on demo data built from the real 2019 station network and the parameters the run actually used.</p>
+</header>
+
+<!-- 1 -->
+<section id="m1">
+  <span class="num both">1 · THE TWO IDEAS</span>
+  <h2>ENVELOC uses arrival-time differences; AmpLoc uses how loud each station is</h2>
+  <div class="two">
+    <div class="panel">
+      <h3 style="color:var(--env)">ENVELOC · envelope cross-correlation</h3>
+      <canvas id="c1a" aria-label="ENVELOC idea: wavefront reaching stations at different times"></canvas>
+      <p class="cap">A source sends waves out at a fixed speed. Near stations hear it first. Comparing the <b>shape</b> of the shaking (its envelope) between pairs of stations gives their delay, and only one place on the map fits every delay.</p>
+    </div>
+    <div class="panel">
+      <h3 style="color:var(--amp)">AmpLoc · amplitude decay</h3>
+      <canvas id="c1b" aria-label="AmpLoc idea: amplitude shrinking with distance from the source"></canvas>
+      <p class="cap">Shaking gets weaker with distance, by spreading and by absorption. Measuring how strong it is at each station, after correcting for each station's site, points to where it is strongest: the source.</p>
+    </div>
+  </div>
+  <div class="row"><button class="btn" id="b1" type="button">▶ Play</button><span class="cap">The waves are drawn at 1/20 speed.</span></div>
+  <div class="tiles" id="t1"></div>
+</section>
+
+<!-- 2 -->
+<section id="m2">
+  <span class="num env">2 · ENVELOC, STEP 1</span>
+  <h2>From a wiggly seismogram to a smooth envelope</h2>
+  <div class="flow env">
+    <div><b>Cut</b>catalog time to +200 s, vertical channel (HH, BH or EH)</div>
+    <div><b>Drop</b>any station with a data gap in the window</div>
+    <div><b>Filter</b>demean, 5 s taper, 50 Hz, band-pass 1–8 Hz</div>
+    <div><b>Keep</b>if 99th-percentile / median of the envelope ≥ 5</div>
+    <div><b>Envelope</b>Hilbert envelope, resampled to 5 Hz</div>
+    <div><b>Smooth</b>low-pass 0.2 Hz, trim 10 s at each end → 180 s</div>
+  </div>
+  <div class="panel">
+    <span class="demo">demo data</span>
+    <canvas id="c2" aria-label="One station's trace being turned into an envelope, stage by stage"></canvas>
+    <div class="row"><button class="btn" id="b2" type="button">Next stage →</button><span class="readout" id="r2"></span></div>
+    <p class="cap">The 0.2 Hz low-pass keeps only changes slower than about 5 s. The envelope keeps the event's overall shape and throws away the phase, so emergent surface events with no clear P or S can still be compared between stations.</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="m3">
+  <span class="num env">3 · ENVELOC, STEP 2</span>
+  <h2>Slide one envelope past another to measure their delay</h2>
+  <div class="panel">
+    <span class="demo">demo data · two real station positions</span>
+    <canvas id="c3" aria-label="Cross-correlation of two station envelopes as one slides past the other"></canvas>
+    <div class="row">
+      <button class="btn" id="b3" type="button">▶ Slide</button>
+      <button class="btn ghost" id="b3p" type="button">Next pair</button>
+      <span class="readout" id="r3"></span>
+    </div>
+  </div>
+  <div class="prose">
+    <p>Every pair of stations is correlated. For each pair the run keeps the <b>highest correlation</b> and the <b>lag</b> where it happens. A pair is used only if:</p>
+    <ul>
+      <li>the peak correlation is between <b>0.5 and 0.995</b>;</li>
+      <li>the lag is physically possible: no more than <b>distance ÷ 2.98 km/s + 3 s</b> (the shaded band);</li>
+      <li>the stations are at least <b>0.1 km</b> apart.</li>
+    </ul>
+    <p>Pairs that pass get a weight that rises with their peak correlation (enveloc's fixed polynomial). A station that ends up in no usable pair is dropped, and the event needs at least 3 stations left.</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="m4">
+  <span class="num env">4 · ENVELOC, STEP 3</span>
+  <h2>Try every grid node: which one explains all the delays?</h2>
+  <div class="two">
+    <div class="panel">
+      <span class="demo">demo data · 2019 network</span>
+      <canvas id="c4" aria-label="Map with the ENVELOC grid nodes coloured by misfit"></canvas>
+      <div class="row"><button class="btn" id="b4" type="button">▶ Search the grid</button><span class="readout" id="r4"></span></div>
+      <div class="legend"><span><i style="background:var(--env)"></i>low misfit (good fit)</span><span><i style="background:var(--grid);border:1px solid var(--line)"></i>high misfit</span><span><i style="background:var(--src)"></i>demo source</span></div>
+    </div>
+    <div class="prose">
+      <p>For a trial node, the predicted delay between two stations is the difference of their <b>S-wave travel times</b> through enveloc's default layered model (2.98 km/s in the top 4 km). The run then reads each pair's correlation curve at that predicted lag.</p>
+      <div class="eq">misfit(node) =<br>Σ<sub>pairs</sub> w · | CC<sub>peak</sub> − CC(predicted lag) | ÷ N<sub>pairs</sub></div>
+      <p>The node with the lowest misfit is the location. Three things about this grid matter:</p>
+      <ul>
+        <li><b>It is built per event</b> from the stations that survived: 20 latitudes × 25 longitudes, spanning the stations plus a third on each side, and 10 depths.</li>
+        <li><b>It is not refined</b> (regrid off). The location is a grid node, so its resolution is the node spacing (<span id="sp4"></span> for this station set).</li>
+        <li><b>A best node on the grid edge is rejected</b> (no location).</li>
+      </ul>
+      <p class="cap">The demo searches the top depth layer only and uses straight rays at 2.98 km/s. Bootstrapping is off in the run, so ENVELOC gives no uncertainty.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="m5">
+  <span class="num amp">5 · AMPLOC, STEP 1</span>
+  <h2>One number per station: how strong was the shaking?</h2>
+  <div class="flow amp">
+    <div><b>Response</b>remove instrument response → ground velocity</div>
+    <div><b>Band</b>3 Hz (2–4 Hz) and 6 Hz (5–7 Hz), run separately</div>
+    <div><b>Envelope</b>|Hilbert|, then the median in 15 s windows</div>
+    <div><b>Window</b>one 15 s window: catalog time −5 s to +10 s</div>
+    <div><b>Noise</b>median of the 120 s before the window</div>
+    <div><b>Site</b>divide by the station correction for that band</div>
+  </div>
+  <div class="panel">
+    <span class="demo">demo data</span>
+    <canvas id="c5" aria-label="A 6 Hz envelope with the noise window and the 15 second signal window"></canvas>
+    <div class="row">
+      <span class="readout">Event onset after the catalog time:</span>
+      <button class="btn" id="b5a" type="button" aria-pressed="true">+40 s (catalog median)</button>
+      <button class="btn ghost" id="b5b" type="button" aria-pressed="false">+5 s</button>
+      <span class="readout" id="r5"></span>
+    </div>
+  </div>
+  <div class="callout">
+    <p><b>Where the window falls matters.</b> The catalog time is the start of the detection cluster. Measured on the catalog (2026-09-19), real shaking starts a median of <b>about 40 s later</b> (spread roughly 7–69 s). The run's single 15 s window ends 10 s after the catalog time, so for a typical event it measures the noise before the event. ENVELOC's 200 s window does contain the event.</p>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="m6">
+  <span class="num amp">6 · AMPLOC, STEP 2</span>
+  <h2>At the right place, amplitude falls on a straight line</h2>
+  <div class="prose">
+    <p>AmpLoc assumes the amplitude at distance <i>r</i> follows geometric spreading times absorption:</p>
+    <div class="eq">A(r) = A₀ · r<sup>s</sup> · exp(−π f r ÷ (Q β))<br>⇒ ln A + B·r = ln A₀ + s · ln r,   with B = π f ÷ (Q β)</div>
+    <p>With <b>Q = 200</b> and <b>β = 3.5 km/s</b>, B is <span id="B6"></span>. For a trial source, compute <i>r</i> to each station and fit a straight line of <b>ln A + B r</b> against <b>ln r</b>. The fit's R² scores the node; the slope <i>s</i> must be negative (amplitude must decay), between −10 and 0.</p>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <span class="demo">demo data · click the map to move the trial source</span>
+      <canvas id="c6a" aria-label="Map: click to move the trial source"></canvas>
+    </div>
+    <div class="panel">
+      <canvas id="c6b" aria-label="Fit of corrected amplitude against log distance for the trial source"></canvas>
+      <p class="readout" id="r6"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="m7">
+  <span class="num amp">7 · AMPLOC, STEP 3</span>
+  <h2>Score every node, then zoom in on the best one</h2>
+  <div class="two">
+    <div class="panel">
+      <span class="demo">demo data · 2019 network</span>
+      <canvas id="c7" aria-label="Map with the AmpLoc grid coloured by fit quality"></canvas>
+      <div class="row"><button class="btn" id="b7" type="button">▶ Search the grid</button><span class="readout" id="r7"></span></div>
+      <div class="legend"><span><i style="background:var(--amp)"></i>high R² (good fit)</span><span><i style="background:var(--grid);border:1px solid var(--line)"></i>low R²</span><span><i style="background:var(--src)"></i>demo source</span></div>
+    </div>
+    <div class="prose">
+      <p>The AmpLoc grid is fixed and centred on the summit:</p>
+      <ul>
+        <li><b>30 × 30 km</b> at <b>0.5 km</b> spacing, 4 depth levels 1 km apart starting 4.3 km above sea level;</li>
+        <li>the best node is then searched again in a <b>1.5 km box at 0.25 km</b> spacing;</li>
+        <li>a fit needs at least <b>2 stations</b> and R² ≥ 0.1. Edge solutions are kept (edge check off), and there is no gap or misfit limit;</li>
+        <li>each event gets one solution per band. The atlas keeps one per event: first those with ≥ 5 stations and an azimuthal gap ≤ 200°, then more stations, smaller gap, higher R².</li>
+      </ul>
+      <p class="cap">The demo uses the 6 Hz band, the top depth level and a source near the surface. Each demo amplitude gets random scatter (σ = 0.25 in ln A) to mimic site and path effects that the station corrections do not remove.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section id="m8">
+  <span class="num both">8 · SIDE BY SIDE</span>
+  <h2>What each method assumes, and what it gave the atlas</h2>
+  <div class="tw"><table>
+    <thead><tr><th></th><th style="color:var(--env)">ENVELOC</th><th style="color:var(--amp)">AmpLoc (run 120)</th></tr></thead>
+    <tbody>
+      <tr><td>Measures</td><td>delays between envelope shapes</td><td>amplitude in one 15 s window</td></tr>
+      <tr><td>Physics assumed</td><td>point source; S waves; 1-D layered velocity model; envelope shape the same at every station</td><td>point source; A ∝ r<sup>s</sup>·exp(−πfr/Qβ), Q = 200, β = 3.5 km/s everywhere; site effects fixed per station</td></tr>
+      <tr><td>Data window</td><td>catalog time to +200 s (180 s used)</td><td>catalog time −5 s to +10 s</td></tr>
+      <tr><td>Frequencies</td><td>1–8 Hz, envelope smoothed to 0.2 Hz</td><td>2–4 Hz and 5–7 Hz</td></tr>
+      <tr><td>Stations</td><td>any vertical channel at 46–49°N, 120–123°W with envelope SNR ≥ 5 and no gap</td><td>the 41 configured Rainier channels; no SNR gate</td></tr>
+      <tr><td>Grid</td><td>per event, 20 × 25 × 10 nodes over the stations, not refined</td><td>fixed 30 × 30 km at 0.5 km, refined to 0.25 km</td></tr>
+      <tr><td>Rejects</td><td>&lt; 3 stations; best node on the grid edge</td><td>&lt; 2 stations; R² &lt; 0.1</td></tr>
+      <tr><td>Uncertainty</td><td>none (bootstrap off)</td><td>none stored; gap, n stations and R² kept</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tiles" id="t8"></div>
+  <p class="cap">Counts are from the atlas build (<code>dashboard/build_data.py</code>). AmpLoc was run only on events ENVELOC had located. "Edge" counts AmpLoc rows (one per event and band) whose solution sits on the outer 0.5 km of the grid.</p>
+</section>
+
+<footer>
+  <p>Parameters read from: <code>src/locate_events.py</code>; enveloc <code>core.py</code>, <code>xcorr_utils.py</code>, <code>xloc_utils.py</code> (XCOR defaults); <code>src/run_amploc_batch.py</code>; <code>src/amploc-1.0.0/config/rainier_config_full.yaml</code>; <code>src/locate/amploc_fast.py</code>; <code>dashboard/build_data.py</code>. The 40 s onset offset: measured 2026-09-19 from QuakeXNet peak times and an STA/LTA onset detector.</p>
+  <p>Demo data are synthetic: a source placed on the upper south flank, envelopes and amplitudes generated from the stated physics with random scatter, on the real positions of the stations that ran in <span id="mon"></span>. No event was re-located for this page. Page: <code>dashboard/location_methods/build.py</code>.</p>
+</footer>
+</div>
+
+<script>
+const D = /*__DATA__*/;
+const BASE = { light: '__BASE_LIGHT__', dark: '__BASE_DARK__' };
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = n => n.toLocaleString('en-US');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isDark = () => document.documentElement.dataset.theme === 'dark' ||
+  (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+
+/* ---------- geography ---------- */
+const g = D.geo, WORLD = 256 * Math.pow(2, g.z);
+const px = lon => (lon + 180) / 360 * WORLD - g.x0 * 256 - g.cx;
+const py = lat => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * WORLD - g.y0 * 256 - g.cy; };
+const lonOf = x => (x + g.cx + g.x0 * 256) / WORLD * 360 - 180;
+const latOf = y => { const n = Math.PI - 2 * Math.PI * (y + g.cy + g.y0 * 256) / WORLD; return 180 / Math.PI * Math.atan(Math.sinh(n)); };
+const hav = (a1, o1, a2, o2) => { const r = Math.PI / 180, dp = (a2 - a1) * r, dl = (o2 - o1) * r; const a = Math.sin(dp / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin(dl / 2) ** 2; return 12742 * Math.asin(Math.sqrt(a)); };
+const [SLAT, SLON] = D.summit;
+const ST = D.stations.map(s => ({ ...s, x: px(s.lon), y: py(s.lat) }));
+const SRC = { lat: 46.8335, lon: -121.7745, el: 3.0 };       // demo source, upper south flank
+SRC.x = px(SRC.lon); SRC.y = py(SRC.lat);
+const KM = 1 / (156543.03 * Math.cos(SLAT * Math.PI / 180) / Math.pow(2, g.z) / 1000);   // basemap px per km
+
+/* view window for maps: centred on the summit, crop to stations */
+const VIEW = (() => { const xs = ST.map(s => s.x), ys = ST.map(s => s.y); const pad = 40;
+  return { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, y0: Math.min(...ys) - pad, y1: Math.max(...ys) + pad }; })();
+
+/* ---------- random numbers (seeded, so the demo is the same every load) ---------- */
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(R) { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+/* ---------- canvas helpers ---------- */
+const imgs = { light: new Image(), dark: new Image() };
+imgs.light.src = BASE.light; imgs.dark.src = BASE.dark;
+function setup(cv, aspect) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || cv.parentElement.clientWidth;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(w * aspect * dpr); cv.style.height = (w * aspect) + 'px';
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, w, h: w * aspect };
+}
+function mapFrame(cv) {
+  const vw = VIEW.x1 - VIEW.x0, vh = VIEW.y1 - VIEW.y0;
+  const { c, w, h } = setup(cv, vh / vw);
+  const k = w / vw;
+  const im = imgs[isDark() ? 'dark' : 'light'];
+  if (im.complete && im.naturalWidth) c.drawImage(im, VIEW.x0, VIEW.y0, vw, vh, 0, 0, w, h);
+  const T = (x, y) => [(x - VIEW.x0) * k, (y - VIEW.y0) * k];
+  return { c, w, h, k, T };
+}
+function tri(c, x, y, r) { c.beginPath(); c.moveTo(x, y + r); c.lineTo(x - r * .95, y - r * .65); c.lineTo(x + r * .95, y - r * .65); c.closePath(); }
+function drawStations(F, opts = {}) {
+  const { c, T } = F;
+  ST.forEach(s => {
+    const [x, y] = T(s.x, s.y);
+    tri(c, x, y, 7); c.fillStyle = opts.fill ? opts.fill(s) : css('--ink'); c.fill(); c.strokeStyle = css('--halo'); c.lineWidth = 1.5; c.stroke();
+    if (opts.labels !== false) { c.font = '600 11px JetBrains Mono, monospace'; c.lineWidth = 3; c.strokeStyle = css('--halo'); c.strokeText(s.sta, x + 9, y + 4); c.fillStyle = css('--ink'); c.fillText(s.sta, x + 9, y + 4); }
+  });
+}
+function star(c, x, y, r, col) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .42 : r; c.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); } c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = css('--halo'); c.lineWidth = 1.5; c.stroke(); }
+function axes(c, x0, y0, w, h) { c.strokeStyle = css('--line'); c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, y0 + h); c.lineTo(x0 + w, y0 + h); c.stroke(); }
+function lerpCol(a, b, t) { const pa = a.match(/\w\w/g).map(v => parseInt(v, 16)), pb = b.match(/\w\w/g).map(v => parseInt(v, 16)); return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(',')})`; }
+const hex = n => { const v = css(n); if (v.startsWith('#') && v.length === 7) return v; return '#888888'; };
+
+/* ================= physics shared by the demos ================= */
+const V0 = 2.9775;                                 // enveloc default model, top-layer Vs (km/s)
+const FS = 5, NT = 900;                            // envelope sampling (Hz) and 180 s window
+const T_ON = 40;                                   // source time in the 180 s window (s)
+const distSrc = s => Math.hypot(hav(SRC.lat, SRC.lon, s.lat, s.lon), (s.el / 1000) - SRC.el);
+ST.forEach(s => { s.r = distSrc(s); s.tt = s.r / V0; });
+
+// one envelope per station: rise, peak, coda that lengthens with distance; slight shape changes per station
+function makeEnvelopes(seed) {
+  const R = rng(seed);
+  return ST.map(s => {
+    const rise = 4 + 1.5 * R(), coda = 14 + 0.5 * s.r + 4 * R();
+    const amp = 1 / Math.max(s.r, 1) * Math.exp(-0.027 * s.r);
+    const e = new Float64Array(NT);
+    let n = 0;
+    for (let i = 0; i < NT; i++) {
+      const t = i / FS - T_ON - s.tt;
+      n = 0.92 * n + 0.08 * gauss(R);
+      const sig = t <= 0 ? 0 : (t < rise ? (t / rise) ** 2 : Math.exp(-(t - rise) / coda));
+      e[i] = amp * (sig + 0.035 * (1 + 0.4 * n));
+    }
+    return e;
+  });
+}
+const ENV = makeEnvelopes(7);
+function demean(a) { const m = a.reduce((x, y) => x + y, 0) / a.length; return a.map(v => v - m); }
+function xcorr(a, b, mlag) {             // normalised cross-correlation for lags -mlag..mlag (samples), b shifted
+  const A = demean(a), B = demean(b);
+  const na = Math.sqrt(A.reduce((s, v) => s + v * v, 0)), nb = Math.sqrt(B.reduce((s, v) => s + v * v, 0));
+  const out = new Float64Array(2 * mlag + 1);
+  for (let L = -mlag; L <= mlag; L++) { let s = 0; for (let i = 0; i < A.length; i++) { const j = i + L; if (j >= 0 && j < B.length) s += A[i] * B[j]; } out[L + mlag] = s / (na * nb); }
+  return out;
+}
+const P_W = [4.9650, -18.9378, 26.7329, -16.5927, 3.8438];
+const polyval = (p, x) => p.reduce((acc, c) => acc * x + c, 0);
+const maxDist = Math.max(...ST.flatMap(a => ST.map(b => hav(a.lat, a.lon, b.lat, b.lon))));
+const DTMAX = Math.min(0.5 * (NT - 1) / FS, maxDist / V0 + 3);
+const MLAG = Math.round(DTMAX * FS);
+// all pairs, enveloc rules
+const PAIRS = [];
+for (let i = 0; i < ST.length; i++) for (let j = i + 1; j < ST.length; j++) {
+  const d = hav(ST[i].lat, ST[i].lon, ST[j].lat, ST[j].lon);
+  const C = xcorr(ENV[i], ENV[j], MLAG);
+  let k = 0; for (let q = 1; q < C.length; q++) if (C[q] > C[k]) k = q;
+  const lag = (k - MLAG) / FS, cmax = C[k];
+  let w = 1 / polyval(P_W, cmax);
+  if (cmax < 0.5 || cmax > 0.995 || d < 0.1 || Math.abs(lag) > d / V0 + 3 || d / V0 > DTMAX) w = 0;
+  PAIRS.push({ i, j, d, C, lag, cmax, w });
+}
+
+/* ================= 1 · the two ideas ================= */
+let t1 = 0, play1 = false, raf1 = 0;
+function draw1() {
+  for (const [id, mode] of [['c1a', 'env'], ['c1b', 'amp']]) {
+    const F = mapFrame($(id)); const { c, T, k } = F; const [sx, sy] = T(SRC.x, SRC.y);
+    const R = t1 * V0 * KM * k;          // wavefront radius (canvas px) after t1 seconds
+    if (mode === 'env') {
+      for (let q = 0; q < 3; q++) { const rr = R - q * 3 * V0 * KM * k; if (rr <= 0) continue; c.beginPath(); c.arc(sx, sy, rr, 0, 2 * Math.PI); c.strokeStyle = css('--env'); c.globalAlpha = 0.8 - q * 0.25; c.lineWidth = 2.5 - q * 0.6; c.stroke(); }
+      c.globalAlpha = 1;
+      drawStations(F, { fill: s => (s.tt <= t1 ? css('--env') : css('--ink')) });
+      ST.forEach(s => { if (s.tt <= t1) { const [x, y] = T(s.x, s.y); c.font = '500 10px JetBrains Mono, monospace'; c.fillStyle = css('--env'); c.fillText(`+${s.tt.toFixed(1)} s`, x + 9, y + 15); } });
+    } else {
+      const grd = c.createRadialGradient(sx, sy, 0, sx, sy, 12 * KM * k);
+      grd.addColorStop(0, hex('--amp') + 'aa'); grd.addColorStop(1, hex('--amp') + '00');
+      c.fillStyle = grd; c.fillRect(0, 0, F.w, F.h);
+      const amax = Math.max(...ST.map(s => 1 / s.r));
+      ST.forEach(s => { const [x, y] = T(s.x, s.y); const a = (1 / s.r) / amax; const on = Math.min(1, t1 / Math.max(s.tt, .1));
+        c.fillStyle = css('--amp'); c.globalAlpha = 0.9; c.fillRect(x - 4, y - 10 - 34 * a * on, 8, 34 * a * on); c.globalAlpha = 1; });
+      drawStations(F, { labels: true });
+    }
+    star(c, sx, sy, 9, css('--src'));
+  }
+}
+function loop1(ts) { if (!play1) return; t1 += 1 / 60 * 0.6; if (t1 > Math.max(...ST.map(s => s.tt)) + 2) { play1 = false; $('b1').textContent = '↺ Replay'; } draw1(); raf1 = requestAnimationFrame(loop1); }
+$('b1').onclick = () => { t1 = 0; play1 = true; $('b1').textContent = '▶ Playing'; cancelAnimationFrame(raf1); raf1 = requestAnimationFrame(loop1); };
+const S8 = D.stats;
+$('t1').innerHTML = [
+  ['', 'Network detections in the catalog', S8.total, 'all classes, ≥ 3 stations'],
+  ['env', 'Located by ENVELOC', S8.env_total, `${(100 * S8.env_total / S8.total).toFixed(1)}% · ${fmt(S8.env_su)} su, ${fmt(S8.env_px)} px`],
+  ['amp', 'Given an AmpLoc solution', S8.amp_events, `of ${fmt(S8.amp_attempted)} tried (ENVELOC-located only)`],
+  ['amp', 'AmpLoc, ≥ 5 stations and gap ≤ 200°', S8.amp_good, 'the atlas "good" flag'],
+].map(([c, k, v, s]) => `<div class="tile ${c}"><span class="k">${k}</span><span class="v">${fmt(v)}</span><span class="s">${s}</span></div>`).join('');
+
+/* ================= 2 · seismogram to envelope ================= */
+const STAGES = ['Raw vertical trace (counts)', 'Band-passed 1–8 Hz', 'Hilbert envelope', 'Envelope at 5 Hz, low-passed 0.2 Hz: what ENVELOC correlates'];
+let st2 = 0;
+const W2 = (() => {   // one station's synthetic trace, 50 Hz, 180 s: carrier made of 1-8 Hz sines times the envelope
+  const R = rng(3), n = 180 * 50, s0 = ST.reduce((a, b) => (a.r < b.r ? a : b));
+  const comps = Array.from({ length: 40 }, () => ({ f: 1 + 7 * R(), p: 2 * Math.PI * R(), a: 0.5 + R() }));
+  const env = new Float64Array(n), raw = new Float64Array(n), bp = new Float64Array(n), hil = new Float64Array(n);
+  let drift = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / 50, tt = t - T_ON - s0.tt;
+    const e = 0.035 + (tt <= 0 ? 0 : (tt < 5 ? (tt / 5) ** 2 : Math.exp(-(tt - 5) / 16)));
+    let c = 0, q = 0; for (const k of comps) { c += k.a * Math.cos(2 * Math.PI * k.f * t + k.p); q += k.a * Math.sin(2 * Math.PI * k.f * t + k.p); }
+    drift += 0.002 * gauss(R);
+    bp[i] = e * c; hil[i] = e * Math.hypot(c, q); raw[i] = bp[i] + 0.6 * Math.sin(2 * Math.PI * 0.15 * t) + drift + 3;
+    env[i] = e;
+  }
+  // zero-phase one-pole low-pass at 0.2 Hz on the 5 Hz envelope
+  const n5 = 180 * 5, e5 = new Float64Array(n5);
+  for (let i = 0; i < n5; i++) e5[i] = hil[i * 10];
+  const a = Math.exp(-2 * Math.PI * 0.2 / 5);
+  for (let pass = 0; pass < 2; pass++) { let y = e5[0]; for (let i = 0; i < n5; i++) { y = a * y + (1 - a) * e5[i]; e5[i] = y; } e5.reverse(); }
+  return { raw, bp, hil, e5, s0 };
+})();
+function draw2() {
+  const { c, w, h } = setup($('c2'), 0.36);
+  const L = 44, Rr = 10, top = 14, ph = h - top - 30;
+  const series = [W2.raw, W2.bp, W2.hil, W2.e5][st2];
+  const n = series.length;
+  let lo = Infinity, hi = -Infinity; for (const v of series) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  if (st2 >= 2) lo = 0;
+  axes(c, L, top, w - L - Rr, ph);
+  c.font = '11px JetBrains Mono, monospace'; c.fillStyle = css('--muted'); c.textAlign = 'center';
+  for (let t = 0; t <= 180; t += 30) { const x = L + (w - L - Rr) * t / 180; c.fillText(`${t} s`, x, h - 10); }
+  c.textAlign = 'left';
+  if (st2 >= 2) { c.globalAlpha = 0.25; c.strokeStyle = css('--ink2'); c.lineWidth = 1; c.beginPath(); for (let i = 0; i < W2.bp.length; i += 2) { const x = L + (w - L - Rr) * i / W2.bp.length, y = top + ph * (1 - (W2.bp[i] - lo) / (hi - lo)) ; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); c.globalAlpha = 1; }
+  c.strokeStyle = st2 === 3 ? css('--env') : css('--ink'); c.lineWidth = st2 === 3 ? 2.2 : 1;
+  c.beginPath(); const step = Math.max(1, Math.floor(n / 2400));
+  for (let i = 0; i < n; i += step) { const x = L + (w - L - Rr) * i / n, y = top + ph * (1 - (series[i] - lo) / (hi - lo)); i ? c.lineTo(x, y) : c.moveTo(x, y); }
+  c.stroke();
+  $('r2').innerHTML = `Stage <b>${st2 + 1} / 4</b> · ${STAGES[st2]} · station ${W2.s0.sta}`;
+}
+$('b2').onclick = () => { st2 = (st2 + 1) % 4; $('b2').textContent = st2 === 3 ? '↺ Start again' : 'Next stage →'; draw2(); };
+
+/* ================= 3 · cross-correlation ================= */
+const usable = PAIRS.filter(p => p.w > 0).sort((a, b) => b.d - a.d);
+let pi3 = Math.floor(usable.length / 3), lag3 = -MLAG, play3 = false, raf3 = 0;
+function draw3() {
+  const p = usable[pi3 % usable.length] || PAIRS[0]; const A = ENV[p.i], B = ENV[p.j];
+  const { c, w, h } = setup($('c3'), 0.5);
+  const L = 44, Rr = 12, top = 10, h1 = h * 0.42, h2 = h * 0.36, gap = 30;
+  const ma = Math.max(...A), mb = Math.max(...B);
+  // envelopes, each scaled to its own peak (correlation ignores scale): A fixed, B drawn shifted by the current lag
+  axes(c, L, top, w - L - Rr, h1);
+  const X = i => L + (w - L - Rr) * i / NT, Y = v => top + h1 * (1 - v);
+  c.lineWidth = 2;
+  c.strokeStyle = css('--ink'); c.beginPath(); for (let i = 0; i < NT; i++) i ? c.lineTo(X(i), Y(A[i] / ma)) : c.moveTo(X(i), Y(A[i] / ma)); c.stroke();
+  c.strokeStyle = css('--env'); c.beginPath(); for (let i = 0; i < NT; i++) { const j = i + lag3; if (j < 0 || j >= NT) continue; c.lineTo(X(i), Y(B[j] / mb)); } c.stroke();
+  c.font = '600 11px JetBrains Mono, monospace'; c.fillStyle = css('--ink'); c.fillText(ST[p.i].sta, L + 6, top + 12);
+  c.fillStyle = css('--env'); c.fillText(`${ST[p.j].sta}, shifted ${(lag3 / FS).toFixed(1)} s`, L + 6, top + 26);
+  c.font = '11px JetBrains Mono, monospace'; c.fillStyle = css('--muted'); c.textAlign = 'center';
+  for (let t = 0; t <= 180; t += 30) c.fillText(`${t} s`, X(t * FS), top + h1 + 13); c.textAlign = 'left';
+  // correlation vs lag
+  const y0 = top + h1 + gap, lagX = L2 => L + (w - L - Rr) * (L2 + MLAG) / (2 * MLAG), ccY = v => y0 + h2 * (1 - (v + 0.2) / 1.2);
+  axes(c, L, y0, w - L - Rr, h2);
+  const band = (p.d / V0 + 3) * FS;
+  c.fillStyle = css('--accentbg'); c.fillRect(lagX(-band), y0, lagX(band) - lagX(-band), h2);
+  c.strokeStyle = css('--grid'); c.beginPath(); c.moveTo(L, ccY(0.5)); c.lineTo(w - Rr, ccY(0.5)); c.stroke();
+  c.fillStyle = css('--muted'); c.fillText('0.5', 14, ccY(0.5) + 4); c.fillText('1', 22, ccY(1) + 4); c.fillText('0', 22, ccY(0) + 4);
+  c.strokeStyle = css('--env'); c.lineWidth = 1.8; c.beginPath();
+  for (let L2 = -MLAG; L2 <= (rest3 ? MLAG : lag3); L2++) { const x = lagX(L2), y = ccY(p.C[L2 + MLAG]); L2 === -MLAG ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke();
+  c.fillStyle = css('--muted'); c.textAlign = 'center';
+  for (let s = -Math.floor(DTMAX / 10) * 10; s <= DTMAX; s += 10) c.fillText(`${s} s`, lagX(s * FS), y0 + h2 + 13);
+  c.textAlign = 'left';
+  const done = lag3 >= MLAG || rest3;
+  if (done) { const xk = lagX(p.lag * FS), yk = ccY(p.cmax); c.fillStyle = css('--src'); c.beginPath(); c.arc(xk, yk, 5, 0, 2 * Math.PI); c.fill(); }
+  if (play3 === false && lag3 >= MLAG && !rest3) { lag3 = Math.round(p.lag * FS); rest3 = true; return draw3(); }
+  const pred = (ST[p.j].tt - ST[p.i].tt);
+  $('r3').innerHTML = `pair ${ST[p.i].sta}–${ST[p.j].sta}, ${p.d.toFixed(1)} km apart · lag ${(lag3 / FS).toFixed(1)} s, CC ${p.C[Math.max(-MLAG, Math.min(lag3, MLAG)) + MLAG].toFixed(2)}` +
+    (done ? ` · <b>peak CC ${p.cmax.toFixed(2)} at ${p.lag.toFixed(1)} s</b> (true delay ${pred.toFixed(1)} s)` : '');
+}
+let rest3 = true;
+function loop3() { if (!play3) return; lag3 = Math.min(MLAG, lag3 + 2); draw3(); if (lag3 >= MLAG) { play3 = false; $('b3').textContent = '↺ Slide again'; return; } raf3 = requestAnimationFrame(loop3); }
+$('b3').onclick = () => { rest3 = false; lag3 = -MLAG; play3 = true; cancelAnimationFrame(raf3); raf3 = requestAnimationFrame(loop3); };
+$('b3p').onclick = () => { pi3++; rest3 = true; play3 = false; lag3 = Math.round(usable[pi3 % usable.length].lag * FS); draw3(); };
+
+/* ================= 4 · ENVELOC grid search ================= */
+const GRID4 = (() => {
+  const lats = ST.map(s => s.lat), lons = ST.map(s => s.lon);
+  const dla = 0.33 * (Math.max(...lats) - Math.min(...lats)), dlo = 0.33 * (Math.max(...lons) - Math.min(...lons));
+  const la = Array.from({ length: 20 }, (_, i) => Math.min(...lats) - dla + i * (Math.max(...lats) - Math.min(...lats) + 2 * dla) / 19);
+  const lo = Array.from({ length: 25 }, (_, i) => Math.min(...lons) - dlo + i * (Math.max(...lons) - Math.min(...lons) + 2 * dlo) / 24);
+  const nodes = [];
+  la.forEach((a, ia) => lo.forEach((o, io) => {
+    const tt = ST.map(s => Math.hypot(hav(a, o, s.lat, s.lon), s.el / 1000 - SRC.el) / V0);
+    let num = 0, n = 0, bad = false;
+    for (const p of PAIRS) { if (!p.w) continue; const L2 = Math.round((tt[p.j] - tt[p.i]) * FS); if (Math.abs(L2) > MLAG) { bad = true; break; } num += p.w * Math.abs(p.cmax - p.C[L2 + MLAG]); n++; }
+    nodes.push({ lat: a, lon: o, ia, io, edge: ia === 0 || ia === 19 || io === 0 || io === 24, m: bad || !n ? NaN : num / n });
+  }));
+  const valid = nodes.filter(n => isFinite(n.m)); const best = valid.reduce((a, b) => (a.m < b.m ? a : b));
+  const mlo = best.m, mhi = valid.map(n => n.m).sort((a, b) => a - b)[Math.floor(valid.length * 0.9)];
+  return { la, lo, nodes, best, mlo, mhi, dlat: (la[1] - la[0]) * 111.19, dlon: (lo[1] - lo[0]) * 111.32 * Math.cos(SLAT * Math.PI / 180) };
+})();
+$('sp4').textContent = `${GRID4.dlat.toFixed(1)} km north–south × ${GRID4.dlon.toFixed(1)} km east–west`;
+let n4 = GRID4.nodes.length, play4 = false, raf4 = 0;
+function draw4() {
+  const F = mapFrame($('c4')); const { c, T } = F;
+  const cw = (T(px(GRID4.lo[1]), 0)[0] - T(px(GRID4.lo[0]), 0)[0]), ch = Math.abs(T(0, py(GRID4.la[1]))[1] - T(0, py(GRID4.la[0]))[1]);
+  const lo = hex('--grid'), hi = hex('--env');
+  for (let q = 0; q < n4; q++) { const nd = GRID4.nodes[q]; const [x, y] = T(px(nd.lon), py(nd.lat));
+    if (!isFinite(nd.m)) { c.strokeStyle = css('--muted'); c.globalAlpha = .4; c.strokeRect(x - cw / 2, y - ch / 2, cw, ch); c.globalAlpha = 1; continue; }
+    const t = 1 - Math.min(1, Math.max(0, (nd.m - GRID4.mlo) / (GRID4.mhi - GRID4.mlo)));
+    c.fillStyle = lerpCol(lo, hi, t); c.globalAlpha = 0.1 + 0.75 * t * t * t; c.fillRect(x - cw / 2, y - ch / 2, cw, ch); c.globalAlpha = 1; }
+  drawStations(F);
+  const [sx, sy] = T(SRC.x, SRC.y); star(c, sx, sy, 9, css('--src'));
+  const done = n4 >= GRID4.nodes.length;
+  if (done) { const b = GRID4.best; const [bx, by] = T(px(b.lon), py(b.lat)); c.strokeStyle = css('--ink'); c.lineWidth = 2.5; c.strokeRect(bx - cw / 2, by - ch / 2, cw, ch); }
+  const b = GRID4.best, err = hav(b.lat, b.lon, SRC.lat, SRC.lon);
+  $('r4').innerHTML = done ? `best node: misfit <b>${b.m.toFixed(3)}</b>, <b>${err.toFixed(1)} km</b> from the demo source${b.edge ? ' · on the edge: rejected' : ''} · ${usable.length} of ${PAIRS.length} pairs used` : `node ${n4} / ${GRID4.nodes.length}`;
+}
+function loop4() { if (!play4) return; n4 = Math.min(GRID4.nodes.length, n4 + 6); draw4(); if (n4 >= GRID4.nodes.length) { play4 = false; $('b4').textContent = '↺ Search again'; return; } raf4 = requestAnimationFrame(loop4); }
+$('b4').onclick = () => { n4 = 0; play4 = true; cancelAnimationFrame(raf4); raf4 = requestAnimationFrame(loop4); };
+
+/* ================= 5 · AmpLoc amplitude window ================= */
+let onset5 = 40;
+function draw5() {
+  const { c, w, h } = setup($('c5'), 0.36);
+  const L = 44, Rr = 12, top = 22, ph = h - top - 34;
+  const t0 = -140, t1 = 90, X = t => L + (w - L - Rr) * (t - t0) / (t1 - t0);
+  const R = rng(11); const env = []; let n = 0;
+  for (let t = t0; t <= t1; t += 0.2) { n = 0.9 * n + 0.1 * gauss(R); const tt = t - onset5; const e = 0.08 * (1 + 0.5 * n) + (tt <= 0 ? 0 : (tt < 4 ? (tt / 4) ** 2 : Math.exp(-(tt - 4) / 14))); env.push([t, Math.max(0.01, e)]); }
+  const vmax = 1.15, Y = v => top + ph * (1 - v / vmax);
+  const med = (a, b) => { const v = env.filter(([t]) => t >= a && t < b).map(([, e]) => e).sort((x, y) => x - y); return v[Math.floor(v.length / 2)]; };
+  const nz = med(-125, -5), sg = med(-5, 10);
+  c.fillStyle = css('--grid'); c.fillRect(X(-125), top, X(-5) - X(-125), ph);
+  c.fillStyle = hex('--amp') + '33'; c.fillRect(X(-5), top, X(10) - X(-5), ph);
+  c.font = '600 11px JetBrains Mono, monospace'; c.fillStyle = css('--muted'); c.fillText('noise: 120 s before the window', X(-125) + 6, top + 14);
+  c.fillStyle = css('--amp'); c.fillText('15 s window', X(-5) + 3, top - 6);
+  axes(c, L, top, w - L - Rr, ph);
+  c.strokeStyle = css('--ink'); c.lineWidth = 1.4; c.beginPath(); env.forEach(([t, e], i) => i ? c.lineTo(X(t), Y(e)) : c.moveTo(X(t), Y(e))); c.stroke();
+  c.lineWidth = 2; c.strokeStyle = css('--muted'); c.beginPath(); c.moveTo(X(-125), Y(nz)); c.lineTo(X(-5), Y(nz)); c.stroke();
+  c.strokeStyle = css('--amp'); c.beginPath(); c.moveTo(X(-5), Y(sg)); c.lineTo(X(10), Y(sg)); c.stroke();
+  c.setLineDash([4, 4]); c.strokeStyle = css('--ink'); c.lineWidth = 1.2;
+  c.beginPath(); c.moveTo(X(0), top); c.lineTo(X(0), top + ph); c.stroke();
+  c.strokeStyle = css('--src'); c.beginPath(); c.moveTo(X(onset5), top); c.lineTo(X(onset5), top + ph); c.stroke(); c.setLineDash([]);
+  c.font = '11px JetBrains Mono, monospace'; c.fillStyle = css('--ink'); c.fillText('catalog time', X(0) + 4, top + ph - 6);
+  c.fillStyle = css('--src'); c.fillText('event onset', X(onset5) + 4, top + 28);
+  c.fillStyle = css('--muted'); c.textAlign = 'center';
+  for (let t = -120; t <= 90; t += 30) c.fillText(`${t > 0 ? '+' : ''}${t} s`, X(t), h - 12); c.textAlign = 'left';
+  const snr = sg / nz;
+  $('r5').innerHTML = `window median <b>${sg.toFixed(2)}</b> · noise <b>${nz.toFixed(2)}</b> · ratio <b>${snr.toFixed(1)}</b>${snr < 1.5 ? ' · the window is measuring noise' : ''}`;
+}
+for (const [id, v] of [['b5a', 40], ['b5b', 5]]) $(id).onclick = () => { onset5 = v; $('b5a').setAttribute('aria-pressed', v === 40); $('b5b').setAttribute('aria-pressed', v === 5); $('b5a').className = v === 40 ? 'btn' : 'btn ghost'; $('b5b').className = v === 5 ? 'btn' : 'btn ghost'; draw5(); };
+
+/* ================= 6 · amplitude decay fit ================= */
+const FREQ = 6, Q = 200, BETA = 3.5, B = Math.PI * FREQ / (Q * BETA);
+$('B6').textContent = `${B.toFixed(4)} per km at 6 Hz (${(Math.PI * 3 / (Q * BETA)).toFixed(4)} at 3 Hz)`;
+const AMPS = (() => { const R = rng(21); return ST.map(s => Math.exp(Math.log(50) - Math.log(s.r) - B * s.r + 0.25 * gauss(R))); })();
+function fitAt(lat, lon, el = SRC.el) {
+  const x = [], y = [];
+  ST.forEach((s, i) => { const r = Math.max(0.05, Math.hypot(hav(lat, lon, s.lat, s.lon), s.el / 1000 - el)); x.push(Math.log(r)); y.push(Math.log(AMPS[i]) + B * r); });
+  const n = x.length, xm = x.reduce((a, b) => a + b) / n, ym = y.reduce((a, b) => a + b) / n;
+  let sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < n; i++) { const dx = x[i] - xm, dy = y[i] - ym; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+  const slope = sxy / sxx, r2 = sxy * sxy / (sxx * syy), ok = slope < 0 && slope >= -10;
+  return { x, y, slope, icpt: ym - slope * xm, r2: ok ? r2 : 0, rawr2: r2, ok };
+}
+let trial = { lat: SLAT + 0.06, lon: SLON - 0.09 };
+function draw6() {
+  const F = mapFrame($('c6a')); const { c, T } = F;
+  const fit = fitAt(trial.lat, trial.lon);
+  const [tx, ty] = T(px(trial.lon), py(trial.lat));
+  ST.forEach(s => { const [x, y] = T(s.x, s.y); c.strokeStyle = css('--amp'); c.globalAlpha = .35; c.lineWidth = 1; c.beginPath(); c.moveTo(tx, ty); c.lineTo(x, y); c.stroke(); c.globalAlpha = 1; });
+  drawStations(F, { fill: () => css('--amp') });
+  const [sx, sy] = T(SRC.x, SRC.y); star(c, sx, sy, 8, css('--src'));
+  c.beginPath(); c.arc(tx, ty, 8, 0, 2 * Math.PI); c.strokeStyle = css('--ink'); c.lineWidth = 2.5; c.stroke();
+  c.beginPath(); c.moveTo(tx - 12, ty); c.lineTo(tx + 12, ty); c.moveTo(tx, ty - 12); c.lineTo(tx, ty + 12); c.lineWidth = 1.5; c.stroke();
+  // scatter
+  const P = setup($('c6b'), 0.8); const cc = P.c, w = P.w, h = P.h, L = 46, Rr = 12, top = 12, ph = h - top - 40;
+  const xs = fit.x, ys = fit.y; const xl = Math.min(...xs) - .2, xh = Math.max(...xs) + .2, yl = Math.min(...ys) - .4, yh = Math.max(...ys) + .4;
+  const X = v => L + (w - L - Rr) * (v - xl) / (xh - xl), Y = v => top + ph * (1 - (v - yl) / (yh - yl));
+  axes(cc, L, top, w - L - Rr, ph);
+  cc.font = '11px JetBrains Mono, monospace'; cc.fillStyle = css('--muted'); cc.textAlign = 'center';
+  [0.5, 1, 2, 5, 10, 20, 40].forEach(r => { const v = Math.log(r); if (v > xl && v < xh) cc.fillText(`${r} km`, X(v), top + ph + 14); });
+  cc.fillText('distance r (log scale)', L + (w - L - Rr) / 2, h - 6); cc.save(); cc.translate(12, top + ph / 2); cc.rotate(-Math.PI / 2); cc.fillText('ln A + B·r', 0, 0); cc.restore(); cc.textAlign = 'left';
+  cc.strokeStyle = fit.ok ? css('--amp') : css('--muted'); cc.lineWidth = 2; cc.beginPath(); cc.moveTo(X(xl), Y(fit.icpt + fit.slope * xl)); cc.lineTo(X(xh), Y(fit.icpt + fit.slope * xh)); cc.stroke();
+  xs.forEach((v, i) => { cc.fillStyle = css('--ink'); cc.beginPath(); cc.arc(X(v), Y(ys[i]), 4, 0, 2 * Math.PI); cc.fill(); cc.font = '10px JetBrains Mono, monospace'; cc.fillStyle = css('--ink2'); cc.fillText(ST[i].sta, X(v) + 6, Y(ys[i]) + 3); });
+  const err = hav(trial.lat, trial.lon, SRC.lat, SRC.lon);
+  $('r6').innerHTML = `trial source ${err.toFixed(1)} km from the demo source · slope s = <b>${fit.slope.toFixed(2)}</b> · R² = <b>${fit.rawr2.toFixed(2)}</b>${fit.ok ? '' : ' · slope not negative: node scores 0'}`;
+}
+$('c6a').addEventListener('click', e => {
+  const r = $('c6a').getBoundingClientRect(), k = r.width / (VIEW.x1 - VIEW.x0);
+  const x = VIEW.x0 + (e.clientX - r.left) / k, y = VIEW.y0 + (e.clientY - r.top) / k;
+  trial = { lat: latOf(y), lon: lonOf(x) }; draw6();
+});
+
+/* ================= 7 · AmpLoc grid search ================= */
+const GRID7 = (() => {
+  const nodes = [], dk = 0.5, half = 15;
+  for (let iy = -30; iy <= 30; iy++) for (let ix = -30; ix <= 30; ix++) {
+    const lat = SLAT + iy * dk / 111.19, lon = SLON + ix * dk / (111.32 * Math.cos(SLAT * Math.PI / 180));
+    nodes.push({ lat, lon, r2: fitAt(lat, lon).r2 });
+  }
+  const best = nodes.reduce((a, b) => (a.r2 > b.r2 ? a : b));
+  const fine = [];
+  for (let iy = -3; iy <= 3; iy++) for (let ix = -3; ix <= 3; ix++) {
+    const lat = best.lat + iy * 0.25 / 111.19, lon = best.lon + ix * 0.25 / (111.32 * Math.cos(SLAT * Math.PI / 180));
+    fine.push({ lat, lon, r2: fitAt(lat, lon).r2 });
+  }
+  const fbest = fine.reduce((a, b) => (a.r2 > b.r2 ? a : b));
+  const lo = nodes.map(n => n.r2).sort((a, b) => a - b)[Math.floor(nodes.length * 0.5)];
+  return { nodes, best, fine, fbest, lo };
+})();
+let n7 = GRID7.nodes.length + GRID7.fine.length, play7 = false, raf7 = 0;
+function draw7() {
+  const F = mapFrame($('c7')); const { c, T, k } = F;
+  const cell = 0.5 * KM * k, lo = hex('--grid'), hi = hex('--amp');
+  const N = GRID7.nodes.length;
+  for (let q = 0; q < Math.min(n7, N); q++) { const nd = GRID7.nodes[q]; const [x, y] = T(px(nd.lon), py(nd.lat));
+    const t = Math.max(0, (nd.r2 - GRID7.lo) / (GRID7.best.r2 - GRID7.lo)); c.fillStyle = lerpCol(lo, hi, t); c.globalAlpha = 0.15 + 0.7 * t * t; c.fillRect(x - cell / 2, y - cell / 2, cell, cell); c.globalAlpha = 1; }
+  const [ex0, ey0] = T(px(SLON - 15 / (111.32 * Math.cos(SLAT * Math.PI / 180))), py(SLAT + 15 / 111.19)), [ex1, ey1] = T(px(SLON + 15 / (111.32 * Math.cos(SLAT * Math.PI / 180))), py(SLAT - 15 / 111.19));
+  c.setLineDash([5, 4]); c.strokeStyle = css('--amp'); c.lineWidth = 1.5; c.strokeRect(ex0, ey0, ex1 - ex0, ey1 - ey0); c.setLineDash([]);
+  drawStations(F, { labels: false });
+  const [sx, sy] = T(SRC.x, SRC.y); star(c, sx, sy, 8, css('--src'));
+  if (n7 > N) { const b = GRID7.best; const [bx, by] = T(px(b.lon), py(b.lat)); const s = 1.5 * KM * k; c.strokeStyle = css('--ink'); c.lineWidth = 2; c.strokeRect(bx - s / 2, by - s / 2, s, s);
+    const fb = GRID7.fbest; const [fx, fy] = T(px(fb.lon), py(fb.lat)); c.beginPath(); c.arc(fx, fy, 5, 0, 2 * Math.PI); c.fillStyle = css('--ink'); c.fill(); }
+  const fb = GRID7.fbest, done = n7 >= N + GRID7.fine.length;
+  $('r7').innerHTML = done ? `best coarse node R² <b>${GRID7.best.r2.toFixed(2)}</b> → refined <b>${fb.r2.toFixed(2)}</b>, <b>${hav(fb.lat, fb.lon, SRC.lat, SRC.lon).toFixed(1)} km</b> from the demo source · dashed box = the 30 × 30 km grid` : `node ${Math.min(n7, N)} / ${N}`;
+}
+function loop7() { if (!play7) return; n7 = Math.min(GRID7.nodes.length + GRID7.fine.length, n7 + 40); draw7(); if (n7 >= GRID7.nodes.length + GRID7.fine.length) { play7 = false; $('b7').textContent = '↺ Search again'; return; } raf7 = requestAnimationFrame(loop7); }
+$('b7').onclick = () => { n7 = 0; play7 = true; cancelAnimationFrame(raf7); raf7 = requestAnimationFrame(loop7); };
+
+/* ================= 8 · outcomes ================= */
+const af = D.amp_freq || {};
+$('t8').innerHTML = [
+  ['env', 'ENVELOC locations', S8.env_total, `${(100 * S8.env_total / S8.total).toFixed(1)}% of ${fmt(S8.total)} detections`],
+  ['amp', 'AmpLoc solutions', S8.amp_events, `${(100 * S8.amp_events / S8.amp_attempted).toFixed(1)}% of events tried`],
+  ['amp', '≥ 5 stations, gap ≤ 200°', S8.amp_good, `${(100 * S8.amp_good / S8.amp_events).toFixed(1)}% of AmpLoc solutions`],
+  ['amp', 'Band kept by the atlas', (af['6'] || 0), `6 Hz; 3 Hz kept for ${fmt(af['3'] || 0)}`],
+  ['amp', 'AmpLoc rows on the grid edge', S8.amp_edge, `of ${fmt(S8.amp_rows)} rows (event × band)`],
+].map(([c, k, v, s]) => `<div class="tile ${c}"><span class="k">${k}</span><span class="v">${fmt(v)}</span><span class="s">${s}</span></div>`).join('');
+$('mon').textContent = D.month;
+
+/* ---------- draw all, redraw on resize/theme ---------- */
+function drawAll() { draw1(); draw2(); if (rest3) lag3 = Math.round((usable[pi3 % usable.length] || PAIRS[0]).lag * FS); draw3(); draw4(); draw5(); draw6(); draw7(); }
+imgs.light.onload = imgs.dark.onload = drawAll;
+window.addEventListener('resize', drawAll);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawAll);
+new MutationObserver(drawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+t1 = Math.max(...ST.map(s => s.tt)) * 0.6;
+drawAll();
+</script>

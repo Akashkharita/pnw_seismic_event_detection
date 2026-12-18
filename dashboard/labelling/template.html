@@ -37,7 +37,7 @@ p{margin:0;max-width:68ch}
 section{display:grid;gap:22px}
 .hero{display:grid;gap:22px}
 .stagehead{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start}
-.num{font:800 15px var(--f-display);font-stretch:125%;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--accent);color:var(--accent)}
+div.num{font:800 15px var(--f-display);font-stretch:125%;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--accent);color:var(--accent)}
 .stagehead > div{display:grid;gap:8px;min-width:0}
 .fig{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px;min-width:0}
 .fig .cap{font-size:14px;color:var(--ink2)}
@@ -119,14 +119,14 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--grid);padding:1p
     </div>
   </div>
   <nav class="toc" aria-label="Stages">
-    <a href="#s1"><span>1</span>Streams</a><a href="#s2"><span>2</span>Sliding window</a><a href="#s3"><span>3</span>Detections</a><a href="#s4"><span>4</span>Association</a><a href="#s4b"><span>4b</span>Peak grouping</a><a href="#s4c"><span>4c</span>SNR without the origin</a><a href="#s4d"><span>4d</span>GPU re-run</a><a href="#s5"><span>5</span>Label</a><a href="#s6"><span>6</span>Uncertainty</a><a href="#s7"><span>7</span>Ties</a><a href="#s8"><span>8</span>Mislabels</a><a href="#s9"><span>9</span>New catalog</a>
+    <a href="#s1"><span>1</span>Streams</a><a href="#s2"><span>2</span>Sliding window</a><a href="#s3"><span>3</span>Detections</a><a href="#s4"><span>4</span>Association</a><a href="#s4b"><span>4b</span>Peak grouping</a><a href="#s4c"><span>4c</span>SNR without the origin</a><a href="#s4d"><span>4d</span>GPU re-run</a><a href="#s5"><span>5</span>Label</a><a href="#s6"><span>6</span>Uncertainty</a><a href="#s7"><span>7</span>Ties</a><a href="#s8"><span>8</span>Mislabels</a><a href="#s9"><span>9</span>New catalog</a><a href="#s10"><span>10</span>Why px turns su</a>
   </nav>
 </header>
 
 <section id="s1">
   <div class="stagehead"><div class="num">1</div><div>
     <h2>Each station sends a continuous stream</h2>
-    <p>The pipeline takes the three components (east, north, vertical) of every active seismic station in the box, merges gaps with zeros, resamples to 100 samples per second, and processes one day at a time. The model then works at 50 samples per second and filters to <b>1–20 Hz</b>.</p>
+    <p>The pipeline takes the three components (east, north, vertical) of every active seismic station in the box, works one day at a time. It keeps one location code per channel, resamples to 100 samples per second, and joins the day's pieces into one continuous trace: <b>every data gap, of any length, is filled with zeros</b> (ObsPy <code>merge(method=1, fill_value=0)</code>; where pieces overlap, the later one is kept). A station-day is skipped only if the joined trace is shorter than 1 hour, and the zero-filled stretches count toward that hour. The model then works at 50 samples per second and filters to <b>1–20 Hz</b>.</p>
   </div></div>
   <div class="fig">
     <div class="controls"><button class="primary" id="s1play">Play the streams</button><span class="cap" id="s1clock"></span></div>
@@ -458,6 +458,41 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--grid);padding:1p
   </div>
 </section>
 
+<section id="s10">
+  <div class="stagehead"><div class="num">10</div><div>
+    <h2>Why blasts turn into surface events: where the onset sits in the window</h2>
+    <p>Inside one event, QuakeXNet often says px for the window that holds the onset and su for later windows. The cause is in how it was trained. Every training window started 5 to 40 s before the analyst pick, so the model never saw a late onset or a window of coda alone. Only one class, su, was trained on long signals that are still decaying at the end of the window. When a blast shows up in a position the model never saw, the closest thing it knows is su.</p>
+  </div></div>
+  <div class="fig">
+    <div class="controls" style="justify-content:space-between"><h3>The shift test</h3><span class="pill n" id="s10built"></span></div>
+    <div class="statrow" id="s10stats"></div>
+  </div>
+  <div class="fig">
+    <h3>What the model says as the onset moves through the window</h3>
+    <div class="tablewrap"><div id="s10curves" style="min-width:720px"></div></div>
+    <div class="legend"><span><i class="ln" style="background:var(--eq)"></i>eq</span><span><i class="ln" style="background:var(--px)"></i>px</span><span><i class="ln" style="background:var(--su)"></i>su</span><span><i class="ln" style="background:var(--muted)"></i>noise</span><span><i class="sw" style="background:var(--grid)"></i>onset positions seen in training</span></div>
+    <div class="cap" id="s10cap"></div>
+  </div>
+  <div class="fig">
+    <h3>Label given, by onset position</h3>
+    <div class="controls" id="s10pick"></div>
+    <div class="tablewrap"><table><thead><tr><th>Onset position in window</th><th class="num">eq</th><th class="num">px</th><th class="num">su</th><th class="num">noise</th></tr></thead><tbody id="s10tab"></tbody></table></div>
+    <div class="cap">Share of windows where each class has the highest probability. Script: <code>src/review/shift_test/shift_test.py</code>; export: <code>data/label_rules/export_shift_test.py</code>.</div>
+  </div>
+  <div class="fig">
+    <h3>What this means and the fix</h3>
+    <dl class="kv">
+      <dt>Shortcut</dt><dd>The model learned that coda-like, decaying energy means su. A blast seen without its onset is called su.</dd>
+      <dt>Not general drift</dt><dd>Earthquakes moved the same way mostly fall to noise, not su. The flip is specific to px.</dd>
+      <dt>Fix 1</dt><dd>Onsets for every training trace: PNSN analyst picks (PNWML su traces already have them), and the surfcat v4 su picker for extra ESEC su whose onset was only assumed.</dd>
+      <dt>Fix 2</dt><dd>Train with the onset anywhere in the window for every class, including coda-only windows.</dd>
+      <dt>Fix 3</dt><dd>Split train and test by event and by time, so stations of one event cannot leak into the test set.</dd>
+      <dt>Pass test</dt><dd>Re-run this shift test on the retrained model: px must stay px across positions.</dd>
+    </dl>
+    <div class="cap">The traces come from the training set (PNWML 2002–2022, ≤2022 because that is what pnwstore holds here). Absolute accuracy is therefore optimistic, but the change with position is the point.</div>
+  </div>
+</section>
+
 <section>
   <div class="eyebrow">Summary</div>
   <h2>What the pipeline now reports for every event</h2>
@@ -478,6 +513,7 @@ const EX=/*__EXAMPLES__*/;
 const ASSOC=/*__ASSOC__*/;
 const GPU=/*__GPU__*/;
 const CAT=/*__CATALOG__*/;
+const SHIFT=/*__SHIFT__*/;
 </script>
 <script>
 /*__APP__*/

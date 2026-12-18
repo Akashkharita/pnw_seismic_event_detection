@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainier Surface Events</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same tokens as the progress report (dashboard/association) so the pages read as one family. */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#6b7682; --line:#d8dee3; --grid:#e8ecef;
+  --accent:#2357a6; --accentbg:#e3ebf7; --old:#8a949e;
+  --eq:#8a5cc7; --px:#e0602a; --su:#159b6c; --ice:#2f7fb8; --rock:#a0662b;
+  --good:#1d7a4a; --goodbg:#e2f2e9; --bad:#b3261e; --badbg:#fbe4e2; --warn:#9a5b00; --warnbg:#fbefd9;
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --old:#6b7682;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c; --ice:#5fa8de; --rock:#cf9257;
+  --good:#6fd39c; --goodbg:#16301f; --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f; --old:#6b7682;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c; --ice:#5fa8de; --rock:#cf9257;
+  --good:#6fd39c; --goodbg:#16301f; --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 72px}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:56px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;font-weight:800;font-stretch:112%}
+h2{font-size:clamp(21px,2.8vw,27px);line-height:1.2;font-weight:750;font-stretch:108%}
+h3{font-size:16px;font-weight:700}
+p,ul,ol{margin:0}
+ul,ol{padding-left:20px;display:grid;gap:6px}
+a{color:var(--accent)}
+.eyebrow{font:500 12px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:18px;color:var(--ink2);max-width:70ch}
+.stack{display:grid;gap:14px;min-width:0}
+.cap{font-size:13px;color:var(--muted);max-width:76ch}
+code{font:13px var(--f-mono);background:var(--grid);padding:1px 5px;border-radius:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;min-width:0}
+.prose{max-width:72ch;display:grid;gap:12px}
+header{display:grid;gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:4px;align-content:start}
+.tile .k{font-size:13px;color:var(--ink2)}
+.tile .v{font:700 26px/1.15 var(--f-display);font-stretch:108%;font-variant-numeric:tabular-nums}
+.tile .s{font-size:12.5px;color:var(--muted)}
+.nav{display:flex;flex-wrap:wrap;gap:6px;padding:0;list-style:none}
+.nav a{display:inline-block;font:500 12.5px var(--f-mono);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);text-decoration:none}
+.nav a:hover,.nav a:focus-visible{border-color:var(--accent);color:var(--ink)}
+section{display:grid;gap:18px;scroll-margin-top:16px}
+section > .num{font:600 12px var(--f-mono);color:var(--accent);letter-spacing:.06em}
+.callout{border-left:4px solid var(--accent);background:var(--accentbg);border-radius:0 10px 10px 0;padding:16px 20px;display:grid;gap:8px}
+.callout.warn{border-color:var(--warn);background:var(--warnbg)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:6px;align-content:start;font-size:14.5px;color:var(--ink2)}
+.card b.t{font:700 15px var(--f-body);color:var(--ink)}
+.card .tag{font:600 11px var(--f-mono);letter-spacing:.05em;text-transform:uppercase}
+.card.out{border-style:dashed;background:transparent}
+.tag.in{color:var(--good)} .tag.out{color:var(--bad)}
+.refs{list-style:none;padding:0;display:grid;gap:12px}
+.refs li{scroll-margin-top:16px;display:grid;grid-template-columns:118px 1fr;gap:12px;font-size:14.5px;color:var(--ink2);border-bottom:1px solid var(--line);padding-bottom:12px}
+.refs .who{font:600 12.5px/1.5 var(--f-mono);color:var(--ink)}
+.refs .what{color:var(--ink)}
+@media (max-width:560px){.refs li{grid-template-columns:1fr;gap:2px}}
+.steps{list-style:none;padding:0;display:grid;gap:10px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14.5px;color:var(--ink2)}
+.steps li::before{content:counter(s);font:700 13px/1 var(--f-mono);color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;width:26px;height:26px;display:grid;place-items:center}
+.steps b{color:var(--ink)}
+.steps .st{font:600 11px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;margin-left:6px}
+.st.done{color:var(--good)} .st.now{color:var(--warn)} .st.next{color:var(--muted)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.4 var(--f-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.verdict{display:inline-block;font:600 11.5px var(--f-mono);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.v-good{background:var(--goodbg);color:var(--good)} .v-warn{background:var(--warnbg);color:var(--warn)} .v-bad{background:var(--badbg);color:var(--bad)}
+.pre{font:600 11px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:0 5px;margin-right:6px;white-space:nowrap}
+.chart{width:100%;min-width:0}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--ink2);font:12px var(--f-body)}
+.chart .tick{fill:var(--muted);font:11px var(--f-mono)}
+.chart .val{fill:var(--ink);font:600 12px var(--f-mono)}
+.chart .gridl{stroke:var(--grid);stroke-width:1}
+.chart .axis{stroke:var(--line);stroke-width:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 12.5px var(--f-mono);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accentbg);border-color:var(--accent);color:var(--ink)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.map{max-width:640px}
+.cls-su{color:var(--su);font-weight:600} .cls-eq{color:var(--eq);font-weight:600}
+.cite{text-decoration:none;white-space:nowrap;font-size:.94em}
+.cite:hover{text-decoration:underline}
+.refs li:target{background:var(--accentbg);border-radius:6px}
+.seg-btn{font:600 13px var(--f-mono);padding:6px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--accentbg);color:var(--ink);cursor:pointer}
+.seg-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.anhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.anhead .yr{font:800 34px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.anhead .ctr{font:600 14px var(--f-mono)}
+.anhead .note{font-size:12.5px;color:var(--muted);flex-basis:100%}
+#ch-anim svg{overflow:hidden;border-radius:6px}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px;display:grid;gap:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Mt. Rainier 15-year surface-event catalog · the big picture</p>
+  <h1>What Rainier's small surface events can tell us, and why the labels have to be right</h1>
+  <p class="lede">Every day, Rainier's glaciers slip, crack and shed ice, and its rock walls shed rock. Each of these makes a short seismic signal. We are building a consistent 15-year catalog of them (2010–2025) to ask how they respond to the seasons and the weather, and whether they are changing as the ice disappears. This page explains the question, what is already known, how we will test it, and how far the catalog can be trusted today.</p>
+  <div class="tiles" id="tiles"></div>
+  <ul class="nav">
+    <li><a href="#question">1 · The question</a></li>
+    <li><a href="#scope">2 · What we detect</a></li>
+    <li><a href="#lit">3 · Earlier studies</a></li>
+    <li><a href="#where">4 · Where on Rainier</a></li>
+    <li><a href="#known">5 · What we see so far</a></li>
+    <li><a href="#plan">6 · How we will test it</a></li>
+    <li><a href="#types">7 · Telling event types apart</a></li>
+    <li><a href="#reliable">8 · How reliable</a></li>
+  </ul>
+</header>
+
+<section id="question">
+  <span class="num">1 · THE QUESTION</span>
+  <h2>Do Rainier's surface events follow the weather and the seasons, and are they changing as the glaciers shrink?</h2>
+
+  <h3>1a · The ice is disappearing, fastest at low elevation</h3>
+  <div class="prose">
+    <p>Of the Cascade volcanoes surveyed by ice radar in the 1980s, Rainier held by far the most ice: 156 billion ft³ (≈4.4 km³), about seven times the combined ice of Mount Hood, the Three Sisters and Mount Shasta <a class="cite" href="#r-dk86">(Driedger &amp; Kennard, 1986)</a>. National Park Service mapping shows glacier area fell from 129.3 km² in 1896 to 75.5 km² in 2021 (−41.6%), and estimated volume from 7.26 to 3.52 km³ (−51.6%) <a class="cite" href="#r-beason23">(Beason et al., 2023)</a>. The loss is speeding up: 0.24 km² per year in 2009–2015 <a class="cite" href="#r-beason17">(Beason, 2017)</a>, 0.54 km² per year in 2015–2021 <a class="cite" href="#r-beason23">(Beason et al., 2023)</a>.</p>
+  </div>
+  <div class="tiles" id="ice-tiles"></div>
+  <div class="panel stack">
+    <h3>Every glacier on Mount Rainier (2021)</h3>
+    <div class="seg" id="gl-seg" role="group" aria-label="Overlay"></div>
+    <div class="chart" id="ch-glmap" style="max-width:760px"></div>
+    <div class="legend"><span><i style="background:var(--ice)"></i>glacier ice, 2021</span><span><i style="background:#b9d3e6;border:1px solid var(--line)"></i>perennial snow, 2021</span><span><i style="background:var(--rock)"></i>debris-covered ice, 2015</span><span><svg width="22" height="10" style="margin-right:6px"><line x1="0" x2="22" y1="5" y2="5" stroke="var(--bad)" stroke-width="1.6"/></svg>extent in 1970</span><span><svg width="12" height="12" style="margin-right:6px"><path d="M6,0l1.8,4 4.2.4-3.2,2.8 1,4.2-3.8-2.3-3.8,2.3 1-4.2-3.2-2.8 4.2-.4z" fill="var(--bad)"/></svg>summit</span></div>
+    <p class="cap" id="gl-cap"></p>
+  </div>
+  <div class="panel stack">
+    <h3>Watch the ice shrink, 1896–2021</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <button type="button" id="an-play" class="seg-btn">▶ play</button>
+      <input type="range" id="an-year" min="1896" max="2021" step="1" value="1896" style="flex:1;min-width:200px" aria-label="Year">
+    </div>
+    <div class="seg" id="an-zoom" role="group" aria-label="Zoom"></div>
+    <div class="anhead"><span class="yr" id="an-yr"></span><span class="ctr" id="an-ctr"></span><span class="note" id="an-note"></span></div>
+    <div class="chart" id="ch-anim" style="max-width:760px"></div>
+    <div class="legend"><span><i style="background:var(--ice)"></i>ice</span><span><i style="background:#f08c2e"></i>ice lost 1970–2015</span><span><i style="background:#c8102e"></i>ice lost 2015–2021</span><span><svg width="12" height="12" style="margin-right:6px"><path d="M6,0l1.8,4 4.2.4-3.2,2.8 1,4.2-3.8-2.3-3.8,2.3 1-4.2-3.2-2.8 4.2-.4z" fill="var(--bad)"/></svg>summit</span></div>
+    <div class="chart" id="ch-anarea"></div>
+    <p class="cap" id="an-cap"></p>
+  </div>
+  <div class="panel stack">
+    <h3>Change in area of each glacier, 1970 → 2021</h3>
+    <div class="chart" id="ch-glloss"></div>
+    <p class="cap" id="glloss-cap"></p>
+  </div>
+  <div class="two">
+    <div class="panel stack">
+      <h3>Glacier area at Mount Rainier, 1896–2021</h3>
+      <div class="chart" id="ch-ice"></div>
+      <div class="legend"><span><i style="background:var(--ice)"></i>Beason et al. 2023 (1896–2021 report)</span><span><i style="background:var(--ink2)"></i>Beason 2017 (1896–2015 report)</span></div>
+      <p class="cap">Total area of named glaciers and perennial ice in the national park. The 2023 report re-mapped the 1896 extent, so its 1896 value (129.3 km²) differs from the 2017 report's (130.8 km²). Both 1896 values are derived here as the reported later area plus the reported loss. The reports also map 1913, 1971 and 1994; those values are not shown because we have not read them from the full reports. Dashed segments join surveys years apart and say nothing about the path in between.</p>
+    </div>
+    <div class="panel stack">
+      <h3>Rate of area loss, km² per year</h3>
+      <div class="chart" id="ch-icerate"></div>
+      <p class="cap">Average over each interval: 1896–2015, 52.08 km² over 119 years <a class="cite" href="#r-beason17">(Beason, 2017)</a>; 2009–2015, 1.46 km² over 6 years <a class="cite" href="#r-beason17">(Beason, 2017)</a>; 2015–2021, reported rate <a class="cite" href="#r-beason23">(Beason et al., 2023)</a>. The 2015–2021 rate is 2.2× that of 2009–2015.</p>
+    </div>
+  </div>
+  <div class="prose">
+    <p><b>Where it is going matters for us.</b> Between 1970 and 2007/08 Rainier lost ≈14% of its ice volume. Thinning was concentrated below ~2,000 m: volume losses were centred at about 1,750 m on the north flank and about 2,250 m on the south flank, and thinning was greatest on south-facing glaciers. Elevation matters more than aspect for the total: the largest single volume loss was on Carbon Glacier, which faces north but reaches lower than any other glacier and has a large area below 2,000 m. The Emmons and Fryingpan glaciers on the east flank did not lose volume <a class="cite" href="#r-sisson11">(Sisson et al., 2011)</a>. Thinning was much smaller higher up, including the ice above ~3,000 m where most of our located events are (section 4) <a class="cite" href="#r-sisson11">(Sisson et al., 2011)</a>. So the summit and the lower flanks may respond very differently: summit icequakes are expected to follow snow and water at the glacier bed, while newly exposed slopes lower down are where a change in rockfall would show.</p>
+  </div>
+  <div class="two">
+    <div class="panel stack">
+      <h3>Ice area lost by elevation, 1970 → 2021</h3>
+      <div class="chart" id="ch-hyps"></div>
+      <div class="legend"><span><i style="background:var(--ice)"></i>ice in 2021</span><span><i style="background:#f08c2e"></i>lost since 1970</span><span><i style="background:var(--ink)"></i>% of the 1970 area lost</span></div>
+      <p class="cap" id="hyps-cap"></p>
+    </div>
+    <div class="panel stack">
+      <h3>Ice area lost by flank, 1970 → 2021</h3>
+      <div class="chart" id="ch-flank"></div>
+      <p class="cap" id="flank-cap"></p>
+    </div>
+  </div>
+
+  <h3>1b · What is already known about the seismic signals</h3>
+  <div class="cards">
+    <div class="card"><b class="t" style="color:var(--ice)">&gt; 150,000 repeating icequakes in a decade</b><span>Small (M &lt; 1), low-frequency (~1–5 Hz), located above ~3,000 m, in swarms of one week to about a month that start 1–2 days after snowfall. Interpreted as stick-slip basal sliding triggered by snow loading <a class="cite" href="#r-am14">(Allstadt &amp; Malone, 2014)</a>.</span></div>
+    <div class="card"><b class="t" style="color:var(--ice)">Glacial, not volcanic</b><span>Most low-frequency events on Rainier are glacier stick-slip at the bed, and a ten-fold rise in events preceded a large ice avalanche <a class="cite" href="#r-wm79">(Weaver &amp; Malone, 1979)</a>. Repeating multiplets in May–June 2010 were also glacial; glacial and volcanic low-frequency signals are hard to tell apart <a class="cite" href="#r-thelen13">(Thelen et al., 2013)</a>.</span></div>
+    <div class="card"><b class="t" style="color:var(--rock)">Rockfall peaks in the melt season</b><span>Rockfalls occur year-round but most often in summer. Most are too small to record; large ones, such as the Nisqually Cleaver rockfalls of summer 2011, are recorded on every station <a class="cite" href="#r-pnsn">(PNSN)</a>.</span></div>
+    <div class="card"><b class="t" style="color:var(--rock)">Retreat exposes unstable ground</b><span>In a single storm in November 2006, seven debris flows started in proglacial gullies of separate basins; activity may grow as glacier termini retreat onto steeper slopes <a class="cite" href="#r-legg14">(Legg et al., 2014)</a>. Debris flows themselves are outside our catalog (section 2), but the same exposed slopes shed the rockfalls we do detect.</span></div>
+  </div>
+
+  <div class="panel stack">
+    <h3>How climate reaches the seismometers: what is known and what we test</h3>
+    <div class="chart" id="ch-chain"></div>
+    <p class="cap">Solid arrows = links reported in the cited studies. Dashed arrows = links this catalog is built to test. Debris flows are shown for completeness; they are long, emergent signals that our detector does not count.</p>
+  </div>
+
+  <div class="prose">
+    <p><b>Our three questions.</b> No one has counted all of these short surface events consistently over many years. A 15-year catalog lets us ask:</p>
+    <ol>
+      <li><b>Season and weather:</b> do event rates rise after snowstorms (as for icequakes), during heat waves, at the time of day when the sun reaches a slope?</li>
+      <li><b>Place:</b> do the summit and the fast-thinning lower, south-facing flanks behave differently?</li>
+      <li><b>Trend:</b> as the loss rate doubled after 2015, did any kind of event become more common, and where?</li>
+    </ol>
+  </div>
+  <div class="callout">
+    <b>Why this needs clean labels.</b>
+    <p>All three questions come down to counting events of one kind over time and space. A random labelling error averages out. A systematic one does not: when the old model called short summit events "explosions", it removed thousands of real surface events from the summit, with a share that varied by model, station and signal strength. When station RUSH broke for 90 days in 2020, 32,507 events shifted. Either would show up as a fake change in activity. The cleaning work in the <a href="../association/index.html">progress report</a> exists so that a pattern in the catalog reflects the mountain, not the pipeline.</p>
+  </div>
+</section>
+
+<section id="scope">
+  <span class="num">2 · WHAT WE DETECT</span>
+  <h2>Short, impulsive events only. Lahars and debris flows are out of scope.</h2>
+  <div class="prose"><p>Our detector, QuakeXNet, looks at 100 s windows and is trained on events with a clear onset that last seconds to tens of seconds. That defines which surface processes the catalog can count.</p></div>
+  <div class="cards">
+    <div class="card"><span class="tag in">in scope</span><b class="t" style="color:var(--ice)">Basal icequakes</b>Glacier stick-slip at the bed. A few seconds long, low frequency (≈1–5 Hz), often repeating with nearly identical waveforms. Come in swarms after snowfall.</div>
+    <div class="card"><span class="tag in">in scope</span><b class="t" style="color:var(--ice)">Crevassing and icefall</b>Ice breaking at icefalls and seracs. Short and sharp, higher frequency. Expected to follow melt and daily heating.</div>
+    <div class="card"><span class="tag in">in scope</span><b class="t" style="color:var(--rock)">Rockfalls</b>Rock released from cliffs and cleavers. Emergent onset, cigar-shaped envelope, tens of seconds, broadband. Most common in the summer melt season.</div>
+    <div class="card"><span class="tag in">in scope</span><b class="t" style="color:var(--rock)">Small ice and snow avalanches</b>Similar to rockfalls but on snow and ice. Expected with storms and spring warming.</div>
+    <div class="card out"><span class="tag out">out of scope</span><b class="t">Lahars and debris flows</b>These last minutes to hours and build up slowly, like a rising hum of noise. They have no clear onset, so a detector of short events does not catch them as events. They are watched by separate systems built for long signals.</div>
+  </div>
+</section>
+
+<section id="lit">
+  <span class="num">3 · EARLIER STUDIES</span>
+  <h2>What has been done</h2>
+  <ul class="refs">
+    <li id="r-wm79"><span class="who">Weaver &amp; Malone 1979</span><span><span class="what">Seismic evidence for discrete glacier motion at the rock–ice interface.</span> Journal of Glaciology 23(89), 171–184. Most of Rainier's low-frequency events come from glaciers slipping on their beds, not the volcano; a ten-fold rise in events preceded a large ice avalanche. <a href="https://doi.org/10.1017/S0022143000029816">doi</a></span></li>
+    <li id="r-thelen13"><span class="who">Thelen et al. 2013</span><span><span class="what">Shallow repeating seismic events under an alpine glacier at Mount Rainier, Washington, USA.</span> Thelen, Allstadt, De Angelis, Malone, Moran &amp; Vidale. Journal of Glaciology 59(214), 345–356. Multiplets recorded in May–June 2010, of glacial origin. <a href="https://doi.org/10.3189/2013JoG12J111">doi</a></span></li>
+    <li id="r-am14"><span class="who">Allstadt &amp; Malone 2014</span><span><span class="what">Swarms of repeating stick-slip icequakes triggered by snow loading at Mount Rainier volcano.</span> JGR Earth Surface 119(5), 1180–1203. Over 150,000 small (M &lt; 1), ~1–5 Hz repeating events in a decade, above ~3,000 m, in swarms 1–2 days after snowfall. The closest study to ours, but it covers repeating icequakes only. <a href="https://doi.org/10.1002/2014JF003086">doi</a></span></li>
+    <li id="r-a13"><span class="who">Allstadt 2013</span><span><span class="what">Surficial Seismology: Landslides, Glaciers, and Volcanoes in the Pacific Northwest through a Seismic Lens.</span> PhD thesis, University of Washington. <a href="https://digital.lib.washington.edu/researchworks/items/ec6be95e-bacc-4d38-9c62-835f68801bb2">link</a></span></li>
+    <li id="r-pnsn"><span class="who">PNSN</span><span><span class="what">Rainier rockfall pages and blog.</span> Rockfalls happen year-round but most often in the summer melt season. Large ones (Nisqually Cleaver 2011; an August 2015 rockfall first located as an M3.2 earthquake) show on every station. <a href="https://assets.pnsn.org/volcanoes/rainier/RainRockFall/welcome.html">rockfall page</a> · <a href="https://pnsn.org/blog/summer-rockfall-time-yet-again">blog</a></span></li>
+    <li id="r-pw16"><span class="who">Podolskiy &amp; Walter 2016</span><span><span class="what">Cryoseismology.</span> Reviews of Geophysics 54. Review of seismic sources in glaciers (basal slip, crevassing, calving, water flow) and how to tell them apart.</span></li>
+    <li id="r-dietze17"><span class="who">Dietze et al. 2017</span><span><span class="what">Spatiotemporal patterns, triggers and anatomies of seismically detected rockfalls.</span> Earth Surface Dynamics 5, 757–779. Links seismically detected rockfalls to weather triggers (Swiss Alps). <a href="https://doi.org/10.5194/esurf-5-757-2017">doi</a></span></li>
+    <li id="r-allstadt18"><span class="who">Allstadt et al. 2018</span><span><span class="what">Seismic and acoustic signatures of surficial mass movements at volcanoes.</span> JVGR 364, 76–106. How rockfalls, avalanches and flows look on seismometers, from small to very large. <a href="https://doi.org/10.1016/j.jvolgeores.2018.09.007">doi</a></span></li>
+    <li id="r-dk86"><span class="who">Driedger &amp; Kennard 1986</span><span><span class="what">Ice volumes on Cascade volcanoes: Mount Rainier, Mount Hood, Three Sisters, and Mount Shasta.</span> USGS Professional Paper 1365. Radar-measured ice volume of Rainier: 156 billion ft³ (≈4.4 km³), estimates within ±20%. <a href="https://pubs.usgs.gov/publication/pp1365">USGS</a></span></li>
+    <li id="r-sisson11"><span class="who">Sisson et al. 2011</span><span><span class="what">Whole-edifice ice volume change A.D. 1970 to 2007/2008 at Mount Rainier, Washington, based on LiDAR surveying.</span> Sisson, Robinson &amp; Swinney. Geology 39(7), 639–642. ≈14% volume loss; thinning mainly below ~2,000 m, greatest on south-facing glaciers. <a href="https://www.usgs.gov/publications/whole-edifice-ice-volume-change-ad-1970-20072008-mount-rainier-washington-based-lidar">USGS</a></span></li>
+    <li id="r-beason17"><span class="who">Beason 2017</span><span><span class="what">Change in glacial extents at Mount Rainier National Park from 1896 to 2015.</span> National Park Service Natural Resource Report. 78.76 ± 1.11 km² in 2015; −52.08 km² (−39.1%) since 1896; −1.46 km² (−1.8%) in 2009–2015. <a href="https://www.nps.gov/mora/learn/nature/glaciers.htm">NPS</a></span></li>
+    <li id="r-beason23"><span class="who">Beason et al. 2023</span><span><span class="what">Changes in glacial extents and estimated changes in glacial volume at Mount Rainier National Park, Washington, USA from 1896 to 2021.</span> Beason, Kenyon, Jost &amp; Walker. NPS Natural Resource Report NPS/MORA/NRR—2022/2524. 75.495 km² and 3.516 km³ in 2021; −41.62% area and −51.56% volume since 1896; −0.544 km²/yr in 2015–2021. <a href="https://doi.org/10.36967/2299328">doi</a></span></li>
+    <li id="r-legg14"><span class="who">Legg et al. 2014</span><span><span class="what">Debris flow initiation in proglacial gullies on Mount Rainier, Washington.</span> Legg, Meigs, Grant &amp; Kennard. Geomorphology 226, 249–260. Seven debris flows from proglacial gullies in one November 2006 storm. <a href="https://archive-wpg.forestry.oregonstate.edu/sites/wpg/files/bibliopdfs/14_Leggetal_Geomorphology_DF_initiation.pdf">pdf</a></span></li>
+    <li id="r-nps21"><span class="who">NPS 2021 inventory</span><span><span class="what">2021 Mount Rainier National Park Glacier Inventory</span> (GIS dataset; outlines of glacier ice and perennial snow from 2021 imagery). National Park Service DataStore. <a href="https://irma.nps.gov/DataStore/Reference/Profile/2298869">DataStore</a></span></li>
+    <li id="r-nps15"><span class="who">NPS 2015 inventory</span><span><span class="what">2015 Mount Rainier National Park Glacier and Debris Cover Inventory</span> (GIS dataset). National Park Service DataStore. <a href="https://irma.nps.gov/DataStore/Reference/Profile/2240011">DataStore</a></span></li>
+    <li id="r-glims"><span class="who">GLIMS</span><span><span class="what">Global Land Ice Measurements from Space glacier database.</span> 1970 outlines of Rainier's glaciers submitted by Portland State University (submission 744). <a href="https://www.glims.org/">glims.org</a></span></li>
+    <li id="r-kharita25"><span class="who">Kharita et al. 2025</span><span><span class="what">Exploration of machine learning methods to seismic event discrimination in the Pacific Northwest.</span> Seismica. Introduces QuakeXNet, the detector behind this catalog. <a href="https://arxiv.org/abs/2510.23795">arXiv</a></span></li>
+  </ul>
+  <div class="callout">
+    <b>The gap we fill.</b>
+    <p>Earlier work studied one process at a time (repeating icequakes, or individual large rockfalls) or a few weeks of data. Nobody has a single, consistent catalog of all short surface events at Rainier over 15 years, with the same detector, the same labels and a known detection threshold throughout. That is what allows rates to be compared across seasons and years.</p>
+  </div>
+</section>
+
+<section id="where">
+  <span class="num">4 · WHERE ON RAINIER</span>
+  <h2>The summit and the upper glaciers matter most</h2>
+  <div class="two">
+    <div class="panel stack">
+      <div class="seg" id="map-seg" role="group" aria-label="Season"></div>
+      <div class="chart map" id="ch-map"></div>
+      <p class="cap" id="map-cap"></p>
+    </div>
+    <div class="prose">
+      <p><b>The upper edifice (above ~3,000 m, within ~5 km of the summit).</b> Most located surface events sit here. It is also where Allstadt &amp; Malone found their icequake swarms, and where the old model's impossible "explosions" were. It is the core of the study.</p>
+      <p><b>The steep, deglaciating flanks.</b> Rock walls being uncovered by ice loss: Nisqually Cleaver and the Nisqually–Wilson area (south), Little Tahoma and the Emmons (east), Willis Wall above the Carbon (north), and the Tahoma glaciers (southwest). These are where a rise in rockfall would show first. The NPS notes that recent debris flows started in recently deglaciated ground, which makes these slopes worth watching even though the flows themselves are out of our scope.</p>
+      <p><b>Why location is limited for now.</b> Events are located from how amplitude falls off across stations. That is coarse (about a kilometre at best) and pulls weak events toward the middle of the network, near the summit. Location can say "summit vs east flank", not "which serac".</p>
+    </div>
+  </div>
+</section>
+
+<section id="known">
+  <span class="num">5 · WHAT WE SEE SO FAR</span>
+  <h2>First patterns, from catalogs that are still being cleaned</h2>
+  <div class="callout warn">
+    <b>Read these as hints, not results.</b>
+    <p>The numbers below come from catalog v2 (1.55M events, labels from the old model) and an older located catalog. They carry the label problems the relabel is fixing. Their job is to show what to test, and how the comparison with earthquakes guards against mistaking detection effects for nature.</p>
+  </div>
+  <div class="panel stack">
+    <h3>Time of day: a summer-only afternoon peak in surface events</h3>
+    <div class="seg" id="hr-seg" role="group" aria-label="Class"></div>
+    <div class="chart" id="ch-hour"></div>
+    <div class="legend" id="hr-leg"></div>
+    <p class="cap" id="hr-cap"></p>
+  </div>
+  <div class="two">
+    <div class="panel stack">
+      <h3>Season: almost flat, and the earthquakes share the autumn bump</h3>
+      <div class="chart" id="ch-month"></div>
+      <div class="legend" id="mo-leg"></div>
+      <p class="cap">Share of each series' events per month, averaged over the years (each line sums to 100%). su by distance band come from the located catalog; su and eq (all) from catalog v2. Earthquakes should not care about the season, yet eq also rise in Sep–Oct. So part of the autumn rise in su may come from how detection or labelling changes over the year (noise, station outages, snow on sensors), not from the mountain.</p>
+    </div>
+    <div class="panel stack">
+      <h3>Years: counts follow the number of stations</h3>
+      <div class="chart" id="ch-year"></div>
+      <div class="legend"><span><i style="background:var(--su)"></i>su events per year (catalog v2)</span><span><i style="background:var(--ink)"></i>stations that detected anything that year</span></div>
+      <p class="cap">su counts roughly double from 2019 to 2024, while the number of stations goes from 18 to 31. More stations detect more small events. Raw counts therefore cannot show a trend; it has to be measured with a fixed set of stations and a fixed size threshold (section 6, step 2).</p>
+    </div>
+  </div>
+  <div class="panel stack">
+    <h3>What we know so far, in short</h3>
+    <ul>
+      <li><span class="pre">prelim.</span><b>Surface events concentrate on the upper edifice:</b> <span id="k-in5"></span> of located su are within 5 km of the summit.</li>
+      <li><span class="pre">prelim.</span><b>Summer surface events peak in the afternoon; winter ones do not.</b> Earthquakes show no such summer-only change. That points to sun- and melt-driven sources (icefall, rockfall) in summer. This is the clearest physical signal so far.</li>
+      <li><span class="pre">prelim.</span><b>The seasonal cycle in counts is weak</b> (each month 7.6–9.6% of the year), and earthquakes share its autumn bump, so it cannot be read yet.</li>
+      <li><span class="pre">prelim.</span><b>Summit and lower flanks may run on different calendars.</b> Located su within 3 km of the summit dip in June–July and peak in March and October (snow-loading seasons, as for Allstadt &amp; Malone's icequakes). Those beyond 8 km rise through the summer (melt and rockfall season). Worth testing first, once locations and labels are final.</li>
+      <li><span class="pre">prelim.</span><b>Surface events split into a low-frequency and a high-frequency family</b> on physical features (2,871 events tested). The high-frequency family is weighted to the melt season (Jul–Sep 32% vs 23%), but 17% of it is instrument spikes, which must be removed first.</li>
+      <li><b>Short summit events are a real population</b> that the training data had missed (median 5.6 s against 16.9 s for training su), not explosions. Fixed in the new classifier.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="plan">
+  <span class="num">6 · HOW WE WILL TEST IT</span>
+  <h2>A systematic plan, from clean labels to drivers</h2>
+  <ol class="steps">
+    <li><span><b>Clean the catalog.</b><span class="st now">in progress · ETA Nov 6</span><br>Relabel all 1.55M events with the event-level classifier; drop broken, dead or noisy station periods (75 found so far, re-check 2023–25).</span></li>
+    <li><span><b>Fix the detection threshold.</b><span class="st next">next</span><br>Rates can only be compared if the same events would have been detected in every year. Use a core set of stations that ran all 15 years, and count only events above a size or SNR that the core set always detects. Check by plotting the size distribution per year: its lower edge must not move.</span></li>
+    <li><span><b>Separate event types</b> (section 7).<span class="st next">next</span><br>Physical features, repeating-waveform families and location, anchored by a few hundred events checked by hand.</span></li>
+    <li><span><b>Build daily rates</b> per type and per area (summit, upper flanks, each flank).<span class="st next">next</span></span></li>
+    <li><span><b>Compare with the weather.</b><span class="st next">next</span><br>Daily snowfall, rain, temperature and freezing level from Paradise and nearby weather and SNOTEL stations. Tests: rates in the days after storms and heat waves (superposed epochs), the lag that fits best (Allstadt &amp; Malone found 1–2 days for snow), and a count regression (Poisson or negative binomial) of daily rates on the weather. Every result is checked against shuffled weather to see what chance gives.</span></li>
+    <li><span><b>Look for long-term change.</b><span class="st next">next</span><br>With the fixed threshold, test for trends per type and area, and compare flanks losing ice fast with flanks that are stable (Emmons and Winthrop have changed least).</span></li>
+  </ol>
+  <div class="callout">
+    <b>The earthquake control, at every step.</b>
+    <p>Earthquakes do not respond to the weather. Any pattern that also shows up in earthquakes (like the autumn bump) points to detection or labelling, not the mountain. Each test is run on eq alongside su.</p>
+  </div>
+</section>
+
+<section id="types">
+  <span class="num">7 · TELLING EVENT TYPES APART</span>
+  <h2>Each kind of event has its own fingerprint</h2>
+  <div class="tw panel" style="padding:4px 8px"><table>
+    <thead><tr><th>Type</th><th>Duration and onset</th><th>Frequency</th><th>Repeats?</th><th>Where</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td><b style="color:var(--ice)">Basal icequake</b></td><td>A few s, sharp</td><td>Low, ≈1–5 Hz</td><td>Yes: families with nearly identical waveforms</td><td>Under glaciers, upper edifice</td><td>Swarms 1–2 days after snowfall; no daily cycle</td></tr>
+      <tr><td><b style="color:var(--ice)">Crevassing, icefall</b></td><td>A few s, sharp</td><td>Higher</td><td>Rarely</td><td>Icefalls, glacier margins</td><td>Melt season, afternoons</td></tr>
+      <tr><td><b style="color:var(--rock)">Rockfall</b></td><td>10–60 s, emergent, cigar-shaped</td><td>Broadband</td><td>No</td><td>Cliffs, cleavers, freshly exposed walls</td><td>Summer, warm afternoons, freeze–thaw, after rain</td></tr>
+      <tr><td><b style="color:var(--rock)">Ice or snow avalanche</b></td><td>Tens of s, emergent</td><td>Lower than rockfall</td><td>No</td><td>Steep snow and ice slopes</td><td>Storms, spring warming</td></tr>
+    </tbody>
+  </table></div>
+  <div class="prose">
+    <p><b>How we separate them in practice.</b> No single feature does it, so the evidence is combined:</p>
+    <ol>
+      <li><b>Physical waveform features</b> (duration, rise and decay, spectral peak and centroid, frequency drift). They already split su into two families and beat the network's internal embedding five-fold in a waveform-similarity test.</li>
+      <li><b>Repeating waveforms.</b> Cross-correlate events to find families of near-identical signals (correlation above ~0.8). These are almost certainly basal icequakes, as Allstadt &amp; Malone used.</li>
+      <li><b>Location and timing</b> (on ice or on rock, time of day, season) to check each family makes physical sense. They are used to check, not to define, so the test of weather links stays fair.</li>
+      <li><b>A small hand-checked set</b> of a few hundred events, including known large rockfalls from PNSN reports, to name each family and measure how often it is right.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="reliable">
+  <span class="num">8 · HOW RELIABLE</span>
+  <h2>What can be trusted today</h2>
+  <div class="tw panel" style="padding:4px 8px"><table>
+    <thead><tr><th>Piece</th><th>Evidence</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Detecting events and grouping detections into events</td><td>Grouping matches analyst events with F1 0.894 (catalog v2)</td><td><span class="verdict v-good">solid</span></td></tr>
+      <tr><td>eq / px / su label, strong events</td><td>Macro F1 ≈ 0.93–0.95 on 2021–22 analyst events never used in training; summit "explosions" down from 9.4% to ~1.5%</td><td><span class="verdict v-good">solid</span></td></tr>
+      <tr><td>Labels of weak events (≤ 3 stations above 10 dB)</td><td>No analyst labels to test against; ~10% of labels flip when the model is retrained on nearly the same data</td><td><span class="verdict v-warn">use with care</span></td></tr>
+      <tr><td>Station quality</td><td>75 bad station-periods found and removed up to Jan 2023; 2023–25 not checked yet</td><td><span class="verdict v-warn">in progress</span></td></tr>
+      <tr><td>Locations</td><td>86–98% of events locatable per year, but from amplitudes only: ~km precision, weak events pulled toward the summit</td><td><span class="verdict v-warn">area level only</span></td></tr>
+      <tr><td>Comparing years</td><td>Stations went from 10 to 33; counts follow them</td><td><span class="verdict v-bad">not yet</span> needs the fixed threshold (step 2)</td></tr>
+      <tr><td>Event types inside su</td><td>Two families found; not yet named or checked by hand</td><td><span class="verdict v-bad">not yet</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="prose">
+    <p><b>Bottom line.</b> For strong events, the catalog can already say where and when surface events happen. Seasonal and weather results will be trusted once the labels are final, the stations checked and the detection threshold fixed. Long-term trends need all of that plus the type separation, and will be the last result, not the first.</p>
+  </div>
+</section>
+
+<footer>
+  <span>Built <span id="built"></span>. Data: <code>dashboard/big_picture/export_data.py</code> (catalog v2 and the older located catalog). Page: <code>dashboard/big_picture/build.py</code>. Detailed work log: <a href="../association/index.html">progress report</a>.</span>
+  <span>Literature summaries are short paraphrases; read the papers before citing them.</span>
+</footer>
+</div>
+
+<script>
+const D=/*__DATA__*/;
+const NS="http://www.w3.org/2000/svg", $=s=>document.querySelector(s), pct=(v,d=0)=>(100*v).toFixed(d)+"%";
+function el(t,a,p,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e}
+function svg(h,w,ht){h.innerHTML="";return el("svg",{viewBox:`0 0 ${w} ${ht}`,role:"img"},h)}
+function tip(n,t){el("title",{},n,t)}
+const T=D.time, S=D.space, sum=a=>a.reduce((x,y)=>x+y,0);
+$("#built").textContent=D.built;
+
+// tiles
+const in5=sum(S.dist.slice(0,5))/S.n;
+$("#tiles").innerHTML=[
+  ["Events in catalog v2",(T.n/1e6).toFixed(2)+"M","2010–2025, detected at stations within ~50 km"],
+  ["Labelled surface (su), so far",(T.per_class.su/1e3).toFixed(0)+"k","old labels; relabel in progress"],
+  ["Located su within 5 km of the summit",pct(in5),`of ${S.n.toLocaleString()} located su`],
+  ["Glacier area lost, 1896–2021","41.6%","129.3 → 75.5 km² (Beason et al., 2023)"],
+].map(([k,v,s])=>`<div class="tile"><span class="k">${k}</span><span class="v">${v}</span><span class="s">${s}</span></div>`).join("");
+$("#k-in5").textContent=pct(in5);
+
+
+// section 1: glacier change, literature values (see the references; derived values noted in the captions)
+(function(){
+  const cite=(id,t)=>`<a class="cite" href="#${id}">${t}</a>`;
+  $("#ice-tiles").innerHTML=[
+    ["Glacier area, 1896 → 2021","−41.6%","129.3 → 75.5 km² · "+cite("r-beason23","Beason et al., 2023")],
+    ["Glacier volume, 1896 → 2021","−51.6%","7.26 → 3.52 km³ (estimated) · "+cite("r-beason23","Beason et al., 2023")],
+    ["Ice volume, 1970 → 2007/08","−14%","LiDAR vs 1970 photos · "+cite("r-sisson11","Sisson et al., 2011")],
+    ["Area loss rate, 2015–21 vs 2009–15","2.2×","0.54 vs 0.24 km²/yr · "+cite("r-beason17","Beason 2017")+", "+cite("r-beason23","2023")],
+  ].map(([k,v,x])=>`<div class="tile"><span class="k">${k}</span><span class="v">${v}</span><span class="s">${x}</span></div>`).join("");
+
+  // area through time
+  const A23=[[1896,129.31,"1896 (derived: 75.495 + 53.812)"],[2021,75.495,"2021"]];
+  const A17=[[1896,130.84,"1896 (derived: 78.76 + 52.08)"],[2009,80.22,"2009 (derived: 78.76 + 1.46)"],[2015,78.76,"2015 (± 1.11)"]];
+  const w=460,h=250,x0=44,x1=440,y0=215,top=12, sx=y=>x0+(x1-x0)*(y-1890)/(2025-1890), lo=60, hi=140, sy=v=>y0-(y0-top)*(v-lo)/(hi-lo), s=svg($("#ch-ice"),w,h);
+  for(let v=lo;v<=hi;v+=20){el("line",{x1:x0,x2:x1,y1:sy(v),y2:sy(v),class:"gridl"},s);el("text",{x:x0-6,y:sy(v)+4,"text-anchor":"end",class:"tick"},s,v)}
+  el("text",{x:x0+4,y:top+10,class:"tick"},s,"km²");
+  for(let y=1900;y<=2020;y+=20)el("text",{x:sx(y),y:y0+16,"text-anchor":"middle",class:"tick"},s,y);
+  el("rect",{x:sx(2010),y:top,width:sx(2025)-sx(2010),height:y0-top,fill:"var(--accentbg)",opacity:.8},s);
+  el("text",{x:(sx(2010)+sx(2025))/2,y:top+12,"text-anchor":"middle",class:"tick"},s,"our catalog");
+  [[A17,"var(--ink2)"],[A23,"var(--ice)"]].forEach(([P,c])=>{
+    el("path",{d:P.map(([y,v],i)=>(i?"L":"M")+sx(y).toFixed(1)+","+sy(v).toFixed(1)).join(""),fill:"none",stroke:c,"stroke-width":1.6,"stroke-dasharray":"4 4"},s);
+    P.forEach(([y,v,t])=>{const g=el("g",{},s);el("circle",{cx:sx(y),cy:sy(v),r:4.5,fill:c,stroke:"var(--panel)","stroke-width":1.5},g);tip(g,`${t}: ${v} km²`)})});
+  el("text",{x:sx(2021)+6,y:sy(75.495)+16,"text-anchor":"end",class:"val"},s,"75.5");
+  el("text",{x:sx(1896)+10,y:sy(129.31)+22,class:"val"},s,"129.3");
+
+  // loss rates
+  const R=[["1896–2015",52.08/119,"var(--old)"],["2009–2015",1.46/6,"var(--ink2)"],["2015–2021",0.544,"var(--ice)"]];
+  const w2=460,h2=170,lx=100,rx=400, sx2=v=>lx+(rx-lx)*v/0.6, s2=svg($("#ch-icerate"),w2,h2);
+  [0,.2,.4,.6].forEach(t=>{el("line",{x1:sx2(t),x2:sx2(t),y1:0,y2:h2-24,class:"gridl"},s2);el("text",{x:sx2(t),y:h2-6,"text-anchor":"middle",class:"tick"},s2,t.toFixed(1))});
+  R.forEach(([k,v,c],i)=>{const y=12+i*44;
+    el("text",{x:lx-10,y:y+17,"text-anchor":"end"},s2,k);
+    el("rect",{x:lx,y,width:sx2(v)-lx,height:24,rx:3,fill:c},s2);
+    el("text",{x:sx2(v)+6,y:y+17,class:"val"},s2,v.toFixed(2))});
+
+  // causal chain
+  const W=900,H=330, c=svg($("#ch-chain"),W,H);
+  el("defs",{},c).innerHTML=`<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--ink2)"/></marker>`;
+  const box=(x,y,w,h,t,sub,col,dash)=>{const g=el("g",{},c);
+    el("rect",{x,y,width:w,height:h,rx:8,fill:"var(--panel)",stroke:col||"var(--line)","stroke-width":1.5,...(dash?{"stroke-dasharray":"5 4"}:{})},g);
+    el("text",{x:x+w/2,y:y+21,"text-anchor":"middle",style:`font:700 13px var(--f-body);fill:${col||"var(--ink)"}`},g,t);
+    sub.forEach((l,i)=>el("text",{x:x+w/2,y:y+39+i*15,"text-anchor":"middle",style:"font:12px var(--f-body);fill:var(--ink2)"},g,l));return g};
+  const arr=(x1,y1,x2,y2,dash,lab,pos)=>{const [lx,ly]=(pos||"0,0").split(",").map(Number);el("path",{d:`M${x1},${y1}L${x2},${y2}`,stroke:"var(--ink2)","stroke-width":1.6,fill:"none","marker-end":"url(#ah)",...(dash?{"stroke-dasharray":"5 4"}:{})},c);
+    if(lab)el("text",{x:lx,y:ly,"text-anchor":"middle",style:"font:11px var(--f-mono);fill:var(--muted)"},c,lab)};
+  box(10,40,170,92,"Climate and weather",["snowfall, rain","melt, heat waves","warming since 1896"],"var(--ink)");
+  box(10,200,170,80,"Glacier retreat",["−41.6% area since 1896","fastest below ~2,000 m"],"var(--ink)");
+  box(270,20,200,92,"Glacier bed",["water at the bed","stick-slip sliding"],"var(--ice)");
+  box(270,140,200,80,"Ice breaking",["crevasses, icefalls,","serac collapse"],"var(--ice)");
+  box(270,240,200,80,"Exposed rock and debris",["freeze–thaw, heating,","loss of ice support"],"var(--rock)");
+  box(560,20,150,62,"Icequakes",["short, 1–5 Hz, repeating"],"var(--ice)");
+  box(560,100,150,62,"Icefall events",["short, higher frequency"],"var(--ice)");
+  box(560,180,150,62,"Rockfalls, avalanches",["emergent, tens of s"],"var(--rock)");
+  box(560,262,150,62,"Debris flows",["minutes–hours"],"var(--muted)",true);
+  box(760,100,130,142,"Our catalog",["2010–2025","eq / px / su","→ su types"],"var(--su)");
+  arr(180,70,268,62,false,"snow loading","224,52");
+  arr(180,110,268,180,true,"melt, heat","214,158");
+  arr(180,120,268,268,true,"","");
+  arr(95,132,95,198,false,"","");
+  arr(180,250,268,276,false,"exposes","224,256");
+  arr(470,62,558,52,false,"A&M 2014","514,46");
+  arr(470,180,558,132,true,"","");
+  el("text",{x:735,y:300,"text-anchor":"middle",style:"font:11px var(--f-mono);fill:var(--muted)"},c,"not counted");
+  arr(470,270,558,214,false,"PNSN","520,236");
+  arr(470,292,558,292,false,"Legg 2014","514,308");
+  arr(710,52,758,140,false,"","");arr(710,132,758,160,false,"","");arr(710,212,758,190,false,"","");
+})();
+
+// where the ice was lost: by elevation band and by flank (export_hypsometry.py)
+(function(){
+  const Hy=D.hyps, A=Hy.years["1970"], B=Hy.years["2021"], E=Hy.edges, bw=Hy.band;
+  const idx=E.map((e,i)=>i).filter(i=>A.band[i]>.1||B.band[i]>.1), lo=E[idx[0]], hi=E[idx[idx.length-1]]+bw;
+  const w=460,h=430,lx=56,ax=300,px0=330,px1=450,top=8,bot=400, sy=e=>top+(bot-top)*(hi-e)/(hi-lo), mx=8, sx=v=>lx+(ax-lx)*v/mx, sp=v=>px0+(px1-px0)*v/.8;
+  const s=svg($("#ch-hyps"),w,h);
+  [0,2,4,6,8].forEach(v=>{el("line",{x1:sx(v),x2:sx(v),y1:top,y2:bot,class:"gridl"},s);el("text",{x:sx(v),y:bot+16,"text-anchor":"middle",class:"tick"},s,v)});
+  el("text",{x:(lx+ax)/2,y:bot+30,"text-anchor":"middle",class:"tick"},s,"km² per 100 m band");
+  [0,.4,.8].forEach(v=>{el("line",{x1:sp(v),x2:sp(v),y1:top,y2:bot,class:"gridl"},s);el("text",{x:sp(v),y:bot+16,"text-anchor":"middle",class:"tick"},s,pct(v))});
+  el("text",{x:(px0+px1)/2,y:bot+30,"text-anchor":"middle",class:"tick"},s,"lost");
+  for(let e=Math.ceil(lo/500)*500;e<=hi;e+=500)el("text",{x:lx-6,y:sy(e)+4,"text-anchor":"end",class:"tick"},s,e+" m");
+  const pp=[];
+  idx.forEach(i=>{const y=sy(E[i]+bw), hh=sy(E[i])-sy(E[i]+bw)-1, a0=A.band[i], a1=B.band[i], lost=Math.max(0,a0-a1), f=a0>0?lost/a0:0, g=el("g",{},s);
+    el("rect",{x:lx,y,width:sx(a1)-lx,height:hh,fill:"var(--ice)"},g);
+    el("rect",{x:sx(a1),y,width:sx(a1+lost)-sx(a1),height:hh,fill:"#f08c2e"},g);
+    if(a0>=.3)pp.push([sp(Math.min(f,.8)),y+hh/2]);
+    tip(g,`${E[i]}–${E[i]+bw} m: ${a0.toFixed(2)} km² (1970) → ${a1.toFixed(2)} km² (2021), ${pct(-f,0)}`)});
+  [[2000,"2,000 m: most thinning below this (Sisson et al.)"],[3000,"3,000 m: most located su above this"]].forEach(([e,t])=>{
+    el("line",{x1:lx,x2:px1,y1:sy(e),y2:sy(e),stroke:"var(--ink)","stroke-dasharray":"4 3"},s);
+    el("text",{x:ax-4,y:sy(e)-5,"text-anchor":"end",style:"font:600 11px var(--f-body);fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px"},s,t)});
+  el("path",{d:pp.map(([x,y],k)=>(k?"L":"M")+x.toFixed(1)+","+y.toFixed(1)).join(""),fill:"none",stroke:"var(--ink)","stroke-width":1.5},s);
+  pp.forEach(([x,y])=>el("circle",{cx:x,cy:y,r:2.6,fill:"var(--ink)"},s));
+  const sum=(Y,f)=>Y.band.reduce((t,v,i)=>t+(f(E[i])?v:0),0), L=(f)=>1-sum(B,f)/sum(A,f);
+  $("#hyps-cap").innerHTML=`Glacier and perennial-snow area in each 100 m elevation band, from the 1970 (PSU/GLIMS) and 2021 (NPS) outlines rasterised on a ${Hy.px_m} m elevation grid (AWS Terrain Tiles, from USGS 3DEP). Below 2,000 m, <b>${pct(L(e=>e<2000))}</b> of the 1970 area was gone by 2021; between 2,000 and 3,000 m, <b>${pct(L(e=>e>=2000&&e<3000))}</b>; above 3,000 m, <b>${pct(L(e=>e>=3000))}</b>, which is close to the mapping differences between the two sources. The elevations come from today's surface, so ice lost since 1970 is placed at the elevation of the ground now, slightly lower than the 1970 ice surface. This shows <i>area</i>; the thinning of ice that is still there is in Sisson et al. (2011). The dot line skips bands with less than 0.3 km² of ice in 1970.`;
+
+  // flank: 8 sectors by direction from the summit
+  const N=["N","NE","E","SE","S","SW","W","NW"], rows=N.map((d,k)=>({d,a0:A.sector[k],a1:B.sector[k],f:1-B.sector[k]/A.sector[k],
+    g:Object.entries(D.gl.labels).filter(([n,[x,y]])=>Math.hypot(x,y)>1.5&&((Math.atan2(x,y)*180/Math.PI+22.5+360)%360/45|0)===k).map(([n])=>n.replace(/ Glaciers?$/,"").replace(" Snowfield"," Snowf.")).slice(0,4)}));
+  const w2=460,rh=44,lw=40,h2=rows.length*rh+30, sx2=v=>lw+(w2-120-lw)*v/.4, s2=svg($("#ch-flank"),w2,h2);
+  [0,.1,.2,.3,.4].forEach(v=>{el("line",{x1:sx2(v),x2:sx2(v),y1:0,y2:h2-24,class:"gridl"},s2);el("text",{x:sx2(v),y:h2-8,"text-anchor":"middle",class:"tick"},s2,pct(v))});
+  rows.forEach((r,i)=>{const y=i*rh+4,g=el("g",{},s2);
+    el("text",{x:lw-8,y:y+15,"text-anchor":"end","font-weight":"600"},g,r.d);
+    el("rect",{x:lw,y:y+3,width:sx2(r.f)-lw,height:16,rx:2,fill:/^(S|SE|SW)$/.test(r.d)?"#c8102e":"#f08c2e"},g);
+    el("text",{x:sx2(r.f)+6,y:y+15,class:"val"},g,pct(r.f));
+    el("text",{x:w2-4,y:y+15,"text-anchor":"end",class:"tick"},g,`${r.a0.toFixed(1)}→${r.a1.toFixed(1)} km²`);
+    el("text",{x:lw,y:y+34,style:"font:11px var(--f-body);fill:var(--muted)"},g,r.g.join(", "));
+    tip(g,`${r.d} flank: ${r.a0.toFixed(2)} km² (1970) → ${r.a1.toFixed(2)} km² (2021), ${pct(-r.f,1)}`)});
+  const south=1-(B.sector[3]+B.sector[4]+B.sector[5])/(A.sector[3]+A.sector[4]+A.sector[5]), north=1-(B.sector[7]+B.sector[0]+B.sector[1])/(A.sector[7]+A.sector[0]+A.sector[1]);
+  $("#flank-cap").innerHTML=`Share of each flank's 1970 ice area gone by 2021. Flank = direction of each grid cell from the summit (45° sectors); the names under each bar are the glaciers whose label falls in that sector. The south-facing flanks (SE, S, SW, red) lost <b>${pct(south)}</b> of their area; the north-facing ones (NW, N, NE) <b>${pct(north)}</b>. This agrees with Sisson et al. (2011): thinning was greatest on south-facing glaciers. In absolute area, though, the north sector lost more than the south (${(A.sector[0]-B.sector[0]).toFixed(1)} km² against ${(A.sector[4]-B.sector[4]).toFixed(1)} km²): it holds more ice, and Carbon reaches lower than any other glacier. The northeast sector barely changed (${pct(rows[1].f)}).`;
+})();
+
+// glacier map and animation (export_glaciers.py: real outlines; numbers in the counter from the reports)
+(function(){
+  const GL=D.gl, R=GL.R, W=700, sx=x=>(x+R)/(2*R)*W, sy=y=>(R-y)/(2*R)*W;
+  const dark=()=>document.documentElement.dataset.theme==="dark"||(document.documentElement.dataset.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);
+  const pathOf=rings=>rings.map(r=>"M"+r.map(([x,y])=>sx(x).toFixed(1)+","+sy(y).toFixed(1)).join("L")+"Z").join("");
+  const layer=(feats,filter)=>pathOf(feats.filter(filter).flatMap(f=>f.r));
+  const P={}; ["1970","2015","2021"].forEach(y=>{P[y]={ice:layer(GL.surveys[y],f=>f.t==="Glacier"),snow:layer(GL.surveys[y],f=>f.t!=="Glacier"),all:layer(GL.surveys[y],()=>true)}});
+  const debris=pathOf(GL.debris.flatMap(f=>f.r));
+  const base=(s)=>{el("image",{href:D.glbm[dark()?"dark":"light"],x:0,y:0,width:W,height:W},s)};
+  const star=(s)=>el("path",{d:`M${sx(0)},${sy(0)-9}l2.6,6 6.4,.5-4.9,4.2 1.5,6.3-5.6-3.4-5.6,3.4 1.5-6.3-4.9-4.2 6.4-.5z`,fill:"var(--bad)",stroke:"var(--panel)","stroke-width":1},s);
+  const scale=(s)=>{el("line",{x1:W-16-W/(2*R)*5,x2:W-16,y1:W-16,y2:W-16,stroke:"var(--ink)","stroke-width":2},s);
+    el("text",{x:W-16-W/(2*R)*2.5,y:W-22,"text-anchor":"middle",style:"fill:var(--ink);font:11px var(--f-mono);paint-order:stroke;stroke:var(--panel);stroke-width:3px"},s,"5 km");
+    el("text",{x:W-16,y:20,"text-anchor":"end",style:"fill:var(--ink);font:700 13px var(--f-mono);paint-order:stroke;stroke:var(--panel);stroke-width:3px"},s,"N ↑")};
+  const fmt=v=>v==null?"—":v.toFixed(2)+" km²";
+
+  // static map
+  let ov="1970";
+  const seg=$("#gl-seg"), OV={none:"2021 only","1970":"+ 1970 extent",debris:"+ debris cover (2015)"};
+  seg.innerHTML=Object.keys(OV).map(k=>`<button type="button" data-k="${k}">${OV[k]}</button>`).join("");
+  seg.onclick=e=>{const b=e.target.closest("button"); if(b){ov=b.dataset.k; drawMap()}};
+  function drawMap(){
+    seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===ov));
+    const s=svg($("#ch-glmap"),W,W); base(s);
+    GL.surveys["2021"].forEach(f=>{const g=el("path",{d:pathOf(f.r),fill:f.t==="Glacier"?"var(--ice)":"#b9d3e6",opacity:f.t==="Glacier"?.72:.85,stroke:"var(--panel)","stroke-width":.4,"fill-rule":"evenodd"},s);
+      const nm=(f.n||"unnamed ice patch").replace(" WA",""), A=GL.areas[nm]||{};
+      tip(g,`${nm} (${f.t==="Glacier"?"glacier":"perennial snow"})\nthis polygon, 2021: ${fmt(f.a)}`+(f.n?`\nwhole glacier: 1970 ${fmt(A["1970"])} · 2015 ${fmt(A["2015"])} · 2021 ${fmt(A["2021"])}`:""))});
+    if(ov==="debris")el("path",{d:debris,fill:"var(--rock)",opacity:.75,"fill-rule":"evenodd"},s);
+    if(ov==="1970")el("path",{d:P["1970"].all,fill:"none",stroke:"var(--bad)","stroke-width":1.1,"pointer-events":"none"},s);
+    Object.entries(GL.labels).forEach(([n,[x,y]])=>el("text",{x:sx(x),y:sy(y),"text-anchor":"middle","pointer-events":"none",
+      style:"fill:var(--ink);font:600 10.5px var(--f-body);paint-order:stroke;stroke:var(--panel);stroke-width:3px"},s,n.replace(/ Glaciers?$/,"").replace(" Snowfield"," Snowf.")));
+    star(s); scale(s);
+    const T=GL.totals;
+    $("#gl-cap").innerHTML=`Outlines from the NPS 2021 glacier inventory <a class="cite" href="#r-nps21">(NPS)</a> (${T["2021"].n} polygons: ${T["2021"].glacier} km² of glacier and ${(T["2021"].all-T["2021"].glacier).toFixed(2)} km² of perennial snow, summed from the file). The 1970 extent (${T["1970"].all} km²) is the Portland State University outline set in <a class="cite" href="#r-glims">GLIMS</a>, which does not separate perennial snow. Debris-covered ice is from the NPS 2015 inventory <a class="cite" href="#r-nps15">(NPS)</a>. Hover a glacier for its area in 1970, 2015 and 2021 (names that differ between sources show as —). Note that Emmons, on the east flank, is about as large as in 1970, as Sisson et al. (2011) found.`;
+  }
+  drawMap(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change",drawMap);
+
+  // animation: area follows the reported rates; outlines are the real surveys. Ice lost between surveys is coloured
+  // (1970 minus 2015 orange, 2015 minus 2021 red) and fades in over the interval, so the change is visible.
+  const K=[[1896,130.84],[1970,GL.totals["1970"].all],[2009,80.22],[2015,78.76],[2021,75.495]];
+  const area=y=>{for(let i=1;i<K.length;i++)if(y<=K[i][0]){const [a,va]=K[i-1],[b,vb]=K[i];return [va+(vb-va)*(y-a)/(b-a),(va-vb)/(b-a)]}return [K[K.length-1][1],.544]};
+  const slider=$("#an-year"), btn=$("#an-play");
+  // zoom targets: the 1970 terminus (vertex farthest from the summit) of a few glaciers, pulled 1.2 km toward the summit
+  const term=nm=>{let best=[0,0],d=0;GL.surveys["1970"].filter(f=>f.n===nm).forEach(f=>f.r.forEach(r=>r.forEach(([x,y])=>{const q=Math.hypot(x,y);if(q>d){d=q;best=[x,y]}})));
+    const k=(d-1.2)/d;return [best[0]*k,best[1]*k]};
+  const Z=[["whole mountain",[0,0],13],["Carbon (N)",term("Carbon Glacier"),2.6],["Emmons (E)",term("Emmons Glacier"),2.6],["Cowlitz (SE)",term("Cowlitz Glacier"),2.6],
+           ["Nisqually (S)",term("Nisqually Glacier"),2.6],["South Tahoma (SW)",term("South Tahoma Glacier"),2.6]];
+  let zi=0, L={}, timer=null;
+  const zs=$("#an-zoom"); zs.innerHTML=Z.map(([n],i)=>`<button type="button" data-i="${i}">${n}</button>`).join("");
+  zs.onclick=e=>{const b=e.target.closest("button"); if(b){zi=+b.dataset.i; setup(); frame(+slider.value)}};
+  function setup(){
+    zs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===zi));
+    const [[cx,cy],hs]=[Z[zi][1],Z[zi][2]], s2=svg($("#ch-anim"),W,W), vx=sx(cx-hs), vy=sy(cy+hs), vw=sx(cx+hs)-vx;
+    s2.setAttribute("viewBox",`${vx} ${vy} ${vw} ${vw}`);
+    el("image",{href:D.glbm[dark()?"dark":"light"],x:0,y:0,width:W,height:W},s2);
+    const defs=el("defs",{},s2), m=(id,d)=>{const k=el("mask",{id,maskUnits:"userSpaceOnUse",x:0,y:0,width:W,height:W},defs);
+      el("rect",{x:0,y:0,width:W,height:W,fill:"#fff"},k); el("path",{d,fill:"#000","fill-rule":"nonzero"},k)};
+    m("m15",P["2015"].all); m("m21",P["2021"].all);
+    // ice mask: everything except the two lost regions, so lost ice is drawn once, in its own (changing) colour
+    const mi=el("mask",{id:"mice",maskUnits:"userSpaceOnUse",x:0,y:0,width:W,height:W},defs);
+    el("rect",{x:0,y:0,width:W,height:W,fill:"#fff"},mi);
+    el("path",{d:P["1970"].all,fill:"#000",mask:"url(#m15)"},mi); el("path",{d:P["2015"].all,fill:"#000",mask:"url(#m21)"},mi);
+    const sw=vw/W;   // keep strokes and text the same on-screen size when zoomed
+    L.ice=el("g",{opacity:.85,mask:"url(#mice)"},s2);
+    ["1970","2015","2021"].forEach(y=>el("path",{d:P[y].all,fill:"var(--ice)","fill-rule":"nonzero"},L.ice));
+    L.lostA=el("path",{d:P["1970"].all,fill:"#f08c2e",opacity:.85,mask:"url(#m15)","fill-rule":"nonzero"},s2);
+    L.lostB=el("path",{d:P["2015"].all,fill:"#c8102e",opacity:.85,mask:"url(#m21)","fill-rule":"nonzero"},s2);
+    el("path",{d:P["2021"].all,fill:"none",stroke:"var(--panel)","stroke-width":.6*sw,opacity:.9},s2);
+    el("path",{d:`M${sx(0)},${sy(0)-9*sw}l${2.6*sw},${6*sw} ${6.4*sw},${.5*sw}-${4.9*sw},${4.2*sw} ${1.5*sw},${6.3*sw}-${5.6*sw}-${3.4*sw}-${5.6*sw},${3.4*sw} ${1.5*sw}-${6.3*sw}-${4.9*sw}-${4.2*sw} ${6.4*sw}-${.5*sw}z`,fill:"var(--bad)"},s2);
+    const kmLen=hs>5?5:1, bx1=vx+vw-16*sw, bx0=bx1-W/(2*R)*kmLen, by=vy+vw-16*sw;
+    el("line",{x1:bx0,x2:bx1,y1:by,y2:by,stroke:"var(--ink)","stroke-width":2*sw},s2);
+    el("text",{x:(bx0+bx1)/2,y:by-6*sw,"text-anchor":"middle",style:`fill:var(--ink);font:${11*sw}px var(--f-mono);paint-order:stroke;stroke:var(--panel);stroke-width:${3*sw}px`},s2,kmLen+" km");
+    el("text",{x:vx+vw-16*sw,y:vy+20*sw,"text-anchor":"end",style:`fill:var(--ink);font:700 ${13*sw}px var(--f-mono);paint-order:stroke;stroke:var(--panel);stroke-width:${3*sw}px`},s2,"N ↑");
+    if(zi>0)Object.entries(GL.labels).forEach(([n,[x,y]])=>{if(Math.abs(x-cx)<hs&&Math.abs(y-cy)<hs)el("text",{x:sx(x),y:sy(y),"text-anchor":"middle",
+      style:`fill:var(--ink);font:600 ${11*sw}px var(--f-body);paint-order:stroke;stroke:var(--panel);stroke-width:${3*sw}px`},s2,n)});
+  }
+  // area-through-time strip
+  const w3=760,h3=110,x0=40,x1=740,y0=86,sxy=y=>x0+(x1-x0)*(y-1896)/(2021-1896), sa=v=>y0-(y0-8)*(v-70)/(135-70);
+  const s3=svg($("#ch-anarea"),w3,h3);
+  [80,100,120].forEach(v=>{el("line",{x1:x0,x2:x1,y1:sa(v),y2:sa(v),class:"gridl"},s3);el("text",{x:x0-6,y:sa(v)+4,"text-anchor":"end",class:"tick"},s3,v)});
+  [1900,1925,1950,1975,2000,2021].forEach(y=>el("text",{x:sxy(y),y:y0+18,"text-anchor":"middle",class:"tick"},s3,y));
+  el("path",{d:K.map(([y,v],i)=>(i?"L":"M")+sxy(y)+","+sa(v)).join(""),fill:"none",stroke:"var(--ice)","stroke-width":2},s3);
+  K.forEach(([y,v])=>el("circle",{cx:sxy(y),cy:sa(v),r:3.5,fill:y===1970?"var(--panel)":"var(--ice)",stroke:"var(--ice)","stroke-width":1.5},s3));
+  [1970,2015,2021].forEach(y=>el("line",{x1:sxy(y),x2:sxy(y),y1:y0,y2:y0+5,stroke:"var(--ink)","stroke-width":2},s3));
+  const dot=el("circle",{r:6,fill:"var(--bad)",stroke:"var(--panel)","stroke-width":2},s3);
+  el("text",{x:x1,y:8,"text-anchor":"end",class:"tick"},s3,"glacier area, km²");
+  const clamp=v=>Math.max(0,Math.min(1,v));
+  const hex=h=>{h=h.trim().replace("#","");return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
+  const mix=(a,b,t)=>"rgb("+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(",")+")";
+  function frame(y){
+    const ice=hex(getComputedStyle(document.documentElement).getPropertyValue("--ice")||"#2f7fb8");
+    const tA=clamp((y-1970)/45), tB=clamp((y-2015)/6);
+    L.lostA.setAttribute("fill",mix(ice,hex("#f08c2e"),tA)); L.lostB.setAttribute("fill",mix(ice,hex("#c8102e"),tB));
+    const op=y<1970?.45:.85; [L.ice,L.lostA,L.lostB].forEach(e=>e.setAttribute("opacity",op));
+    const [a,r]=area(y);
+    $("#an-yr").textContent=y;
+    $("#an-ctr").textContent=`ice area ≈ ${a.toFixed(1)} km² · losing ${r.toFixed(2)} km²/yr`;
+    $("#an-note").textContent=y<1970?"No digital outline before 1970: the map shows the 1970 extent (faded); only the counter moves.":
+      y<=2015?"Ice that is gone by 2015 turns from blue to orange between the 1970 and 2015 surveys.":"Orange = gone by 2015. Ice that is gone by 2021 turns from blue to red.";
+    dot.setAttribute("cx",sxy(y)); dot.setAttribute("cy",sa(a)); slider.value=y;
+  }
+  setup(); frame(+slider.value);
+  slider.oninput=()=>{stop();frame(+slider.value)};
+  function stop(){clearInterval(timer);timer=null;btn.textContent="▶ play"}
+  btn.onclick=()=>{ if(timer){stop();return}
+    if(+slider.value>=2021)slider.value=zi?1965:1896;
+    btn.textContent="❚❚ pause";
+    timer=setInterval(()=>{const y=+slider.value+1; if(y>2021){stop();return} frame(y)},matchMedia("(prefers-reduced-motion: reduce)").matches?400:80)};
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{setup();frame(+slider.value)});
+
+  // per-glacier change 1970 -> 2021 (same name in both sources, 1970 area >= 0.5 km2)
+  const rows=Object.entries(GL.areas).filter(([n,a])=>a["1970"]>=.5&&a["2021"]!=null).map(([n,a])=>({n:n.replace(/ Glaciers?$/,""),a0:a["1970"],a1:a["2021"],c:a["2021"]/a["1970"]-1})).sort((p,q)=>p.c-q.c);
+  const wb=760,rh=22,lw=130,hb=rows.length*rh+30,lo=-.8,hi=.2,bx=v=>lw+(wb-70-lw)*(v-lo)/(hi-lo),sb=svg($("#ch-glloss"),wb,hb);
+  [-.8,-.6,-.4,-.2,0,.2].forEach(t=>{el("line",{x1:bx(t),x2:bx(t),y1:0,y2:hb-24,class:t===0?"axis":"gridl"},sb);el("text",{x:bx(t),y:hb-8,"text-anchor":"middle",class:"tick"},sb,pct(t))});
+  rows.forEach((r,i)=>{const y=i*rh+4,g=el("g",{},sb);
+    el("text",{x:lw-8,y:y+14,"text-anchor":"end"},g,r.n);
+    el("rect",{x:Math.min(bx(0),bx(r.c)),y:y+3,width:Math.abs(bx(r.c)-bx(0)),height:rh-8,rx:2,fill:r.c<0?"#f08c2e":"var(--ice)"},g);
+    el("text",{x:r.c<0?bx(r.c)-4:bx(r.c)+4,y:y+14,"text-anchor":r.c<0?"end":"start",class:"tick"},g,(r.c>0?"+":"")+pct(r.c));
+    el("text",{x:wb-4,y:y+14,"text-anchor":"end",class:"tick"},g,`${r.a0.toFixed(1)}→${r.a1.toFixed(1)}`);
+    tip(g,`${r.n}: ${r.a0.toFixed(2)} km² (1970) → ${r.a1.toFixed(2)} km² (2021), ${pct(r.c,1)}`)});
+  $("#glloss-cap").innerHTML=`Named glaciers with at least 0.5 km² in 1970 and the same name in both sources (${rows.length}). 1970 from the Portland State University outlines <a class="cite" href="#r-glims">(GLIMS)</a>, 2021 from the NPS inventory <a class="cite" href="#r-nps21">(NPS)</a>. The two sources draw boundaries differently (for example where a glacier meets its neighbour near the summit), so changes of a few percent are within mapping differences; large losses are not. Numbers on the right: km² in 1970 → 2021. The biggest losses are on small and low glaciers (Ohanapecosh −53%, Success −47%, South Tahoma −31%). Emmons (+3%), Cowlitz (+3%) and Winthrop (−6%) changed least, in line with Sisson et al. (2011) for 1970–2008. A glacier's total area can hide a large retreat at its tongue: Nisqually is −8% overall, yet its terminus pulled back clearly (zoom on it in the animation).`;
+  $("#an-cap").innerHTML=`The <b>area counter and the curve</b> follow the reported survey totals and the rates between them: 130.8 km² in 1896, 80.2 km² in 2009 and 78.8 km² in 2015 <a class="cite" href="#r-beason17">(Beason, 2017)</a>, then −0.544 km²/yr to 75.5 km² in 2021 <a class="cite" href="#r-beason23">(Beason et al., 2023)</a>. The 1970 point (open circle, ${GL.totals["1970"].all} km²) is the total of the 1970 outlines, a different source added so the counter matches the outlines on screen; without it, a straight line from 1896 to 2009 would hide that most of the loss came before 1970 (0.51 km²/yr in 1896–1970 against 0.32 km²/yr in 1970–2009). Between surveys the value is a straight line, so it shows the average rate, not year-to-year changes. The <b>map</b> uses the real survey outlines (1970, 2015, 2021, ticks on the curve). Orange is ice inside the 1970 outlines but outside the 2015 ones, and red is ice inside the 2015 outlines but outside the 2021 ones; each region changes colour gradually between its two surveys, because the shapes in between were not mapped. Use the zoom buttons: most of the change is at the glacier tongues, which are small on the whole-mountain view. Part of the orange is mapping difference rather than melt, mostly small snow patches the 1970 set includes. The latest inventory is 2021, so the map stops there. The outline sources map slightly different features, so their own totals (1970: ${GL.totals["1970"].all}, 2015: ${GL.totals["2015"].all}, 2021: ${GL.totals["2021"].all} km² including perennial snow) differ a little from the report totals in the counter.`;
+})();
+
+// map
+(function(){
+  const R=S.R, n=S.grid.all.H.length, W=640, sx=x=>(x+R)/(2*R)*W, sy=y=>(R-y)/(2*R)*W;
+  const dark=()=>document.documentElement.dataset.theme==="dark"||(document.documentElement.dataset.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);
+  let cur="all";
+  const seg=$("#map-seg"), L={all:"all year",summer:"summer (Jun–Sep)",winter:"winter (Dec–Mar)"};
+  seg.innerHTML=Object.keys(L).map(k=>`<button type="button" data-k="${k}">${L[k]}</button>`).join("");
+  seg.onclick=e=>{const b=e.target.closest("button"); if(b){cur=b.dataset.k; draw()}};
+  function draw(){
+    seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===cur));
+    const g=S.grid[cur], s=svg($("#ch-map"),W,W), mx=Math.max(...g.H.flat());
+    el("image",{href:D.bm[dark()?"dark":"light"],x:0,y:0,width:W,height:W},s);
+    const c=W/n;
+    g.H.forEach((row,i)=>row.forEach((v,j)=>{ if(v<3)return;
+      const a=Math.log(v/2)/Math.log(mx/2);
+      const r=el("rect",{x:j*c,y:W-(i+1)*c,width:c+.3,height:c+.3,fill:"var(--su)",opacity:(0.9*Math.pow(a,1.3)).toFixed(2)},s);
+      tip(r,`${v.toLocaleString()} su in this 0.5 km cell`)}));
+    [3,8].forEach(k=>{el("circle",{cx:sx(0),cy:sy(0),r:k/(2*R)*W,fill:"none",stroke:"var(--ink)","stroke-dasharray":"4 4",opacity:.5},s);
+      el("text",{x:sx(0)+k/(2*R)*W*0.707+4,y:sy(0)-k/(2*R)*W*0.707,class:"tick"},s,k+" km")});
+    const F=[["Emmons / Winthrop",6.5,4],["Carbon · Willis Wall",-1,7.5],["Nisqually · Wilson",-1.5,-7],["Tahoma",-8,-4],["Puyallup",-9,1.5],["Cowlitz · Ingraham",4.5,-5]];
+    F.forEach(([t,x,y])=>el("text",{x:sx(x),y:sy(y),"text-anchor":"middle",style:"fill:var(--ink);font:600 12px var(--f-body);paint-order:stroke;stroke:var(--panel);stroke-width:3px",opacity:.8},s,t));
+    S.sta.forEach(([nm,x,y])=>{const X=sx(x),Y=sy(y);el("path",{d:`M${X},${Y-6}L${X+5},${Y+4}L${X-5},${Y+4}Z`,fill:"var(--ink)"},s);
+      el("text",{x:X+7,y:Y+4,style:"fill:var(--ink);font:500 10.5px var(--f-mono);paint-order:stroke;stroke:var(--panel);stroke-width:3px"},s,nm)});
+    el("path",{d:`M${sx(0)},${sy(0)-9}l2.6,6 6.4,.5-4.9,4.2 1.5,6.3-5.6-3.4-5.6,3.4 1.5-6.3-4.9-4.2 6.4-.5z`,fill:"var(--bad)",stroke:"var(--panel)","stroke-width":1},s);
+    el("line",{x1:W-16-W/(2*R)*5,x2:W-16,y1:W-16,y2:W-16,stroke:"var(--ink)","stroke-width":2},s);
+    el("text",{x:W-16-W/(2*R)*2.5,y:W-22,"text-anchor":"middle",style:"fill:var(--ink);font:11px var(--f-mono);paint-order:stroke;stroke:var(--panel);stroke-width:3px"},s,"5 km");
+    $("#map-cap").textContent=`Located su (${g.n.toLocaleString()} ${L[cur]}) on a 0.5 km grid, ±${R} km around the summit (star); darker = more events (log scale; cells with fewer than 3 events left out). Triangles = stations. Older located catalog, amplitude locations: about 1 km precision, and weak events are pulled toward the network centre. Glacier names are approximate positions.`;
+  }
+  draw();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+})();
+
+// hour of day
+(function(){
+  const seg=$("#hr-seg"); let cls="su";
+  seg.innerHTML=`<button type="button" data-k="su">surface events (su)</button><button type="button" data-k="eq">earthquakes (eq), the control</button>`;
+  seg.onclick=e=>{const b=e.target.closest("button"); if(b){cls=b.dataset.k; draw()}};
+  function draw(){
+    seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===cls));
+    const w=900,h=260,x0=50,x1=890,y0=225,top=12, sx=x=>x0+(x1-x0)*x/23;
+    const ser=[["summer",`var(--${cls})`,null],["winter",`var(--${cls})`,"5 4"]].map(([k,c,d])=>{const a=T.hours[cls][k],t=sum(a);return [k,c,d,a.map(v=>v/t)]});
+    const lo=.03, hi=.055, sy=v=>y0-(y0-top)*(v-lo)/(hi-lo), s=svg($("#ch-hour"),w,h);
+    [[0,6],[20,23]].forEach(([a,b])=>el("rect",{x:sx(a)-(a?14:0),y:top,width:sx(b)-sx(a)+14,height:y0-top,fill:"var(--accentbg)",opacity:.7},s));
+    for(let v=.03;v<=hi+1e-9;v+=.005){el("line",{x1:x0,x2:x1,y1:sy(v),y2:sy(v),class:"gridl"},s);el("text",{x:x0-6,y:sy(v)+4,"text-anchor":"end",class:"tick"},s,pct(v,1))}
+    el("line",{x1:x0,x2:x1,y1:sy(1/24),y2:sy(1/24),class:"axis","stroke-dasharray":"2 3"},s);
+    el("text",{x:x1,y:sy(1/24)-4,"text-anchor":"end",class:"tick"},s,"flat = 4.2% per hour");
+    for(let hr=0;hr<24;hr+=3)el("text",{x:sx(hr),y:y0+18,"text-anchor":"middle",class:"tick"},s,String(hr).padStart(2,"0")+":00");
+    ser.forEach(([k,c,d,a])=>{const g=el("g",{},s);
+      el("path",{d:a.map((v,j)=>(j?"L":"M")+sx(j).toFixed(1)+","+sy(v).toFixed(1)).join(""),fill:"none",stroke:c,"stroke-width":2.4,...(d?{"stroke-dasharray":d}:{})},g);
+      a.forEach((v,j)=>tip(el("circle",{cx:sx(j),cy:sy(v),r:3,fill:c},g),`${k} ${String(j).padStart(2,"0")}:00 — ${pct(v,1)}`))});
+    const pk=a=>sum(a.slice(12,17))/5, nt=a=>(sum(a.slice(0,5))+sum(a.slice(21)))/8;
+    const r=Object.fromEntries(ser.map(([k,,,a])=>[k,pk(a)/nt(a)]));
+    $("#hr-leg").innerHTML=`<span><svg width="22" height="10" style="margin-right:6px"><line x1="0" x2="22" y1="5" y2="5" stroke="var(--${cls})" stroke-width="2.4"/></svg>summer (Jun–Sep)</span><span><svg width="22" height="10" style="margin-right:6px"><line x1="0" x2="22" y1="5" y2="5" stroke="var(--${cls})" stroke-width="2.4" stroke-dasharray="5 4"/></svg>winter (Dec–Mar)</span><span><i style="background:var(--accentbg)"></i>night</span>`;
+    $("#hr-cap").innerHTML=`Share of the season's events by local hour (Pacific time), catalog v2. Afternoon (12–17 h) over night rate: summer <b>${r.summer.toFixed(2)}×</b>, winter <b>${r.winter.toFixed(2)}×</b>. `+
+      (cls==="su"?"Surface events gain an afternoon peak in summer only. Switch to earthquakes to compare.":
+       "Earthquakes also show more daytime events (likely surface events and noise still mislabelled as eq, or daytime detection effects), but their winter is as day-heavy as their summer. Only su change with the season, which is why that change, not the daytime peak itself, is the signal.");
+  }
+  draw();
+})();
+
+// months
+(function(){
+  const w=440,h=250,x0=44,x1=430,y0=215,top=10,sx=m=>x0+(x1-x0)*m/11, lo=.06, hi=.11, sy=v=>y0-(y0-top)*(v-lo)/(hi-lo), s=svg($("#ch-month"),w,h);
+  const avg=M=>{const f=M.map(r=>{const t=sum(r);return r.map(v=>t?v/t:0)});return f[0].map((_,j)=>sum(f.map(r=>r[j]))/f.length)};
+  const norm=a=>{const t=sum(a);return a.map(v=>v/t)};
+  const SER=[["su (all, catalog v2)","var(--su)",null,avg(T.ym.su)],["su summit ≤ 3 km","var(--su)","1 3",norm(S.bands.summit)],
+             ["su 3–8 km","var(--ice)","5 3",norm(S.bands.upper)],["su beyond 8 km","var(--rock)","5 3",norm(S.bands.outer)],["eq (control)","var(--eq)",null,avg(T.ym.eq)]];
+  el("rect",{x:sx(5)-8,y:top,width:sx(8)-sx(5)+16,height:y0-top,fill:"var(--accentbg)",opacity:.7},s);
+  el("text",{x:(sx(5)+sx(8))/2,y:top+12,"text-anchor":"middle",class:"tick"},s,"summer");
+  for(let v=lo;v<=hi+1e-9;v+=.01){el("line",{x1:x0,x2:x1,y1:sy(v),y2:sy(v),class:"gridl"},s);el("text",{x:x0-6,y:sy(v)+4,"text-anchor":"end",class:"tick"},s,pct(v))}
+  "JFMAMJJASOND".split("").forEach((m,j)=>el("text",{x:sx(j),y:y0+16,"text-anchor":"middle",class:"tick"},s,m));
+  SER.forEach(([nm,c,d,a])=>{const g=el("g",{},s);el("path",{d:a.map((v,j)=>(j?"L":"M")+sx(j).toFixed(1)+","+sy(v).toFixed(1)).join(""),fill:"none",stroke:c,"stroke-width":2,...(d?{"stroke-dasharray":d}:{})},g);
+    tip(g,nm+": "+a.map(v=>pct(v,1)).join(" · "))});
+  $("#mo-leg").innerHTML=SER.map(([nm,c,d])=>`<span><svg width="22" height="10" style="margin-right:6px"><line x1="0" x2="22" y1="5" y2="5" stroke="${c}" stroke-width="2"${d?` stroke-dasharray="${d}"`:""}/></svg>${nm}</span>`).join("");
+})();
+
+// years
+(function(){
+  const w=440,h=250,x0=48,x1=400,y0=215,top=10,Y=T.years,n=Y.length,bw=(x1-x0)/n, su=T.ym.su.map(sum);
+  const mx=Math.ceil(Math.max(...su)/2e4)*2e4, sy=v=>y0-(y0-top)*v/mx, ms=40, sy2=v=>y0-(y0-top)*v/ms, s=svg($("#ch-year"),w,h);
+  for(let v=0;v<=mx;v+=2e4){el("line",{x1:x0,x2:x1,y1:sy(v),y2:sy(v),class:"gridl"},s);el("text",{x:x0-6,y:sy(v)+4,"text-anchor":"end",class:"tick"},s,v/1e3+"k")}
+  for(let v=0;v<=ms;v+=10)el("text",{x:x1+6,y:sy2(v)+4,class:"tick"},s,v);
+  Y.forEach((yr,i)=>{const g=el("g",{},s);el("rect",{x:x0+i*bw+2,y:sy(su[i]),width:bw-4,height:y0-sy(su[i]),rx:2,fill:"var(--su)",opacity:.85},g);
+    tip(g,`${yr}: ${su[i].toLocaleString()} su · ${T.n_stations[i]} stations · median ${T.n_sta_med[i]} stations per event`);
+    if(i%3===0)el("text",{x:x0+i*bw+bw/2,y:y0+16,"text-anchor":"middle",class:"tick"},s,"'"+String(yr).slice(2))});
+  el("path",{d:T.n_stations.map((v,i)=>(i?"L":"M")+(x0+i*bw+bw/2).toFixed(1)+","+sy2(v).toFixed(1)).join(""),fill:"none",stroke:"var(--ink)","stroke-width":2},s);
+  T.n_stations.forEach((v,i)=>el("circle",{cx:x0+i*bw+bw/2,cy:sy2(v),r:2.5,fill:"var(--ink)"},s));
+  el("text",{x:x1+6,y:y0+16,class:"tick"},s,"stations");
+})();
+</script>
+</body>
+</html>

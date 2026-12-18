@@ -1,0 +1,451 @@
+<title>Rainier Event Classifier Training Data</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column of numbered sections, each a question about the training data answered with a figure.
+   Tokens follow the progress report (dashboard/association) so the two pages read as one family. */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#6b7682; --line:#d8dee3; --grid:#e8ecef;
+  --accent:#2357a6; --accentbg:#e3ebf7;
+  --eq:#8a5cc7; --px:#e0602a; --su:#159b6c;
+  --bad:#b3261e; --badbg:#fbe4e2; --warn:#9a5b00; --warnbg:#fbefd9;
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c;
+  --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f;
+  --eq:#9d75d8; --px:#e2683a; --su:#21ad7c;
+  --bad:#f2847b; --badbg:#3a1917; --warn:#f0b65a; --warnbg:#33260f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 72px}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:56px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;font-weight:800;font-stretch:112%}
+h2{font-size:clamp(21px,2.8vw,27px);line-height:1.2;font-weight:750;font-stretch:108%}
+h3{font-size:16px;font-weight:700}
+p,ul,ol{margin:0}
+ul,ol{padding-left:20px;display:grid;gap:6px}
+a{color:var(--accent)}
+.eyebrow{font:500 12px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:18px;color:var(--ink2);max-width:68ch}
+.stack{display:grid;gap:14px;min-width:0}
+.num,.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.cap{font-size:13px;color:var(--muted);max-width:72ch}
+code{font:13px var(--f-mono);background:var(--grid);padding:1px 5px;border-radius:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;min-width:0;display:grid;gap:14px}
+.prose{max-width:70ch;display:grid;gap:12px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+header{display:grid;gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:4px;align-content:start}
+.tile .k{font-size:13px;color:var(--ink2)}
+.tile .v{font:700 26px/1.15 var(--f-display);font-stretch:108%;font-variant-numeric:tabular-nums}
+.tile .s{font-size:12.5px;color:var(--muted)}
+section{display:grid;gap:16px;scroll-margin-top:16px}
+section>.head{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline}
+section>.head .q{font:700 14px/1 var(--f-mono);color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;width:28px;height:28px;display:grid;place-items:center}
+nav ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:2px 24px}
+nav a{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+nav a span:first-child{font:500 12.5px/1.6 var(--f-mono);color:var(--muted)}
+nav a:hover,nav a:focus-visible{color:var(--accent)}
+/* pipeline */
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.step{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:4px;align-content:start;font-size:14px;color:var(--ink2);background:var(--panel)}
+.step b{color:var(--ink);font-size:15px}
+.step .tag{font:500 11.5px var(--f-mono);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.step.out{border-color:var(--accent);background:var(--accentbg)}
+/* tables */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:600 12px/1.4 var(--f-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.grp td{background:var(--grid);font:600 12px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
+tr.sel td{background:var(--accentbg)}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover td{background:var(--accentbg)}
+td .bar{display:inline-block;height:8px;border-radius:2px;background:var(--accent);vertical-align:middle;margin-right:6px}
+.muted{color:var(--muted)}
+.pill{display:inline-block;font:600 11.5px/1.6 var(--f-mono);padding:0 7px;border-radius:999px;white-space:nowrap}
+.p-bad{background:var(--badbg);color:var(--bad)} .p-warn{background:var(--warnbg);color:var(--warn)} .p-new{background:var(--accentbg);color:var(--accent)}
+/* charts */
+.chart{width:100%;min-width:0}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--ink2);font:12px var(--f-body)}
+.chart .tick{fill:var(--muted);font:11px var(--f-mono)}
+.chart .val{fill:var(--ink);font:600 12px var(--f-mono)}
+.chart .gridl{stroke:var(--grid);stroke-width:1}
+.chart .axis{stroke:var(--line);stroke-width:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend i.ring{background:transparent!important;border:2px solid;border-radius:50%}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 12.5px var(--f-mono);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accentbg);border-color:var(--accent);color:var(--ink)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cls-eq{color:var(--eq);font-weight:600} .cls-px{color:var(--px);font-weight:600} .cls-su{color:var(--su);font-weight:600}
+/* map: the light or dark hillshade follows the theme */
+.bm-dark{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bm-dark{display:inline}:root:not([data-theme="light"]) .bm-light{display:none}}
+:root[data-theme="dark"] .bm-dark{display:inline} :root[data-theme="dark"] .bm-light{display:none}
+.map .halo{fill:var(--panel);fill-opacity:.85}
+.limits li b{color:var(--ink)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+@media (prefers-reduced-motion:no-preference){a{transition:color .15s}}
+</style>
+
+<div class="wrap">
+<header>
+  <p class="eyebrow">Mt. Rainier 15-year catalog · event-level classifier · built <span id="built"></span></p>
+  <h1>What the new event classifier learns from</h1>
+  <p class="lede">The classifier that relabels the 1.55M catalog events looks at one event across every station within 22 km of the summit and calls it earthquake (eq), explosion (px) or surface event (su). This page shows the events it is trained on, where they are, which stations they use, the features it reads, and why it is built this way.</p>
+  <div class="tiles" id="tiles"></div>
+</header>
+
+<nav aria-label="Sections"><ol>
+  <li><a href="#what"><span>1</span><span>What the model does</span></a></li>
+  <li><a href="#why"><span>2</span><span>Why an event-level model</span></a></li>
+  <li><a href="#comp"><span>3</span><span>What it is trained on</span></a></li>
+  <li><a href="#where"><span>4</span><span>Where the events are</span></a></li>
+  <li><a href="#stations"><span>5</span><span>Which stations it uses</span></a></li>
+  <li><a href="#features"><span>6</span><span>What it reads: the features</span></a></li>
+  <li><a href="#split"><span>7</span><span>How it is tested</span></a></li>
+  <li><a href="#limits"><span>8</span><span>Known limits</span></a></li>
+</ol></nav>
+
+<section id="what">
+  <div class="head"><span class="q">1</span><h2>What the model does</h2></div>
+  <div class="flow">
+    <div class="step"><span class="tag">input</span><b>One catalog event</b><span>Its time from catalog v2. Nothing else from the catalog is used.</span></div>
+    <div class="step"><span class="tag">waveforms</span><b>Every station within 22 km</b><span>Up to 30 UW and CC stations. 3 components, response removed to ground velocity, 50 Hz.</span></div>
+    <div class="step"><span class="tag">per station</span><b>Three readers</b><span>QuakeXNet v13 class probabilities, the peak amplitude and SNR (Z, 1–20 Hz), and two phase pickers.</span></div>
+    <div class="step"><span class="tag">per event</span><b>21 features</b><span>Summaries across the stations: mean and vote of the probabilities, how amplitude falls with distance, how many stations pick P and S.</span></div>
+    <div class="step out"><span class="tag">output</span><b>eq, px or su</b><span>A gradient-boosted tree model (300 trees) gives the class and its three probabilities.</span></div>
+  </div>
+  <div class="prose"><p>QuakeXNet v13 is not retrained here. It is a fixed input, trained earlier on 46k single-station traces from across the Pacific Northwest. What is trained here is the last step, the tree model that combines the stations.</p></div>
+</section>
+
+<section id="why">
+  <div class="head"><span class="q">2</span><h2>Why an event-level model</h2></div>
+  <div class="prose">
+    <p>The old catalog labelled each event by averaging QuakeXNet's call at each station. That put explosion labels on thousands of summit events, where there are no blasts. One station's waveform cannot always tell a short summit rockfall from a distant blast. The network can: a summit event is loudest at the summit stations and fades fast away from them, and an earthquake shows a P and an S at several stations at once.</p>
+    <p>So the model reads the network. Each feature group adds evidence that QuakeXNet alone does not have:</p>
+  </div>
+  <div class="panel">
+    <h3>Each feature group added in turn (scored on the two tests of section 7)</h3>
+    <div class="two">
+      <div class="stack"><p class="eyebrow">Test A · macro F1 on 748 analyst events (higher is better)</p><div class="chart" id="ch-ladA"></div></div>
+      <div class="stack"><p class="eyebrow">Test B · px share of 1,000 summit events (lower is better)</p><div class="chart" id="ch-ladB"></div></div>
+    </div>
+    <p class="cap">"Station average" is the old rule: the mean of QuakeXNet's per-station probabilities. Test A's axis starts at 0.80. Numbers for the deployed model, after the Nov 4 station check.</p>
+  </div>
+</section>
+
+<section id="comp">
+  <div class="head"><span class="q">3</span><h2>What it is trained on</h2></div>
+  <div class="prose">
+    <p><b id="n-train"></b> events from 2010–2020, in four groups. Three come from PNSN analysts: every event in the PNW ML dataset with an analyst pick at a Rainier station. The fourth is surface events at the summit that we curated ourselves, because PNSN has few of the short, weak summit su that the catalog mislabelled.</p>
+    <ul>
+      <li><b>PNSN eq, px, su:</b> analyst labels. The event's location can be anywhere, as long as a Rainier station recorded it.</li>
+      <li><b>Curated summit su:</b> catalog events located within 5 km of the summit, with no PNSN earthquake within 30 km and 60 s, no S picks at 5 or more nearby stations and no earthquake-P picks at 2 or more, and onsets that agree at 3 or more stations above 10 dB (<code>summit_su.py</code>). These are labelled su by physics, not by a model.</li>
+    </ul>
+    <p><b>The cap.</b> Each group is capped at <span id="cap"></span> events, drawn at random. This keeps the classes balanced and kept the waveform download small. PNSN px have no such choice: only <b id="pool-px"></b> exist before 2021 with a Rainier station. On top of the cap, each class gets the same total weight in training, so the 219 px count as much as the 1,600 su.</p>
+  </div>
+  <div class="panel">
+    <h3>Used for training, and what was available</h3>
+    <div class="chart" id="ch-pool"></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>used for training (2010–20)</span><span><i style="background:var(--grid);border:1px solid var(--line)"></i>available, not used</span><span>dashed line = cap</span></div>
+  </div>
+  <div class="panel">
+    <h3>Events per year</h3>
+    <div class="chart" id="ch-years"></div>
+    <div class="legend" id="lg-groups"></div>
+    <p class="cap">2021–22 (shaded) are held out for testing; their bars hold every event, uncapped. PNSN's su list has no events from 2022.</p>
+  </div>
+</section>
+
+<section id="where">
+  <div class="head"><span class="q">4</span><h2>Where the events are</h2></div>
+  <div class="prose"><p>The stations sit within 22 km of the summit, but many training events do not. Earthquakes and blasts are mostly regional: Rainier stations record them, but from outside. The su are close: the curated ones by construction, and the PNSN ones mostly on the volcano.</p></div>
+  <div class="panel">
+    <div class="seg" role="group" aria-label="Events shown" id="map-seg"></div>
+    <div class="chart map" id="ch-map"></div>
+    <div class="legend"><span><i style="background:var(--eq);border-radius:50%"></i>eq</span><span><i style="background:var(--px);border-radius:50%"></i>px</span><span><i class="ring" style="border-color:var(--su)"></i>curated summit su</span><span><b style="font:700 12px var(--f-mono)">▲</b> station (filled = in training)</span><span>circle = 22 km from the summit</span></div>
+    <p class="cap" id="map-cap"></p>
+  </div>
+  <div class="panel">
+    <h3>Distance from the summit, by group</h3>
+    <div class="chart" id="ch-dist"></div>
+    <p class="cap">Training events only. PNSN su have no location in the PNW ML data; their distance comes from our catalog location, matched in time. Events with no distance are left out.</p>
+  </div>
+</section>
+
+<section id="stations">
+  <div class="head"><span class="q">5</span><h2>Which stations it uses</h2></div>
+  <div class="prose">
+    <p>Every UW and CC station within 22 km of the summit is read, whatever it is: broadband or short-period, three-component or vertical only. The features summarise across stations (means, counts, slopes), so the model does not depend on any one station being there. It does depend on how many there are: a training event has a median of <b id="med-sta"></b> stations, while events from 2023 on will have ~24.</p>
+    <p>Stations found broken, dead or noisy by the station check are left out of the events in those periods (<a href="../association/index.html#qc">progress report, Nov 4</a>).</p>
+  </div>
+  <div class="panel">
+    <h3>Stations per training event, by year</h3>
+    <div class="chart" id="ch-nsta"></div>
+    <p class="cap">Median and 10–90% range of the stations with data per event. Test years shaded.</p>
+  </div>
+  <div class="panel">
+    <h3>The stations</h3>
+    <div class="tw"><table id="t-sta"></table></div>
+    <p class="cap">"In training" = share of the 2,619 training events that include the station after the dropped spans. "Years" = years with data in training or in the relabel so far (to Jan 2023). <span class="pill p-new">not in training</span> stations have no data before 2021 in this dataset, so the model has never seen them.</p>
+  </div>
+</section>
+
+<section id="features">
+  <div class="head"><span class="q">6</span><h2>What it reads: the features</h2></div>
+  <div class="prose">
+    <p>21 numbers per event, in three groups. Importance is how much Test A's macro F1 drops when that one feature is shuffled across events (20 shuffles). Features that carry the same information share it, so a low importance does not mean a feature is useless. Click a row to see how the feature differs between the classes in training.</p>
+  </div>
+  <div class="panel">
+    <div class="tw"><table id="t-feat"></table></div>
+  </div>
+  <div class="panel">
+    <h3 id="feat-title"></h3>
+    <p class="cap" id="feat-def"></p>
+    <div class="chart" id="ch-feat"></div>
+    <p class="cap">Training events. Box = 25–75%, whiskers = 10–90%, line = median. <span id="feat-miss"></span></p>
+  </div>
+</section>
+
+<section id="split">
+  <div class="head"><span class="q">7</span><h2>How it is tested</h2></div>
+  <div class="prose">
+    <p><b>Split by time.</b> Training uses only events before 2021, and testing only 2021–22. All stations of an event fall on the same side, so no test event is seen in training. Events close in time are not independent either: swarms repeat waveforms for days, quarries blast on schedules, stations change. Testing on later years is also how the model is used.</p>
+    <p><b>Two tests whose labels do not come from the model or the pickers.</b> The curated su were labelled with picker rules, so scoring on them would be circular. The first score (F1 0.957) was inflated this way and was dropped.</p>
+    <ul>
+      <li><b>Test A:</b> <span id="ta"></span> PNSN analyst events from 2021–22 with a Rainier station. Scored by macro F1.</li>
+      <li><b>Test B:</b> 1,000 random catalog events within 5 km of the summit from 2021–22, with PNSN earthquakes removed. They have no labels, but there are no blasts at the summit, so any px is an error.</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h3>Test A: where each analyst class goes</h3>
+    <div class="tw"><table id="t-conf"></table></div>
+    <p class="cap">Rows are the analyst label, columns the model's label, shares of each row.</p>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="head"><span class="q">8</span><h2>Known limits</h2></div>
+  <ul class="limits prose">
+    <li><b>Few blasts, mostly far away.</b> 219 PNSN px, a median of 37 km from the summit. The model learns what a regional quarry blast looks like at Rainier, not a blast on the volcano (there are none).</li>
+    <li><b>Few weak events.</b> Analyst events are mostly strong. Test A has only 27 weak events (≤ 3 stations above 10 dB), and the model scores poorly on them. Most catalog events are weak.</li>
+    <li><b>Labels of weak events shift with small training changes.</b> Changing 154 training events changed ~10% of labels on unaffected days.</li>
+    <li><b>New stations.</b> <span id="lim-new"></span> have no data before 2021 here. From 2023 on, events have ~24 stations against a median of 10 in training. The features are summaries, so this should carry over, but it has not been tested on 2023–25.</li>
+    <li><b>Summit events called eq.</b> 9.1% of Test B summit events are called eq, and earlier ones matched no ComCat earthquake.</li>
+    <li><b>Curated su use picker rules.</b> The model also reads picker features, so it may lean on the same rules. Tests A and B do not share this bias.</li>
+  </ul>
+</section>
+
+<footer>Built <span id="built2"></span> from <code>src/retrain/export_training_data.py</code> (events, stations, features) and <code>/data/wsd01/ak287/event_net</code> (the training set and Test A); Test B from <code>/data/wsd01/ak287/event_net_summit</code>. Rebuild with <code>dashboard/training_data/build.py</code>.</footer>
+</div>
+
+<script>
+const D=/*__DATA__*/, BM=/*__BASEMAP__*/;
+const NS="http://www.w3.org/2000/svg", $=s=>document.querySelector(s), pct=(v,d=1)=>(100*v).toFixed(d)+"%";
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function svg(host,w,h){host.innerHTML="";return el("svg",{viewBox:`0 0 ${w} ${h}`,role:"img"},host)}
+function tip(node,text){el("title",{},node,text)}
+const C={eq:"var(--eq)",px:"var(--px)",su:"var(--su)"};
+const GROUPS=[["pnsn","eq","PNSN eq"],["pnsn","px","PNSN px"],["pnsn","su","PNSN su"],["curated","su","Curated summit su"]];
+const gkey=e=>e.src+"_"+e.cls, gcol=g=>g==="curated_su"?"var(--su)":C[g.split("_")[1]];
+const TR=D.events.filter(e=>e.split==="train"), TE=D.events.filter(e=>e.split==="test");
+$("#built").textContent=$("#built2").textContent=D.built;
+
+// tiles
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:NaN};
+const qn=(a,q)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(q*s.length))]};
+$("#tiles").innerHTML=[
+  ["Training events",TR.length.toLocaleString(),"2010–2020, four groups"],
+  ["Test events",TE.length.toLocaleString(),"2021–22, never seen in training"],
+  ["Stations read",D.stations.length,`within 22 km · median ${med(TR.map(e=>e.n_sta))} per training event`],
+  ["Features","21","QuakeXNet 9 · amplitude 5 · pickers 7"],
+].map(([k,v,s])=>`<div class="tile"><span class="k">${k}</span><span class="v">${v}</span><span class="s">${s}</span></div>`).join("");
+
+// 2 · feature-group ladder
+function dots(host,rows,{lo,hi,ticks,fmt,w=460,labelW=150}){
+  const rowH=30,h=rows.length*rowH+26,x0=labelW,x1=w-50,sx=v=>x0+(x1-x0)*(v-lo)/(hi-lo),s=svg(host,w,h);
+  ticks.forEach(t=>{el("line",{x1:sx(t),x2:sx(t),y1:0,y2:h-22,class:"gridl"},s);el("text",{x:sx(t),y:h-6,"text-anchor":"middle",class:"tick"},s,fmt(t))});
+  rows.forEach((r,i)=>{const cy=i*rowH+rowH/2+2,g=el("g",{},s);
+    el("text",{x:x0-10,y:cy+4,"text-anchor":"end","font-weight":r.hl?"600":"400"},g,r.label);
+    el("line",{x1:sx(lo),x2:sx(r.v),y1:cy,y2:cy,class:"gridl"},g);
+    el("circle",{cx:sx(r.v),cy,r:6,fill:r.hl?"var(--accent)":"var(--muted)"},g);
+    el("text",{x:sx(r.v)+11,y:cy+4,class:"val"},g,fmt(r.v));
+    el("rect",{x:0,y:cy-rowH/2,width:w,height:rowH,fill:"transparent"},g); tip(g,`${r.label}: ${fmt(r.v)}`)});
+}
+const LAD=D.ladder;
+dots($("#ch-ladA"),LAD.map((r,i)=>({label:r.set,v:r.A,hl:i===LAD.length-1})),{lo:.8,hi:1,ticks:[.8,.85,.9,.95,1],fmt:v=>v.toFixed(3).replace(/0+$/,"").replace(/\.$/,"")});
+dots($("#ch-ladB"),LAD.map((r,i)=>({label:r.set,v:r.B,hl:i===LAD.length-1})),{lo:0,hi:.16,ticks:[0,.05,.1,.15],fmt:v=>pct(v,1)});
+
+// 3 · composition
+const cnt=(arr,f)=>arr.filter(f).length;
+$("#n-train").textContent=TR.length.toLocaleString(); $("#cap").textContent=D.n_cls; $("#pool-px").textContent=D.pool.pnsn.px;
+(function(){
+  const rows=GROUPS.map(([src,cls,l])=>({l,used:cnt(TR,e=>e.src===src&&e.cls===cls),pool:src==="curated"?D.pool.curated_su:D.pool.pnsn[cls],col:src==="curated"?"var(--su)":C[cls]}));
+  const w=640,rowH=34,x0=150,x1=w-70,h=rows.length*rowH+26,mx=Math.max(...rows.map(r=>r.pool)),hi=Math.ceil(mx/500)*500,sx=v=>x0+(x1-x0)*v/hi,s=svg($("#ch-pool"),w,h);
+  for(let t=0;t<=hi;t+=500){el("line",{x1:sx(t),x2:sx(t),y1:0,y2:h-22,class:"gridl"},s);el("text",{x:sx(t),y:h-6,"text-anchor":"middle",class:"tick"},s,t.toLocaleString())}
+  rows.forEach((r,i)=>{const y=i*rowH+6,g=el("g",{},s);
+    el("text",{x:x0-10,y:y+15,"text-anchor":"end"},g,r.l);
+    el("rect",{x:x0,y,width:Math.max(2,sx(r.pool)-x0),height:20,rx:3,fill:"var(--grid)",stroke:"var(--line)"},g);
+    el("rect",{x:x0,y,width:Math.max(2,sx(r.used)-x0),height:20,rx:3,fill:r.col},g);
+    el("text",{x:sx(r.pool)+6,y:y+15,class:"val"},g,`${r.used.toLocaleString()} of ${r.pool.toLocaleString()}`);
+    tip(g,`${r.l}: ${r.used} used of ${r.pool} available before 2021`)});
+  el("line",{x1:sx(D.n_cls),x2:sx(D.n_cls),y1:0,y2:h-22,stroke:"var(--ink2)","stroke-dasharray":"4 3"},s);
+  el("text",{x:sx(D.n_cls)+4,y:h-24,class:"tick"},s,"cap "+D.n_cls);
+})();
+$("#lg-groups").innerHTML=GROUPS.map(([src,cls,l])=>`<span><i style="background:${src==="curated"?"var(--su)":C[cls]};${src==="curated"?"opacity:.55":""}"></i>${l}</span>`).join("");
+(function(){
+  const yrs=[...new Set(D.events.map(e=>e.year))].sort(), w=900,h=260,x0=44,x1=w-8,y0=20,y1=h-26,bw=(x1-x0)/yrs.length;
+  const tot=y=>D.events.filter(e=>e.year===y).length, top=Math.ceil(Math.max(...yrs.map(tot))/100)*100, sy=v=>y1-(y1-y0)*v/top, s=svg($("#ch-years"),w,h);
+  const ti=yrs.findIndex(y=>y>=D.test_from);
+  el("rect",{x:x0+ti*bw,y:y0-16,width:(yrs.length-ti)*bw,height:y1-y0+16,fill:"var(--accentbg)"},s);
+  el("text",{x:x0+ti*bw+6,y:y0-4,class:"val"},s,"TEST");
+  for(let v=0;v<=top;v+=100){el("line",{x1:x0,x2:x1,y1:sy(v),y2:sy(v),class:"gridl"},s);el("text",{x:x0-6,y:sy(v)+4,"text-anchor":"end",class:"tick"},s,v)}
+  yrs.forEach((y,i)=>{let acc=0;const g=el("g",{},s),x=x0+i*bw+3,parts=[];
+    GROUPS.forEach(([src,cls,l])=>{const v=cnt(D.events,e=>e.year===y&&e.src===src&&e.cls===cls); parts.push(`${l} ${v}`);
+      if(v)el("rect",{x,y:sy(acc+v)+1,width:bw-6,height:Math.max(0,sy(acc)-sy(acc+v)-2),rx:1.5,fill:src==="curated"?"var(--su)":C[cls],"fill-opacity":src==="curated"?.55:1},g); acc+=v});
+    el("text",{x:x0+i*bw+bw/2,y:h-8,"text-anchor":"middle",class:"tick"},s,y);
+    el("rect",{x:x0+i*bw,y:y0,width:bw,height:y1-y0,fill:"transparent"},g); tip(g,`${y}${y>=D.test_from?" (test)":""}: ${parts.join(" · ")}`)});
+})();
+
+// 4 · map (web mercator, pixel space of the cropped basemap) and distance bins
+(function(){
+  const G=BM.geo, W=256*2**G.z, mx=lon=>(lon+180)/360*W-G.px0, my=lat=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*W-G.py0};
+  const w=G.w, h=G.h, inMap=e=>e.lat!=null&&mx(e.lon)>=0&&mx(e.lon)<=w&&my(e.lat)>=0&&my(e.lat)<=h;
+  let mode="train";
+  const seg=$("#map-seg"); seg.innerHTML=`<button type="button" data-m="train">training events</button><button type="button" data-m="test">test events</button>`;
+  seg.onclick=ev=>{const b=ev.target.closest("button");if(b){mode=b.dataset.m;draw()}};
+  function draw(){
+    seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
+    const s=svg($("#ch-map"),w,h);
+    el("image",{href:BM.light,x:0,y:0,width:w,height:h,class:"bm-light",preserveAspectRatio:"none"},s);
+    el("image",{href:BM.dark,x:0,y:0,width:w,height:h,class:"bm-dark",preserveAspectRatio:"none"},s);
+    const sx=mx(G.summit[1]),sy=my(G.summit[0]),r22=my(G.summit[0]-22/111.2)-sy;
+    el("circle",{cx:sx,cy:sy,r:r22,fill:"none",stroke:"var(--ink)","stroke-width":1.5,"stroke-dasharray":"6 4",opacity:.7},s);
+    const E=(mode==="train"?TR:TE).filter(inMap);
+    E.filter(e=>e.src==="pnsn").forEach(e=>{const c=el("circle",{cx:mx(e.lon),cy:my(e.lat),r:4,fill:C[e.cls],"fill-opacity":.85,stroke:"var(--panel)","stroke-width":1},s);tip(c,`PNSN ${e.cls} ${e.year}${e.mag!=null?", M"+e.mag:""}${e.dep!=null?", depth "+e.dep+" km":""}`)});
+    E.filter(e=>e.src==="curated").forEach(e=>{const c=el("circle",{cx:mx(e.lon),cy:my(e.lat),r:3.5,fill:"none",stroke:"var(--su)","stroke-width":1.4},s);tip(c,`curated summit su ${e.year}`)});
+    D.stations.forEach(st=>{const x=mx(st.lon),y=my(st.lat),used=st.share>0,g=el("g",{},s);
+      el("path",{d:`M${x},${y-8} L${x+7},${y+5} L${x-7},${y+5} Z`,fill:used?"var(--ink)":"var(--panel)",stroke:"var(--ink)","stroke-width":1.5},g);
+      tip(g,`${st.sta}: ${st.d} km from the summit, in ${pct(st.share,0)} of training events`)});
+    ["STAR","RCM","OBSR","RER","FMW","LO2","LON","RVC","PR01","PR04","CRBN","KAUT","GTWY","PANH"].forEach(n=>{const st=D.stations.find(z=>z.sta.endsWith("."+n));if(!st)return;
+      const x=mx(st.lon)+9,y=my(st.lat)+4,t=el("text",{x,y,style:"font:600 11px var(--f-mono);fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:3px"},s,n)});
+    el("path",{d:`M${sx},${sy-9} l3,6 h6 l-5,4 l2,7 l-6,-4 l-6,4 l2,-7 l-5,-4 h6 z`,fill:"var(--accent)",stroke:"var(--panel)","stroke-width":1},s);
+    const all=(mode==="train"?TR:TE), loc=all.filter(e=>e.lat!=null), out=loc.length-E.length;
+    $("#map-cap").textContent=`${E.length.toLocaleString()} ${mode} events on this map. ${out.toLocaleString()} more are located outside it (regional earthquakes and blasts), and ${(all.length-loc.length).toLocaleString()} have no location (PNSN su). The star is the summit.`;
+  }
+  draw();
+  // distance bins per group
+  const B=[[0,5,"0–5"],[5,10,"5–10"],[10,22,"10–22"],[22,50,"22–50"],[50,100,"50–100"],[100,1e9,"100+"]];
+  const rows=GROUPS.map(([src,cls,l])=>{const d=TR.filter(e=>e.src===src&&e.cls===cls&&e.d!=null).map(e=>e.d);return {l,src,cls,n:d.length,m:med(d),bins:B.map(([a,b])=>d.filter(x=>x>=a&&x<b).length/d.length)}});
+  const wd=900,rowH=40,x0=150,x1=wd-90,h2=rows.length*rowH+30,s=svg($("#ch-dist"),wd,h2),bw=(x1-x0)/B.length;
+  B.forEach((b,j)=>{el("text",{x:x0+j*bw+bw/2,y:h2-8,"text-anchor":"middle",class:"tick"},s,b[2]+" km");if(b[0]===22)el("line",{x1:x0+j*bw,x2:x0+j*bw,y1:0,y2:h2-22,stroke:"var(--ink2)","stroke-dasharray":"4 3"},s)});
+  el("text",{x:x0+3*bw+4,y:10,class:"tick"},s,"outside the station ring →");
+  rows.forEach((r,i)=>{const y=i*rowH+16;
+    el("text",{x:x0-10,y:y+12,"text-anchor":"end"},s,r.l);
+    r.bins.forEach((v,j)=>{const g=el("g",{},s);el("rect",{x:x0+j*bw+3,y,width:bw-6,height:18,rx:3,fill:r.src==="curated"?"var(--su)":C[r.cls],"fill-opacity":Math.max(.06,v)},g);
+      if(v>=.005)el("text",{x:x0+j*bw+bw/2,y:y+13,"text-anchor":"middle",style:`font:600 11px var(--f-mono);fill:${v>.45?"#fff":"var(--ink)"}`},g,pct(v,0));
+      tip(g,`${r.l}, ${B[j][2]} km: ${pct(v)} of ${r.n}`)});
+    el("text",{x:x1+8,y:y+13,class:"tick"},s,`median ${r.m.toFixed(0)} km`)});
+})();
+
+// 5 · stations
+$("#med-sta").textContent=med(TR.map(e=>e.n_sta));
+(function(){
+  const yrs=[...new Set(D.events.map(e=>e.year))].sort(), w=900,h=200,x0=40,x1=w-10,y0=10,y1=h-26,bw=(x1-x0)/yrs.length,top=24,sy=v=>y1-(y1-y0)*v/top,s=svg($("#ch-nsta"),w,h);
+  const ti=yrs.findIndex(y=>y>=D.test_from);
+  el("rect",{x:x0+ti*bw,y:y0,width:(yrs.length-ti)*bw,height:y1-y0,fill:"var(--accentbg)"},s);
+  for(let v=0;v<=top;v+=6){el("line",{x1:x0,x2:x1,y1:sy(v),y2:sy(v),class:"gridl"},s);el("text",{x:x0-6,y:sy(v)+4,"text-anchor":"end",class:"tick"},s,v)}
+  yrs.forEach((y,i)=>{const a=D.events.filter(e=>e.year===y).map(e=>e.n_sta),cx=x0+i*bw+bw/2,g=el("g",{},s);
+    el("line",{x1:cx,x2:cx,y1:sy(qn(a,.1)),y2:sy(qn(a,.9)),stroke:"var(--accent)","stroke-width":3,"stroke-linecap":"round",opacity:.45},g);
+    el("circle",{cx,cy:sy(med(a)),r:5,fill:"var(--accent)"},g);
+    el("text",{x:cx,y:h-8,"text-anchor":"middle",class:"tick"},s,y);
+    el("rect",{x:x0+i*bw,y:y0,width:bw,height:y1-y0,fill:"transparent"},g); tip(g,`${y}: median ${med(a)} stations (10–90%: ${qn(a,.1)}–${qn(a,.9)}), ${a.length} events`)});
+})();
+(function(){
+  const S=D.stations, nw=S.filter(s=>s.share===0).map(s=>s.sta.split(".")[1]);
+  $("#lim-new").textContent=`${nw.length} stations (${nw.join(", ")})`;
+  const yr=s=>s.years.length?`${s.years[0]}–${s.years[s.years.length-1]}`:"—";
+  $("#t-sta").innerHTML=`<thead><tr><th>Station</th><th class="n">km from summit</th><th class="n">elev. m</th><th>In training</th><th>Years with data</th><th>Dropped (station check)</th></tr></thead><tbody>`+
+    S.map(s=>`<tr><td class="mono">${s.sta}</td><td class="n">${s.d.toFixed(1)}</td><td class="n">${s.el.toLocaleString()}</td>`+
+      `<td>${s.share>0?`<span class="bar" style="width:${Math.max(2,70*s.share)}px"></span><span class="mono">${pct(s.share,0)}</span>`:`<span class="pill p-new">not in training</span>`}</td>`+
+      `<td class="mono">${yr(s)}</td><td>${s.spans?`<span class="pill ${s.span_days>200?"p-bad":"p-warn"}">${s.spans} span${s.spans>1?"s":""} · ${s.span_days} days</span>`:'<span class="muted">—</span>'}</td></tr>`).join("")+"</tbody>";
+})();
+
+// 6 · features
+const FEATS=[
+  ["QuakeXNet v13 (per-station class probabilities)",[
+    ["q_eq_mean","Mean eq probability","Mean over the stations where QuakeXNet sees an event (noise ≤ 0.5, SNR ≥ 6 dB). Each station uses the most event-like of 7 windows from 40 s before to 20 s after the event time."],
+    ["q_px_mean","Mean px probability","Mean px probability over the stations where QuakeXNet sees an event (noise ≤ 0.5, SNR ≥ 6 dB)."],["q_su_mean","Mean su probability","Mean su probability over the stations where QuakeXNet sees an event (noise ≤ 0.5, SNR ≥ 6 dB)."],
+    ["q_eq_vote","eq vote share","Share of the stations where QuakeXNet sees an event whose top class is eq."],["q_px_vote","px vote share","Share of the stations where QuakeXNet sees an event whose top class is px."],["q_su_vote","su vote share","Share of the stations where QuakeXNet sees an event whose top class is su."],
+    ["q_eq_top3","eq at the 3 loudest stations","Mean eq probability at the three stations with the largest amplitude, which are usually the closest."],
+    ["q_px_top3","px at the 3 loudest stations","Mean px probability at the three stations with the largest amplitude."],["q_su_top3","su at the 3 loudest stations","Mean su probability at the three stations with the largest amplitude."]]],
+  ["Amplitude across the network (Z, 1–20 Hz ground velocity)",[
+    ["top_d_summit","Loudest stations' distance from the summit (km)","Amplitude-weighted distance from the summit of the 3 loudest stations. Small for summit sources."],
+    ["amp_decay","Amplitude decay (log₁₀ per km)","Robust (Theil–Sen) slope of log amplitude against distance from the loudest station. Steeply negative for a shallow, close source."],
+    ["amp_corr","Decay consistency","Correlation of log amplitude with that distance. Near −1 when amplitude falls off cleanly."],
+    ["n_snr10","Stations above 10 dB","How many stations see the event at 10 dB or more. Our measure of event strength."],
+    ["n_det","QuakeXNet detections","How many stations QuakeXNet calls an event."]]],
+  ["Phase pickers (PhaseNet stead and volpick; our surface-event picker a4)",[
+    ["nS","Near-summit S picks","Stations within 15 km with a volpick S ≥ 0.5 between 20 s before and 40 s after the event time. Earthquakes have S; surface events rarely do."],
+    ["nE","Near-summit earthquake-P picks","Stations within 15 km where the surface-event picker's earthquake class (its reject class) is ≥ 0.5."],
+    ["nP","Surface-event onsets","Stations where the surface-event picker sees an onset ≥ 0.5."],
+    ["ps_share","Share with both P and S","Share of stations with stead P and S both ≥ 0.3."],
+    ["sp_med","S − P time (s)","Median volpick S − P over stations with both, 0.2–15 s. Short for close earthquakes, long for regional ones."],
+    ["p_slowness","P moveout (s per km)","Slope of the P pick time against distance from the loudest station. Positive and steady when a wave sweeps across the network."],
+    ["p_corr","Moveout consistency","Correlation of P time with that distance."]]],
+];
+(function(){
+  const flat=FEATS.flatMap(([g,fs])=>fs.map(f=>[...f,g])), mxI=Math.max(...flat.map(f=>D.imp[f[0]][0]));
+  let cur="q_px_mean";
+  const body=FEATS.map(([g,fs])=>`<tr class="grp"><td colspan="6">${g}</td></tr>`+fs.map(([k,l])=>{const [m,sd]=D.imp[k], q=D.dist[k];
+    return `<tr class="click" data-k="${k}" tabindex="0"><td>${l}<div class="mono muted" style="font-size:12px">${k}</div></td>`+
+      `<td><span class="bar" style="width:${Math.max(1,90*Math.max(0,m)/mxI)}px"></span><span class="mono">${m.toFixed(3)}</span><span class="mono muted"> ±${sd.toFixed(3)}</span></td>`+
+      ["eq","px","su"].map(c=>`<td class="n">${q[c][2]==null?"—":fmtv(q[c][2])}</td>`).join("")+"</tr>"}).join("")).join("");
+  function fmtv(v){return Number.isInteger(v)?String(v):Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):Math.abs(v)>=1?v.toFixed(2):v.toFixed(3)}
+  $("#t-feat").innerHTML=`<thead><tr><th>Feature</th><th>Importance (F1 drop)</th><th class="n cls-eq">eq median</th><th class="n cls-px">px median</th><th class="n cls-su">su median</th></tr></thead><tbody>${body}</tbody>`;
+  const pick=k=>{cur=k;draw()};
+  $("#t-feat").addEventListener("click",ev=>{const r=ev.target.closest("tr[data-k]");if(r)pick(r.dataset.k)});
+  $("#t-feat").addEventListener("keydown",ev=>{const r=ev.target.closest("tr[data-k]");if(r&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();pick(r.dataset.k)}});
+  function draw(){
+    document.querySelectorAll("#t-feat tr[data-k]").forEach(r=>r.classList.toggle("sel",r.dataset.k===cur));
+    const f=flat.find(x=>x[0]===cur), q=D.dist[cur], vals=["eq","px","su"].flatMap(c=>q[c]).filter(v=>v!=null);
+    $("#feat-title").textContent=`${f[1]} (${f[0]})`; $("#feat-def").textContent=f[2];
+    const ms=D.missing[cur]; $("#feat-miss").textContent=["eq","px","su"].some(c=>ms[c]>0)?`Missing (no stations qualify): eq ${pct(ms.eq,0)}, px ${pct(ms.px,0)}, su ${pct(ms.su,0)}.`:"";
+    let lo=Math.min(...vals),hi=Math.max(...vals); if(hi===lo){hi=lo+1}
+    const raw=(hi-lo)/5, mag=10**Math.floor(Math.log10(raw)), st=[1,2,2.5,5,10].map(m=>m*mag).find(m=>m>=raw);
+    lo=Math.floor(lo/st)*st; hi=Math.ceil(hi/st)*st; const ticks=[]; for(let v=lo;v<=hi+st/2;v+=st)ticks.push(+v.toFixed(10));
+    const w=640,rowH=40,x0=60,x1=w-20,h=3*rowH+28,sx=v=>x0+(x1-x0)*(v-lo)/(hi-lo),s=svg($("#ch-feat"),w,h);
+    ticks.forEach(v=>{el("line",{x1:sx(v),x2:sx(v),y1:0,y2:h-22,class:"gridl"},s);el("text",{x:sx(v),y:h-6,"text-anchor":"middle",class:"tick"},s,fmtv(v))});
+    ["eq","px","su"].forEach((c,i)=>{const [p10,p25,p50,p75,p90]=q[c],cy=i*rowH+rowH/2+2,g=el("g",{},s);
+      el("text",{x:x0-12,y:cy+4,"text-anchor":"end",class:"cls-"+c,style:`fill:${C[c]};font-weight:600`},g,c);
+      if(p50==null)return;
+      el("line",{x1:sx(p10),x2:sx(p90),y1:cy,y2:cy,stroke:C[c],"stroke-width":2},g);
+      el("rect",{x:sx(p25),y:cy-10,width:Math.max(2,sx(p75)-sx(p25)),height:20,rx:3,fill:C[c],"fill-opacity":.35,stroke:C[c]},g);
+      el("line",{x1:sx(p50),x2:sx(p50),y1:cy-10,y2:cy+10,stroke:"var(--ink)","stroke-width":2},g);
+      tip(g,`${c}: median ${fmtv(p50)}, 25–75% ${fmtv(p25)} to ${fmtv(p75)}, 10–90% ${fmtv(p10)} to ${fmtv(p90)}`)});
+  }
+  draw();
+})();
+
+// 7 · tests
+$("#ta").textContent=TE.filter(e=>e.src==="pnsn").length.toLocaleString();
+(function(){
+  const M=D.conf, CL=["eq","px","su"];
+  $("#t-conf").innerHTML=`<thead><tr><th>analyst ↓ · model →</th>${CL.map(c=>`<th class="n cls-${c}">${c}</th>`).join("")}<th class="n">n</th></tr></thead><tbody>`+
+    CL.map(t=>`<tr><td class="cls-${t}">${t}</td>`+CL.map(p=>{const v=M[t][p];return `<td class="n" style="background:color-mix(in srgb,var(--${t===p?"su":"bad"}) ${Math.round((t===p?16:60)*Math.min(1,v*(t===p?1:4)))}%,transparent)">${pct(v)}</td>`}).join("")+`<td class="n">${M[t].n}</td></tr>`).join("")+"</tbody>";
+})();
+</script>

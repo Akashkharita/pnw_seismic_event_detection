@@ -1,0 +1,243 @@
+<title>Rainier Detection Stations</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same tokens as dashboard/big_picture so the pages read as one family.
+   Layout: one large map frame with the month stamped on it, controls and a station-count strip directly under it. */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#111820; --ink2:#44505c; --muted:#6b7682; --line:#d8dee3; --grid:#e8ecef;
+  --accent:#2357a6; --accentbg:#e3ebf7;
+  --bb:#1f6fb2; --sp:#c46a12; --sm:#7d4fc0; --off:#8a949e; --halo:rgba(255,255,255,.85); --stamp:rgba(17,24,32,.82);
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f;
+  --bb:#5aa9ec; --sp:#f0a04b; --sm:#b38cf0; --off:#6b7682; --halo:rgba(14,18,22,.85); --stamp:rgba(231,236,240,.9); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1216; --panel:#161b21; --ink:#e7ecf0; --ink2:#abb5be; --muted:#87929d; --line:#2a323a; --grid:#20272e;
+  --accent:#86b1ec; --accentbg:#1b2a3f;
+  --bb:#5aa9ec; --sp:#f0a04b; --sm:#b38cf0; --off:#6b7682; --halo:rgba(14,18,22,.85); --stamp:rgba(231,236,240,.9); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:22px}
+h1{font-family:var(--f-display);font-size:clamp(26px,4.4vw,38px);line-height:1.1;font-weight:800;font-stretch:112%;margin:0;text-wrap:balance}
+.eyebrow{font:500 12px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+.lede{font-size:17px;color:var(--ink2);max-width:70ch;margin:0}
+header{display:grid;gap:10px}
+.frame{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+canvas#map{display:block;width:100%;height:auto;touch-action:none}
+.stamp{position:absolute;left:16px;top:12px;pointer-events:none;display:grid;gap:0}
+.stamp .yr{font:800 clamp(34px,6vw,58px)/1 var(--f-display);font-stretch:112%;color:var(--stamp);font-variant-numeric:tabular-nums}
+.stamp .mo{font:600 14px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--stamp)}
+.count{position:absolute;right:16px;top:12px;text-align:right;pointer-events:none}
+.count .v{font:800 clamp(34px,6vw,58px)/1 var(--f-display);font-stretch:108%;color:var(--stamp);font-variant-numeric:tabular-nums}
+.count .k{font:600 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--stamp)}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--ink2);box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:240px}
+.tip b{color:var(--ink);font-family:var(--f-mono)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:600 13px var(--f-mono);padding:7px 16px;border-radius:999px;border:1px solid var(--accent);background:var(--accentbg);color:var(--ink);cursor:pointer}
+.btn.ghost{background:var(--panel);border-color:var(--line);color:var(--ink2);font-weight:500}
+.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--ink);background:var(--accentbg)}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.strip{display:grid;gap:4px}
+canvas#spark{display:block;width:100%;height:84px;cursor:pointer;touch-action:none}
+.strip .cap,.cap{font-size:13px;color:var(--muted);max-width:80ch;margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 12.5px var(--f-mono);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);font-variant-numeric:tabular-nums}
+.chip b{color:var(--ink)}
+.chip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px}
+code{font:12.5px var(--f-mono);background:var(--grid);padding:1px 5px;border-radius:4px}
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Mt. Rainier 15-year catalog · QuakeXNet continuous run</p>
+    <h1>The stations QuakeXNet ran on, month by month</h1>
+    <p class="lede">Every station-day the model processed in the 2010–2025 run. A station is drawn in a month if the model ran on at least one of its days; fainter means fewer days ran that month.</p>
+  </header>
+
+  <div class="frame" id="frame">
+    <canvas id="map" aria-label="Map of Mount Rainier with the seismic stations active in the selected month"></canvas>
+    <div class="stamp"><span class="yr" id="yr">2010</span><span class="mo" id="mo">January</span></div>
+    <div class="count"><div class="v" id="cnt">0</div><div class="k">stations running</div></div>
+    <div class="tip" id="tip" hidden></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="play" type="button">▶ Play</button>
+    <button class="btn ghost" id="speed" type="button" aria-label="Playback speed">1×</button>
+    <button class="btn ghost" id="labels" type="button" aria-pressed="true">Station names</button>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="strip">
+    <canvas id="spark" aria-label="Number of stations running each month; click to jump"></canvas>
+    <p class="cap">Stations running each month, 2010–2025. Click or drag to jump; ← → step one month, space plays.</p>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <footer>
+    <p>Source: <code>data/detection_gpu/run_log.csv</code> (station-days with status ok, the full GPU detection run), channel family from the station lists in <code>logs/mt_rainier_detections/</code>, coordinates from <code>dashboard/web/data.json</code>. <span id="tot"></span></p>
+    <p>Rings are 5, 10 and 20 km from the summit. Basemap: AWS Terrain Tiles hillshade with 500 m contours. Co-located stations (LON and LO2, GNOB and GOBB, LONR and LONE, the ZU array at Camp Schurman) are nudged apart so both show. Page: <code>dashboard/station_map/build.py</code>.</p>
+  </footer>
+</div>
+
+<script>
+const D = /*__DATA__*/;
+const BASE = { light: '__BASE_LIGHT__', dark: '__BASE_DARK__' };
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const FAMNAME = { b: 'broadband (BH/HH)', s: 'short-period (EH)', m: 'strong-motion (EN)' };
+const FAMVAR = { b: '--bb', s: '--sp', m: '--sm' };
+const NM = D.months.length;
+const ST = D.stations;
+ST.forEach(s => { s.short = s.id.split('.')[1]; s.start = D.months.indexOf(s.first.slice(0, 6)); });
+
+const counts = D.months.map((_, i) => ST.filter(s => s.d[i] > 0).length);
+const famCounts = i => { const c = { b: 0, s: 0, m: 0 }; ST.forEach(s => { if (s.d[i] > 0) c[s.f[i]]++; }); return c; };
+$('tot').textContent = `${D.total_sd.toLocaleString('en-US')} station-days on ${ST.length} stations.`;
+
+let idx = 0, playing = false, speed = 1, showLabels = true, hover = null, timer = null;
+const isDark = () => document.documentElement.dataset.theme === 'dark' ||
+  (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+const imgs = { light: new Image(), dark: new Image() };
+imgs.light.src = BASE.light; imgs.dark.src = BASE.dark;
+imgs.light.onload = imgs.dark.onload = () => draw();
+
+const map = $('map'), ctx = map.getContext('2d');
+function sizeMap() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = map.clientWidth || $('frame').clientWidth;
+  map.width = Math.round(w * dpr); map.height = Math.round(w * D.h / D.w * dpr);
+  map.style.height = (w * D.h / D.w) + 'px';
+}
+function tri(c, x, y, r) { c.beginPath(); c.moveTo(x, y + r); c.lineTo(x - r * 0.95, y - r * 0.65); c.lineTo(x + r * 0.95, y - r * 0.65); c.closePath(); }
+
+function draw() {
+  const k = map.width / D.w;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, map.width, map.height);
+  const im = imgs[isDark() ? 'dark' : 'light'];
+  if (im.complete && im.naturalWidth) ctx.drawImage(im, 0, 0, map.width, map.height);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  // rings
+  const [sx, sy] = D.summit;
+  ctx.strokeStyle = css('--ink2'); ctx.globalAlpha = 0.7; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.6;
+  ctx.font = '600 12px JetBrains Mono, monospace'; ctx.fillStyle = css('--ink');
+  [5, 10, 20].forEach(r => { ctx.beginPath(); ctx.arc(sx, sy, r * D.km, 0, 2 * Math.PI); ctx.stroke(); ctx.fillText(`${r} km`, sx + 3, sy - r * D.km - 3); });
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  // summit star
+  ctx.fillStyle = '#c8102e'; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 4 : 10; ctx.lineTo(sx + rr * Math.cos(a), sy + rr * Math.sin(a)); }
+  ctx.closePath(); ctx.fill();
+  // stations
+  const R = 9, fs = 12;
+  const halo = css('--halo');
+  ST.forEach(s => {
+    if (idx < s.start) return;
+    const dd = s.d[idx], on = dd > 0;
+    tri(ctx, s.x, s.y, R);
+    if (on) {
+      ctx.globalAlpha = 0.35 + 0.65 * Math.min(1, dd / D.ndays[idx]);
+      ctx.fillStyle = css(FAMVAR[s.f[idx]]); ctx.fill();
+      ctx.globalAlpha = 1; ctx.strokeStyle = halo; ctx.lineWidth = 1.6; ctx.stroke();
+    } else {
+      ctx.globalAlpha = 0.7; ctx.strokeStyle = css('--off'); ctx.lineWidth = 1.4; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    if (showLabels && on) {
+      ctx.font = `600 ${fs}px JetBrains Mono, monospace`;
+      const lx = s.left ? s.x - R - 2 : s.x + R + 2; ctx.textAlign = s.left ? 'right' : 'left';
+      ctx.lineWidth = 3; ctx.strokeStyle = halo; ctx.strokeText(s.short, lx, s.y + 4);
+      ctx.fillStyle = css('--ink'); ctx.fillText(s.short, lx, s.y + 4); ctx.textAlign = 'left';
+    }
+    if (hover === s) { ctx.strokeStyle = css('--accent'); ctx.lineWidth = 2.5; tri(ctx, s.x, s.y, R + 4); ctx.stroke(); }
+  });
+  const m = D.months[idx];
+  $('yr').textContent = m.slice(0, 4); $('mo').textContent = MONTHS[+m.slice(4) - 1];
+  $('cnt').textContent = counts[idx];
+  const fc = famCounts(idx);
+  $('chips').innerHTML = ['b', 's', 'm'].filter(f => fc[f] || f !== 'm').map(f =>
+    `<span class="chip"><i style="background:var(${FAMVAR[f]})"></i>${FAMNAME[f]} <b>${fc[f]}</b></span>`).join('');
+  drawSpark();
+}
+
+const spark = $('spark'), sctx = spark.getContext('2d');
+function drawSpark() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = spark.clientWidth, h = 84;
+  spark.width = w * dpr; spark.height = h * dpr; sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sctx.clearRect(0, 0, w, h);
+  const padL = 28, padB = 18, padT = 6, iw = w - padL - 4, ih = h - padB - padT;
+  const ymax = Math.ceil(Math.max(...counts) / 10) * 10;
+  const X = i => padL + iw * i / (NM - 1), Y = v => padT + ih * (1 - v / ymax);
+  sctx.font = '11px JetBrains Mono, monospace'; sctx.fillStyle = css('--muted'); sctx.strokeStyle = css('--grid'); sctx.lineWidth = 1;
+  for (let v = 0; v <= ymax; v += 10) { sctx.beginPath(); sctx.moveTo(padL, Y(v)); sctx.lineTo(w - 4, Y(v)); sctx.stroke(); sctx.textAlign = 'right'; sctx.fillText(v, padL - 5, Y(v) + 4); }
+  sctx.textAlign = 'center';
+  for (let y = 2010; y <= 2025; y++) { const i = (y - 2010) * 12; if (w < 560 && y % 5) continue; sctx.fillText(y, X(i + 6 > NM - 1 ? i : i + 6), h - 4); }
+  sctx.beginPath(); counts.forEach((v, i) => { const x = X(i), y = Y(v); i ? sctx.lineTo(x, y) : sctx.moveTo(x, y); });
+  sctx.lineTo(X(NM - 1), Y(0)); sctx.lineTo(X(0), Y(0)); sctx.closePath(); sctx.fillStyle = css('--accentbg'); sctx.fill();
+  sctx.beginPath(); counts.forEach((v, i) => { const x = X(i), y = Y(v); i ? sctx.lineTo(x, y) : sctx.moveTo(x, y); });
+  sctx.strokeStyle = css('--accent'); sctx.lineWidth = 1.6; sctx.stroke();
+  sctx.strokeStyle = css('--ink'); sctx.lineWidth = 1.5; sctx.beginPath(); sctx.moveTo(X(idx), padT); sctx.lineTo(X(idx), padT + ih); sctx.stroke();
+  sctx.fillStyle = css('--ink'); sctx.beginPath(); sctx.arc(X(idx), Y(counts[idx]), 3.5, 0, 2 * Math.PI); sctx.fill();
+  spark._X = { padL, iw };
+}
+function sparkPick(e) {
+  const r = spark.getBoundingClientRect(), { padL, iw } = spark._X;
+  idx = Math.max(0, Math.min(NM - 1, Math.round((e.clientX - r.left - padL) / iw * (NM - 1)))); draw();
+}
+let dragging = false;
+spark.addEventListener('pointerdown', e => { dragging = true; stop(); sparkPick(e); spark.setPointerCapture(e.pointerId); });
+spark.addEventListener('pointermove', e => { if (dragging) sparkPick(e); });
+spark.addEventListener('pointerup', () => dragging = false);
+
+function tick() { idx = (idx + 1) % NM; draw(); if (idx === NM - 1) stop(); }
+function start() { if (idx === NM - 1) idx = 0; playing = true; $('play').textContent = '❚❚ Pause'; timer = setInterval(tick, 160 / speed); }
+function stop() { playing = false; $('play').textContent = '▶ Play'; clearInterval(timer); }
+$('play').onclick = () => playing ? stop() : start();
+$('speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; $('speed').textContent = speed + '×'; if (playing) { stop(); start(); } };
+$('labels').onclick = () => { showLabels = !showLabels; $('labels').setAttribute('aria-pressed', showLabels); draw(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'BUTTON' && e.key === ' ') return;
+  if (e.key === 'ArrowRight') { stop(); idx = Math.min(NM - 1, idx + 1); draw(); }
+  else if (e.key === 'ArrowLeft') { stop(); idx = Math.max(0, idx - 1); draw(); }
+  else if (e.key === ' ') { e.preventDefault(); playing ? stop() : start(); }
+});
+
+const tip = $('tip');
+map.addEventListener('pointermove', e => {
+  const r = map.getBoundingClientRect(), k = r.width / D.w;
+  const x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k;
+  let best = null, bd = 16;
+  ST.forEach(s => { if (idx < s.start) return; const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s; } });
+  if (best !== hover) { hover = best; draw(); }
+  if (!best) { tip.hidden = true; return; }
+  const dd = best.d[idx];
+  const fam = dd ? FAMNAME[best.f[idx]] : 'not running this month';
+  const fmt = s => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+  tip.innerHTML = `<b>${best.id}</b><br>${fam}${dd ? ` · ${dd} of ${D.ndays[idx]} days` : ''}<br>first ${fmt(best.first)} · last ${fmt(best.last)}<br>${best.n.toLocaleString('en-US')} station-days in total`;
+  tip.hidden = false;
+  const fr = $('frame').getBoundingClientRect();
+  let tx = e.clientX - fr.left + 14, ty = e.clientY - fr.top + 14;
+  if (tx + 250 > fr.width) tx -= 270;
+  tip.style.left = tx + 'px'; tip.style.top = ty + 'px';
+});
+map.addEventListener('pointerleave', () => { hover = null; tip.hidden = true; draw(); });
+
+$('legend').innerHTML =
+  ['b', 's', 'm'].map(f => `<span><svg width="16" height="14" viewBox="-8 -7 16 14"><path d="M0,6 L-6,-4 L6,-4Z" fill="var(${FAMVAR[f]})"/></svg>${FAMNAME[f]}</span>`).join('') +
+  `<span><svg width="16" height="14" viewBox="-8 -7 16 14"><path d="M0,6 L-6,-4 L6,-4Z" fill="none" stroke="var(--off)" stroke-width="1.4"/></svg>ran earlier, not this month</span>` +
+  `<span><svg width="16" height="14" viewBox="-8 -8 16 16"><path d="M0,-7 L2,-2 7,-2 3,1 4.5,6.5 0,3.5 -4.5,6.5 -3,1 -7,-2 -2,-2Z" fill="#c8102e"/></svg>summit</span>`;
+
+window.addEventListener('resize', () => { sizeMap(); draw(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+sizeMap(); draw();
+</script>

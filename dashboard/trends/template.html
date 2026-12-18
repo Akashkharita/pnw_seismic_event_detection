@@ -1,0 +1,724 @@
+<title>Rainier Event Trends</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column of instrument-panel sections; charts span the column, waveform cards in a wrapping grid */
+:root {
+  --bg: #f5f7f8; --panel: #ffffff; --ink: #1a2228; --ink2: #4a5761; --muted: #74818b; --rule: #dde3e7; --grid: #e9edf0;
+  --eq: #3B6FB6; --px: #C47A30; --su: #2E9E7A; --baker: #B3367A;
+  --trace: #1a2228; --spec-lo: #f5f7f8; --spec-hi: #0f2f52;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161a; --panel: #182026; --ink: #e6ecef; --ink2: #b3bfc7; --muted: #8796a0; --rule: #2a353d; --grid: #222c33;
+  --eq: #5F8CD3; --px: #C47A30; --su: #2F9A78; --baker: #D46AA8;
+  --trace: #dfe7eb; --spec-lo: #182026; --spec-hi: #9fd3ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161a; --panel: #182026; --ink: #e6ecef; --ink2: #b3bfc7; --muted: #8796a0; --rule: #2a353d; --grid: #222c33;
+  --eq: #5F8CD3; --px: #C47A30; --su: #2F9A78; --baker: #D46AA8;
+  --trace: #dfe7eb; --spec-lo: #182026; --spec-hi: #9fd3ff; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: 0.005em; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; line-height: 1.05; }
+h2 { font-size: 24px; font-weight: 600; }
+h3 { font-size: 17px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mono, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+header { display: grid; gap: 14px; }
+.lede { font-size: 18px; color: var(--ink2); }
+.headline { border-left: 3px solid var(--baker); padding: 4px 0 4px 16px; display: grid; gap: 6px; max-width: 80ch; }
+.headline p { max-width: none; }
+section { display: grid; gap: 16px; min-width: 0; }
+.sec-head { display: grid; gap: 6px; }
+.sec-head p { color: var(--ink2); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; display: grid; gap: 4px; }
+.tile .big { font-family: var(--f-display); font-size: 40px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile .lab { font-size: 13px; color: var(--ink2); }
+.tile .sub { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.tile.bad .big { color: var(--baker); }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; min-width: 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 5px; overflow: hidden; }
+.seg button { font: 500 13px var(--f-body); background: transparent; color: var(--ink2); border: 0; padding: 6px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:focus-visible, .chip:focus-visible { outline: 2px solid var(--eq); outline-offset: 2px; }
+.ctl-lab { font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.chart { width: 100%; overflow-x: auto; }
+svg text { font-family: var(--f-body); fill: var(--ink2); font-size: 12px; }
+svg .t-ink { fill: var(--ink); }
+svg .t-mono { font-family: var(--f-mono); font-size: 11px; }
+.groups { display: grid; gap: 22px; }
+.group { display: grid; gap: 10px; }
+.group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.group-head .tag { font-family: var(--f-mono); font-size: 11px; padding: 2px 7px; border-radius: 4px; border: 1px solid currentColor; }
+.group-head p { font-size: 14px; color: var(--ink2); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 10px; display: grid; gap: 6px; min-width: 0; }
+.card canvas { width: 100%; display: block; }
+.card .meta { display: flex; justify-content: space-between; gap: 8px; font-family: var(--f-mono); font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+.card .meta b { color: var(--ink); font-weight: 500; }
+.probs { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center; font-family: var(--f-mono); font-size: 11px; color: var(--ink2); }
+.probs .bar { height: 6px; border-radius: 3px; background: var(--grid); position: relative; overflow: hidden; }
+.probs .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+.axis-note { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.finding { display: grid; gap: 8px; }
+.finding ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 80ch; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th { font-weight: 600; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+td.num { text-align: right; }
+.chip { display: inline-block; font-family: var(--f-mono); font-size: 12px; padding: 1px 8px; border-radius: 10px; color: var(--ink); border: 1px solid var(--rule); }
+.chip.su { border-color: var(--su); } .chip.px { border-color: var(--px); } .chip.eq { border-color: var(--eq); }
+.chip .d { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+.notes { font-size: 14px; color: var(--ink2); display: grid; gap: 8px; }
+.notes ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 90ch; }
+.tip { position: fixed; pointer-events: none; z-index: 20; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 5px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); max-width: 260px; }
+.tip .k { font-family: var(--f-mono); font-size: 12px; color: var(--ink2); }
+details summary { cursor: pointer; color: var(--ink2); font-size: 14px; }
+.flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; counter-reset: st; }
+.flow li { position: relative; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; }
+.flow li + li::before { content: "→"; position: absolute; left: -19px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; }
+.flow .n { font-family: var(--f-mono); font-size: 11px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.flow .h { font-family: var(--f-display); font-weight: 600; font-size: 17px; }
+.flow .f { font-family: var(--f-mono); font-size: 12px; color: var(--ink2); }
+.flow .v { font-family: var(--f-mono); font-size: 13px; color: var(--ink); border-top: 1px solid var(--rule); padding-top: 6px; margin-top: 2px; }
+.flow .d { font-size: 13px; color: var(--ink2); }
+@media (max-width: 760px) { .flow { grid-template-columns: 1fr; gap: 18px; } .flow li + li::before { content: "↓"; left: 50%; top: -17px; transform: translateX(-50%); } }
+.term-card { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: var(--muted); } }
+</style>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Mount Rainier catalog 2010–2025 · trend analysis · updated 12 Nov 2026</div>
+    <h1>Rainier Event Trends</h1>
+    <p class="lede">Before relating event counts to glaciers, snow and ice loss, we separate a real change in the event rate from changes in the instruments: more stations, new sensors, drifting sizes and faulty stations.</p>
+    <div class="headline">
+      <p><b>No significant change in surface events since 2010: ×<span id="hl-clean"></span> over 15 years</b> (90% range <span id="hl-clean-r"></span>), counted with the two sensors that never changed (RCS, LO2).</p>
+      <p><b>The apparent drop after 2022 (×<span id="hl-raw"></span>, 11 Nov) was measurement:</b> events the classifier had been trained on (pre-2021 years only), days when LO2 had 1–2 Hz noise, and three bad RCS months in winter 2024–25. Removing them explains the step.</p>
+      <p><b>No signal by side of the volcano or season.</b> An apparent north/west fall and south/summit rise came from stations dropping in and out (STAR, RVC); with a constant station set it is gone. Only small events still decline (×0.75), which looks like a leftover measurement effect.</p>
+      <p><b>Reading:</b> within the uncertainty, the su rate is flat. A change smaller than about 30% overall, or about 2× on one side, cannot be ruled out.</p>
+    </div>
+  </header>
+
+  <section aria-labelledby="s-clean">
+    <div class="sec-head">
+      <h2 id="s-clean">Latest · The post-2022 drop was measurement (12 Nov)</h2>
+      <p>The RCS+LO2 count (below) fell after 2022. Each known measurement effect is removed in turn, and the count is redone. Then the cleaned count is split by event size, side of the volcano and season.</p>
+    </div>
+    <div class="two">
+      <div class="panel finding"><h3>1 · su per day, before and after cleaning</h3><div class="chart" id="ch-clean"></div>
+        <p class="axis-note">RCS+LO2 su per usable day. "as is": the 11 Nov count. "cleaned": without classifier-training events, noisy LO2 days and bad RCS months (days removed from the denominator too).</p></div>
+      <div class="panel table-wrap finding"><h3>2 · What each step removes</h3><table id="t-budget"></table>
+        <p class="axis-note">Steps are cumulative. 15-year factor with its 90% range (bootstrap over years). Source: src/trends/su_budget.py. Ledger C55.</p></div>
+    </div>
+    <div class="panel notes" style="margin-top:12px"><h3>The three effects, in one line each</h3><ul>
+      <li><b>Training events.</b> The classifier (v13) was trained on PNSN events up to 2020 and tested on 2021 on. Events it had seen are labelled su more reliably, so early years look richer.</li>
+      <li><b>LO2 hum.</b> On some days LO2 records 1–2 Hz noise (episodes in 2018, 2020, 2022 and 2024; 20–43% of days from 2019). The classifier then calls su "px".</li>
+      <li><b>RCS, Nov 2024 – Jan 2025.</b> In these months v13 agrees with the detector's su call at RCS only 63% of the time (88% normally).</li>
+    </ul></div>
+    <div class="panel table-wrap" style="margin-top:12px"><h3 style="margin-bottom:8px">3 · Cleaned count, split up: is there a signal anywhere?</h3><table id="t-split"></table>
+      <p class="axis-note">★ = 90% range excludes no change. Side: azimuth from the summit, 1.5–9 km out; summit &lt; 1.5 km; far &gt; 9 km. "2010 stations" = located with the ten stations of 2010, whose availability changes (STAR, RVC, PANH, LON gaps). "constant set" = located with six stations up throughout (OBSR, FMW, LO2, RCM, RCS, RER), counted only on days all six were up. PNSN su cannot check locations: about 40% of them sit on five placeholder points. Sources: src/trends/su_subsets.py, loc_stability.py. Ledger C56, C57.</p></div>
+  </section>
+
+  <section aria-labelledby="s-pair">
+    <div class="sec-head">
+      <h2 id="s-pair">Count with the two sensors that never changed</h2>
+      <p class="axis-note" style="color:var(--baker)">The ×0.67 decline here is superseded on 12 Nov: it was measurement (see Latest).</p>
+      <p>RCS (2.9 km from the summit) and LO2 (Longmire, 11.5 km) ran the same single-component sensor from 2010 to 2025. An event counts when both detected it, on days both were usable after station QC. Labels come from those two stations only, and size from the LO2 amplitude, which keeps the same offset to PNSN magnitudes every year.</p>
+    </div>
+    <div class="two">
+      <div class="panel finding"><h3>1 · Why not the 3-of-4 rule: new sensors</h3><div class="chart" id="ch-sens"></div>
+        <p class="axis-note">Share of PNSN earthquakes (M 0.5–1, within 20 km) with a detection at each old site, minus the chance share 10 min earlier. FMW steps up in 2019 and RER in 2023, after their upgrades; RCS stays flat (its high chance level is subtracted). Longmire = LON or LO2.</p></div>
+      <div class="panel finding"><h3>2 · Why not S: the size drifts</h3><div class="chart" id="ch-drift"></div>
+        <p class="axis-note">For PNSN earthquakes within 20 km: our S minus the S their PNSN magnitude implies, and the LO2 offset (PNSN M − 0.84 log amplitude, minus its mean). S rises about 0.4 log units (2.5×) by 2019 because it is a median over a growing station set; LO2 stays within ±0.08.</p></div>
+    </div>
+    <div class="two" style="margin-top:12px">
+      <div class="panel finding"><h3>3 · su per day, two counts</h3><div class="chart" id="ch-pair-su"></div>
+        <p class="axis-note">Indexed to each line's mean. "RCS+LO2": both detected, LO2 amplitude above its completeness level. "cross-check": RCS detected and LO2 recorded the event at ≥ 20 dB, whether or not LO2's detector fired. 2022 has only ~100 usable days (RCS noisy).</p></div>
+      <div class="panel finding"><h3>4 · The earthquake control</h3><div class="chart" id="ch-pair-eq"></div>
+        <p class="axis-note">Our eq above the LO2 M 1 level against PNSN M ≥ 1 within 20 km, same days, both indexed. 2025 is the swarm.</p></div>
+    </div>
+    <div class="panel table-wrap" style="margin-top:12px"><h3 style="margin-bottom:8px">15-year change factor, RCS + LO2 count (90% range from a bootstrap over years)</h3><table id="t-pair"></table>
+      <p class="axis-note">PNSN recall of these labels by era: su <span id="pair-rec-su"></span>; eq <span id="pair-rec-eq"></span>. Source: src/trends/sensitivity.py, pair_trend.py → data/trends/pair_trend.txt. Ledger claims C27–C29.</p></div>
+  </section>
+
+  <section aria-labelledby="s-net">
+    <div class="sec-head">
+      <h2 id="s-net">Which station ran when</h2>
+      <p>One row per station, one cell per month. Darker means more of the month's days were usable: data classified, at least 12 hours, and not inside a station QC bad span. Rows are ordered by start date; the number is the distance to the summit. Core sites are marked ●.</p>
+    </div>
+    <div class="panel" style="display:grid;gap:10px">
+      <div class="legend" id="leg-heat"></div>
+      <div class="chart" id="ch-heat"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-raw">
+    <div class="sec-head">
+      <h2 id="s-raw">Stations and raw event counts move together</h2>
+      <p>Top: mean number of usable stations per day. Below: catalog events per month by final label, all stations. The steps line up with the network expansions in Dec 2017, 2020 and Sep 2022.</p>
+    </div>
+    <div class="panel" style="display:grid;gap:4px">
+      <div class="chart" id="ch-nsta"></div>
+      <div class="chart" id="ch-raw-su"></div>
+      <div class="chart" id="ch-raw-eq"></div>
+      <div class="chart" id="ch-raw-px"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-rule">
+    <div class="sec-head">
+      <h2 id="s-rule">Count only what the old network would catalogue</h2>
+      <p class="axis-note" style="color:var(--baker)">Superseded on 10 Nov for trends: the 3-of-4 rule favours later years (FMW, RER sensor upgrades). Kept to show the method.</p>
+      <p>The catalog keeps an event when 3 stations detect it. In 2010 those 3 had to come from about 8 stations; in 2024, from 30. So new stations keep adding small events that 2010 would have missed. The fair rule: count an event only when at least 3 of the 4 old sites detected it (RCS, RER, FMW, Longmire), and only on days when all 4 were usable. The rate is per such day.</p>
+    </div>
+    <div class="panel" style="display:grid;gap:12px">
+      <div class="legend" id="leg-rule"></div>
+      <div class="two" id="ch-rule"></div>
+      <p class="axis-note">Each line is indexed to its own mean over the usable years (= 1), so raw and corrected counts share one axis. 2011 has too few days with all four sites usable.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-size">
+    <div class="sec-head">
+      <h2 id="s-size">How each event gets a size and a magnitude</h2>
+      <p class="axis-note" style="color:var(--baker)">S drifts upward as stations are added (Latest, panel 2), so cuts on S are no longer used for trends; the walk-through still explains the method.</p>
+      <p>No PNSN magnitude exists for most of our 1.5 million events, so every event gets one from its own amplitudes in five steps. The walk-through follows one real surface event: <span class="mono" id="ex-name"></span>.</p>
+    </div>
+    <ol class="flow" id="flow" aria-label="Five steps from waveform to magnitude"></ol>
+    <p class="axis-note" id="loc-note" style="max-width:110ch"></p>
+
+    <div class="panel finding">
+      <h3>Steps 1–4 · From waveforms to one number per event</h3>
+      <div class="legend" id="leg-wave"></div>
+      <div class="chart" id="ch-wave"></div>
+      <p class="axis-note" id="wave-note"></p>
+    </div>
+
+    <div class="panel finding">
+      <h3>Step 3 in detail · Station terms: how loud each station reads, per quarter</h3>
+      <div class="cards" id="ch-terms" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))"></div>
+      <p class="axis-note">A term of +1 means the station reads 10× louder than the reference for the same event, from its site, its sensor gain or its distance to where events usually are. The terms are fitted from all events with clear arrivals at 3 or more stations (SNR ≥ 10 dB), and each quarter is pinned so that LON, LO2 and FMW average to zero, because their noise level stayed flat for 15 years. A jump in a term is a sensor or gain change: it is removed before any event is sized. The ring marks the quarter of the example event.</p>
+    </div>
+
+    <div class="two">
+      <div class="panel finding"><h3>Step 5 · Calibrate S against PNSN magnitudes</h3>
+        <div class="legend" id="leg-cal"></div><div class="chart" id="ch-cal"></div>
+        <p class="axis-note" id="cal-note"></p></div>
+      <div class="panel finding"><h3>Why the current fit is too flat: distance</h3>
+        <div class="chart" id="ch-res"></div>
+        <p class="axis-note">PNSN magnitude minus our current magnitude, by distance of the earthquake from the summit (median and 16–84% range). S has no distance correction, so a distant earthquake looks small to our stations. Mixing distant and near earthquakes in one fit flattens the slope from about 0.84 to 0.50.</p></div>
+    </div>
+
+    <div class="two">
+      <div class="panel finding"><h3>Reading S as a magnitude, two calibrations</h3>
+        <div class="chart" id="ch-ruler"></div>
+        <p class="axis-note" id="ruler-note"></p></div>
+      <div class="panel finding"><h3>How many events of each size</h3>
+        <div class="chart" id="ch-hist"></div>
+        <p class="axis-note">All catalog events with a size (log count). The dashed lines are the three size cuts used in the trend counts.</p></div>
+    </div>
+
+    <div class="panel notes">
+      <h3>What this means</h3>
+      <ul id="mag-means"></ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-ctl">
+    <div class="sec-head">
+      <h2 id="s-ctl">Positive controls: can the corrected count see real change?</h2>
+      <p>A count that cannot see a season, a swarm or a heat wave cannot see a 15-year trend. All panels use the old-network rule.</p>
+    </div>
+    <div class="two">
+      <div class="panel finding"><h3>1 · Seasons</h3><div class="chart" id="ch-season"></div>
+        <p class="axis-note">su per day by calendar month. Small su peak in September (rockfall season). Larger ones (M ≳ 0.8) peak in December, from avalanches, snow-loading icequakes or storms, which is still to be checked.</p></div>
+      <div class="panel finding"><h3>2 · July 2025 swarm</h3><div class="chart" id="ch-swarm"></div>
+        <p class="axis-note">eq above M ≈ 0.8 per month, 2024–2025. The swarm stands out by a factor of about 14.</p></div>
+      <div class="panel finding"><h3>2 · June 2021 heat dome</h3><div class="chart" id="ch-heat2"></div>
+        <p class="axis-note" id="heat-note"></p></div>
+      <div class="panel finding"><h3>3 · Earthquake control</h3><div class="chart" id="ch-eqctl"></div>
+        <p class="axis-note">Indexed to their own means. With all-network labels: PNSN M ≥ 1 within 20 km is flat; ours rises 2.6×, so this control half-passes. The share of those PNSN earthquakes the old rule catches rises from 0.72 to 0.95. With old-site labels it passes (step 3, below).</p></div>
+    </div>
+    <div class="panel table-wrap" style="margin-top:4px"><h3 style="margin-bottom:8px">2 · ESEC events at Rainier: size of the matching catalog event</h3><table id="t-esec"></table></div>
+  </section>
+
+  <section aria-labelledby="s-old">
+    <div class="sec-head">
+      <h2 id="s-old">Step 3 · Labels from the old sites only</h2>
+      <p class="axis-note" style="color:var(--baker)">Superseded on 10 Nov: these counts use the 3-of-4 rule and S cuts. See Latest.</p>
+      <p>The labels also drifted with the network: the vote used every station, and two old sites changed sensors (FMW became 3-component in 2018, RER in 2022, and the classifier leans px on 3-component input). Each of the 139k old-rule events was relabelled from UW.RCS, RER, FMW and LO2 only, with the vertical channel only, so the input is the same in every year. On days before the sensor changes this reproduces the original probabilities exactly.</p>
+    </div>
+    <div class="panel table-wrap"><h3 style="margin-bottom:8px">Recall against PNSN labels, per era: all-network label → old-site label</h3><table id="t-acc"></table>
+      <p class="axis-note">PNSN eq within 20 km; PNSN px are mostly distant quarry blasts. su and eq recall hold steady across eras with the old-site labels. px recall rises from 0.56 to 0.73, which explains part of the px rise.</p></div>
+    <div class="two" style="margin-top:12px">
+      <div class="panel finding"><h3>su per year, two labellings</h3><div class="chart" id="ch-old-su"></div>
+        <p class="axis-note">Old-rule su, indexed to each line's own mean. Old-site labels, all sizes and M ≥ 0.8, against the all-network labels.</p></div>
+      <div class="panel finding"><h3>Earthquake control, now passing</h3><div class="chart" id="ch-old-eq"></div>
+        <p class="axis-note">Our eq (old-site labels, M ≥ 0.8) and PNSN M ≥ 1 within 20 km, both indexed. Both rise about 1.7× over 15 years, mostly because of the 2025 swarm; without 2025, ×1.3 and ×1.1.</p></div>
+    </div>
+    <div class="panel table-wrap" style="margin-top:12px"><h3 style="margin-bottom:8px">15-year change factor, old-site labels (90% range from a bootstrap over years)</h3><table id="t-fac"></table></div>
+  </section>
+
+  <section aria-labelledby="s-cover">
+    <div class="sec-head">
+      <h2 id="s-cover">Old-site coverage</h2>
+      <p>Share of each year's days on which the site was usable. The corrected rate uses only days on which all four were. 2011, 2012 and 2022 are thin.</p>
+    </div>
+    <div class="panel table-wrap"><table id="t-cover"></table></div>
+  </section>
+
+  <section aria-labelledby="s-next">
+    <h2 id="s-next">Caveats and next steps</h2>
+    <div class="notes"><ul>
+      <li><b>Label drift, fixed in step 3.</b> With all-network labels, the su share of old-rule events fell from 0.72 (2018) to 0.46 (2024) and our eq rose 2.6×. With old-site Z-only labels, recall against PNSN holds steady across eras and our eq follow PNSN.</li>
+      <li><b>Year-to-year swings dominate.</b> Larger su vary up to 5× between years, so a 15-year trend smaller than about 2× cannot be resolved with 15 points. Explaining the swings (snow, temperature, glacier activity) is more promising than a single trend line.</li>
+      <li><b>Glaciers may differ.</b> Rises on some glaciers can cancel falls on others. Next: split the counts by sector around the summit, with locations from the old sites only.</li>
+      <li><b>Sensitivity drift:</b> the old rule catches 72% of PNSN M ≥ 1 earthquakes within 20 km in 2010 and 95% in 2023–24, so later years are favoured by up to about 1.3×.</li>
+      <li><b>The old sites see what is near them.</b> RCS is 2.9 km from the summit; RER, FMW and Longmire are 7–12 km. Distant flows such as the 2015 and 2023 debris flows reach only 1 old site, so the rule misses them even though they are large.</li>
+      <li><b>Next:</b> counts by sector (glacier groups), checking the December peak against wind and snowfall, then event types and the link to climate.</li>
+    </ul>
+    <p class="mono" style="font-size:12px;color:var(--muted)">Source: src/trends/station_history.py, gather_amps.py, sizes.py, magnitude_explain.py, old_labels.py, old_trend.py → data/trends, /data/wsd01/ak287/trends · page data: dashboard/trends/build.py</p></div>
+  </section>
+</div>
+<div class="tip" id="tip" hidden></div>
+<script>
+const D = /*DATA*/null;
+const CL = ["su", "eq", "px"], CLN = {su: "surface events", eq: "earthquakes", px: "explosions"};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim();
+const el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a)) e.setAttribute(x, v); k.forEach(c => e.append(c)); return e; };
+const sv = (t, a = {}) => { const e = document.createElementNS("http://www.w3.org/2000/svg", t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
+const txt = (s, x, y, str, a = {}) => { const t = sv("text", {x, y, ...a}); t.textContent = str; s.append(t); return t; };
+const tip = document.getElementById("tip");
+function showTip(ev, html) { tip.innerHTML = html; tip.hidden = false; const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 14, y = ev.clientY + 14; if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px"; }
+const hideTip = () => tip.hidden = true;
+const fmtN = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(Math.round(n));
+const M = D.months, NM = M.length, CORE_NS = {"UW.RCS": 1, "UW.RER": 1, "UW.FMW": 1, "UW.LO2": 1, "UW.LON": 1};
+const EXP = [["2017-12", "PR01–05"], ["2020-09", "KAUT, PARA, GTWY…"], ["2022-09", "7 new CC sites"]];
+function rgb(c) { const d = document.createElement("canvas").getContext("2d"); d.fillStyle = c; const h = d.fillStyle; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+
+function heat() {
+  const box = document.getElementById("ch-heat"); box.innerHTML = "";
+  const W = Math.max(box.clientWidth, 720), lab = 128, rh = 13, top = 22, H = top + D.stations.length * rh + 4, cw = (W - lab) / NM;
+  const cv = el("canvas", {role: "img", "aria-label": "Usable share per station and month"}); const dpr = devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; box.append(cv);
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const lo = rgb(css("grid")), hi = rgb(css("spec-hi"));
+  g.font = "11px " + css("f-mono"); g.textBaseline = "middle";
+  for (let y = 2010; y <= 2025; y++) { const x = lab + (y - 2010) * 12 * cw; g.fillStyle = css("muted"); g.fillText(String(y).slice(y % 5 ? 2 : 0), x + 2, 10);
+    g.strokeStyle = css("rule"); g.beginPath(); g.moveTo(x, top - 4); g.lineTo(x, H); g.stroke(); }
+  D.stations.forEach((s, i) => { const y = top + i * rh;
+    g.fillStyle = CORE_NS[s.ns] ? css("ink") : css("ink2"); g.fillText((CORE_NS[s.ns] ? "● " : "  ") + s.ns, 0, y + rh / 2);
+    g.fillStyle = css("muted"); g.textAlign = "right"; g.fillText(s.d_km == null ? "" : s.d_km.toFixed(0), lab - 6, y + rh / 2); g.textAlign = "left";
+    s.share.forEach((v, j) => { if (v <= 0) return; const c = mix(lo, hi, 0.25 + 0.75 * v); g.fillStyle = `rgb(${c})`; g.fillRect(lab + j * cw, y + 1, Math.max(cw - 0.4, 0.6), rh - 2); }); });
+  EXP.forEach(([m]) => { const j = M.indexOf(m); const x = lab + j * cw; g.strokeStyle = css("baker"); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, top - 4); g.lineTo(x, H); g.stroke(); g.setLineDash([]); });
+  cv.addEventListener("mousemove", e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, i = Math.floor((y - top) / rh), j = Math.floor((x - lab) / cw);
+    if (i < 0 || i >= D.stations.length || j < 0 || j >= NM) return hideTip(); const s = D.stations[i];
+    showTip(e, `<b>${s.ns}</b> · ${M[j]}<br><span class="k">usable ${Math.round(100 * s.share[j])}% of days<br>${s.d_km == null ? "" : s.d_km + " km from the summit · "}${s.first.slice(0, 7)} – ${s.last.slice(0, 7)}</span>`); });
+  cv.addEventListener("mouseleave", hideTip);
+  const L = document.getElementById("leg-heat"); L.innerHTML = "";
+  [0, .5, 1].forEach(v => { const s = el("span"), w = el("i", {class: "sw"}); w.style.background = v ? `rgb(${mix(lo, hi, .25 + .75 * v)})` : "transparent"; w.style.border = "1px solid " + css("rule"); s.append(w, v ? `${v * 100}% of days usable` : "not running"); L.append(s); });
+  const s = el("span"), w = el("i", {class: "sw"}); w.style.background = "transparent"; w.style.borderLeft = "2px dashed " + css("baker"); s.append(w, "network expansion"); L.append(s);
+}
+
+function monthChart(id, vals, color, title, H = 120) {
+  const box = document.getElementById(id); box.innerHTML = "";
+  const W = Math.max(box.clientWidth, 720), lab = 128, top = 18, bot = 18, cw = (W - lab) / NM, mx = Math.max(...vals.filter(v => v != null)) * 1.08;
+  const y = v => top + (1 - v / mx) * (H - top - bot);
+  const s = sv("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title});
+  txt(s, 0, 13, title, {class: "t-ink"}).style.fontWeight = 600;
+  [0, .5, 1].forEach(f => { const v = mx / 1.08 * f; s.append(sv("line", {x1: lab, x2: W, y1: y(v), y2: y(v), stroke: css("grid")})); txt(s, lab - 6, y(v) + 4, fmtN(v), {"text-anchor": "end", class: "t-mono"}); });
+  for (let yr = 2010; yr <= 2025; yr += 5) txt(s, lab + (yr - 2010) * 12 * cw, H - 3, yr, {class: "t-mono"});
+  EXP.forEach(([m]) => { const x = lab + M.indexOf(m) * cw; s.append(sv("line", {x1: x, x2: x, y1: top, y2: H - bot, stroke: css("baker"), "stroke-dasharray": "3 3"})); });
+  vals.forEach((v, j) => { if (!v) return; s.append(sv("rect", {x: lab + j * cw + 0.3, y: y(v), width: Math.max(cw - 0.6, 0.6), height: H - bot - y(v), fill: color})); });
+  const cross = sv("line", {y1: top, y2: H - bot, stroke: css("muted")}); cross.style.display = "none"; s.append(cross);
+  const hit = sv("rect", {x: lab, y: top, width: W - lab, height: H - top - bot, fill: "transparent"});
+  hit.addEventListener("mousemove", e => { const r = s.getBoundingClientRect(), j = Math.max(0, Math.min(NM - 1, Math.floor((e.clientX - r.left - lab) / cw)));
+    cross.setAttribute("x1", lab + (j + .5) * cw); cross.setAttribute("x2", lab + (j + .5) * cw); cross.style.display = "";
+    showTip(e, `<b>${M[j]}</b><br><span class="k">${title}: ${vals[j] == null ? "–" : (+vals[j]).toLocaleString()}</span>`); });
+  hit.addEventListener("mouseleave", () => { hideTip(); cross.style.display = "none"; }); s.append(hit); box.append(s);
+}
+
+function lines(div, title, xs, series, opt = {}) {
+  const W = Math.max(div.clientWidth, 300), H = opt.H || 230, l = 44, r = 92, t = 26, b = 22;
+  const all = series.flatMap(q => q.vals.filter(v => v != null)), ymax = opt.ymax || Math.max(2, Math.ceil(Math.max(...all) * 2) / 2);
+  const x = i => l + i / (xs.length - 1) * (W - l - r), y = v => t + (1 - v / ymax) * (H - t - b);
+  const s = sv("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title});
+  txt(s, 0, 14, title, {class: "t-ink"}).style.fontWeight = 600;
+  const step = ymax > 6 ? 2 : ymax > 3 ? 1 : 0.5;
+  for (let v = 0; v <= ymax + 1e-9; v += step) { s.append(sv("line", {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: Math.abs(v - 1) < 1e-9 ? css("muted") : css("grid"), "stroke-dasharray": Math.abs(v - 1) < 1e-9 ? "2 3" : ""})); txt(s, l - 6, y(v) + 4, (opt.fmt || (q => q + "×"))(v), {"text-anchor": "end", class: "t-mono"}); }
+  xs.forEach((q, i) => { if (opt.xt ? opt.xt(q, i) : i % 5 === 0) txt(s, x(i), H - 4, q, {"text-anchor": "middle", class: "t-mono"}); });
+  const ends = [];
+  series.forEach(q => { let d = "", pen = false; q.vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + x(i) + "," + y(v); pen = true; });
+    s.append(sv("path", {d, fill: "none", stroke: q.color, "stroke-width": q.w || 2, "stroke-dasharray": q.dash || ""}));
+    if (q.dots) q.vals.forEach((v, i) => { if (v != null) s.append(sv("circle", {cx: x(i), cy: y(v), r: 3.5, fill: q.color, stroke: css("panel"), "stroke-width": 2})); });
+    const li = q.vals.map((v, i) => [v, i]).filter(p => p[0] != null).pop(); if (li) ends.push({q, y: y(li[0])}); });
+  ends.sort((p, q) => p.y - q.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+  ends.forEach(({q, y: yy}) => txt(s, W - r + 6, yy + 4, q.name, {class: "t-mono t-ink"}));
+  const cross = sv("line", {y1: t, y2: H - b, stroke: css("muted"), "stroke-dasharray": "2 3"}); cross.style.display = "none"; s.append(cross);
+  const hit = sv("rect", {x: l, y: t, width: W - l - r, height: H - t - b, fill: "transparent"});
+  hit.addEventListener("mousemove", e => { const rr = s.getBoundingClientRect(), i = Math.max(0, Math.min(xs.length - 1, Math.round((e.clientX - rr.left - l) / (W - l - r) * (xs.length - 1))));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.style.display = "";
+    showTip(e, `<b>${xs[i]}</b><br>` + series.map(q => `<span class="k">${q.name}: ${q.vals[i] == null ? "–" : (q.tipv ? q.tipv(i) : q.vals[i].toFixed(2) + "×")}</span>`).join("<br>")); });
+  hit.addEventListener("mouseleave", () => { hideTip(); cross.style.display = "none"; }); s.append(hit); div.append(s);
+}
+function bars(div, title, xs, vals, color, opt = {}) {
+  const W = Math.max(div.clientWidth, 300), H = opt.H || 200, l = 40, r = 10, t = 26, b = 22, mx = Math.max(...vals, opt.ref || 0) * 1.1 || 1;
+  const bw = (W - l - r) / xs.length, y = v => t + (1 - v / mx) * (H - t - b);
+  const s = sv("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title});
+  txt(s, 0, 14, title, {class: "t-ink"}).style.fontWeight = 600;
+  [0, mx / 1.1 / 2, mx / 1.1].forEach(v => { s.append(sv("line", {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: css("grid")})); txt(s, l - 6, y(v) + 4, v >= 10 ? Math.round(v) : v.toFixed(1), {"text-anchor": "end", class: "t-mono"}); });
+  if (opt.ref != null) { s.append(sv("line", {x1: l, x2: W - r, y1: y(opt.ref), y2: y(opt.ref), stroke: css("muted"), "stroke-dasharray": "3 3"})); txt(s, W - r, y(opt.ref) - 4, opt.refLab, {"text-anchor": "end", class: "t-mono"}); }
+  vals.forEach((v, i) => { const hl = opt.hl && opt.hl(i); const rc = sv("rect", {x: l + i * bw + 1, y: y(v), width: Math.max(bw - 2, 1), height: Math.max(H - b - y(v), 0), rx: Math.min(3, bw / 3), fill: hl ? css("baker") : color});
+    rc.addEventListener("mousemove", e => showTip(e, `<b>${xs[i]}</b><br><span class="k">${opt.unit ? v + " " + opt.unit : v}</span>`)); rc.addEventListener("mouseleave", hideTip); s.append(rc);
+    if (opt.xt ? opt.xt(xs[i], i) : true) txt(s, l + (i + .5) * bw, H - 6, opt.xl ? opt.xl(xs[i], i) : xs[i], {"text-anchor": "middle", class: "t-mono"}); });
+  div.append(s);
+}
+const Z = D.sizes, YRS = D.yearly.map(r => r.year);
+const idx = a => { const v = a.filter(q => q != null), m = v.reduce((p, q) => p + q, 0) / v.length; return a.map(q => q == null ? null : q / m); };
+function rule() {
+  const L = document.getElementById("leg-rule"); L.innerHTML = "";
+  const CUTS = [["None", "any size", "ink2", "1 3"], ["-6.85", "M ≥ 0.7", "eq", ""], ["-6.6", "M ≥ 0.8", "su", ""], ["-6.35", "M ≥ 1.0", "px", ""]];
+  [["muted", "raw catalog", "4 3"]].concat(CUTS.map(c => [c[2], c[1], c[3]])).forEach(([c, t, d]) => { const s = el("span"); const w = sv("svg", {width: 22, height: 10}); w.append(sv("line", {x1: 1, x2: 21, y1: 5, y2: 5, stroke: css(c), "stroke-width": 2, "stroke-dasharray": d})); s.append(w, t); L.append(s); });
+  const box = document.getElementById("ch-rule"); box.innerHTML = "";
+  [["su", "su · surface events"], ["eq", "eq · earthquakes"], ["all", "all labels together"]].forEach(([c, title]) => {
+    const div = el("div", {class: "chart"}); box.append(div);
+    const raw = c === "all" ? YRS.map(y => Z.raw_rate.su[y] + Z.raw_rate.eq[y] + Z.raw_rate.px[y]) : YRS.map(y => Z.raw_rate[c][y]);
+    const ser = [{name: "raw", vals: idx(raw), color: css("muted"), dash: "4 3", tipv: i => raw[i] + "/day (" + idx(raw)[i].toFixed(2) + "×)"}];
+    CUTS.forEach(([k, n, col, d]) => { const v = YRS.map(y => Z.old[k][c][y]); const iv = idx(v); ser.push({name: n, vals: iv, color: css(col), dash: d, tipv: i => v[i] == null ? "–" : v[i].toFixed(2) + "/day (" + iv[i].toFixed(2) + "×)"}); });
+    lines(div, title, YRS, ser, {xt: (q, i) => [2010, 2015, 2020, 2025].includes(q), ymax: 3});
+  });
+}
+const G = D.mag;
+const f2 = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+const umps = a => { const u = a * 1e6; return (u >= 10 ? u.toFixed(0) : u >= 1 ? u.toFixed(1) : u.toFixed(2)) + " µm/s"; };
+const fac = c => { const v = Math.pow(10, c); return v >= 10 ? v.toFixed(0) + "×" : v >= 1 ? v.toFixed(1) + "×" : v.toFixed(v >= 0.1 ? 2 : 3) + "×"; };
+function legendItems(id, items) { const L = document.getElementById(id); L.innerHTML = "";
+  items.forEach(([kind, col, t, extra]) => { const s = el("span"), w = sv("svg", {width: 22, height: 12});
+    if (kind === "line") w.append(sv("line", {x1: 1, x2: 21, y1: 6, y2: 6, stroke: col, "stroke-width": 2, "stroke-dasharray": extra || ""}));
+    else if (kind === "ring") w.append(sv("circle", {cx: 11, cy: 6, r: 4.5, fill: "none", stroke: col, "stroke-width": 1.5}));
+    else if (kind === "band") w.append(sv("rect", {x: 1, y: 1, width: 20, height: 10, rx: 2, fill: col}));
+    else w.append(sv("circle", {cx: 11, cy: 6, r: 4.5, fill: col, "fill-opacity": extra || 1}));
+    s.append(w, t); L.append(s); }); }
+
+function magFlow() {
+  const X = G.example, st = X.stations.filter(q => q.used), k = st.reduce((p, q) => (q.c > p.c ? q : p)), near = G.cal.near;
+  document.getElementById("ex-name").textContent = `${X.tref.replace("T", " ")} UTC, labelled su, PNSN ${X.pnsn}, ${X.r_summit} km from the summit`;
+  const N = [["Record", "Vertical ground velocity, filtered to 1–20 Hz, at every station that detected the event.", `${X.stations.length} stations, ${Math.min(...X.stations.map(q => q.d_ev))}–${Math.max(...X.stations.map(q => q.d_ev))} km from the event`],
+    ["Peak", "log10 of the largest velocity between 20 s before and 60 s after the catalog time.", `${k.ns.slice(3)}: ${umps(k.amp)} → ${f2(k.la)}`],
+    ["Correct", "Subtract the station term c of that station and quarter: how loud the station reads.", `${k.ns.slice(3)} reads ${fac(k.c)} loud: ${f2(k.la)} − ${k.c.toFixed(2)} = ${f2(k.corr)}`],
+    ["Median", "S = the median over stations with SNR ≥ 6 dB (at least 2). The amplitude a typical station records.", `S = ${f2(X.S)} from ${st.length} stations`],
+    ["Magnitude", `M = ${G.a.toFixed(2)} + ${G.b.toFixed(2)} × S, fitted to ${G.cal.n.toLocaleString()} PNSN earthquakes.`, `M ${X.M.toFixed(2)} now · ${X.M_near.toFixed(2)} with the near-summit fit`]];
+  document.getElementById("loc-note").textContent = `Where the event is: our own location, from first-arrival picks at ${X.loc_n_sta} stations (method a4 of src/locate), ${X.r_summit} km from the summit. Its bootstrap 90% radius is ${X.u90} km; calibrated against PNSN analyst locations of surface events (×${X.k90.toFixed(2)}) that is about ${(X.u90 * X.k90).toFixed(0)} km. The PNSN analyst location is ${X.pnsn_r_summit} km from the summit, ${X.d_pnsn} km from ours, inside that radius. The size S does not use the location at all: the station distances on this page are only for reading the figure.`;
+  const F = document.getElementById("flow"); F.innerHTML = "";
+  N.forEach(([h, d, v], i) => F.append(el("li", {}, el("span", {class: "n"}, "Step " + (i + 1)), el("span", {class: "h"}, h), el("span", {class: "d"}, d), el("span", {class: "v"}, v))));
+}
+
+function magWave() {
+  const X = G.example, box = document.getElementById("ch-wave"); box.innerHTML = "";
+  legendItems("leg-wave", [["band", css("grid"), "window where the peak is measured"], ["dot", css("baker"), "peak"], ["ring", css("muted"), "measured log10 peak"], ["dot", css("su"), "after the station term"], ["line", css("muted"), "median before correction", "3 3"], ["line", css("ink"), "S = median after correction"]]);
+  const W = Math.max(box.clientWidth, 660), lab = 118, dotW = Math.min(300, Math.round(W * 0.34)), pk = 74, gap = 22;
+  const rh = 32, top = 40, n = X.stations.length, H = top + n * rh + 34;
+  const tx0 = lab, tx1 = W - dotW - gap - pk, t0 = X.t0, t1 = X.t0 + X.dt * X.stations[0].tmax.length;
+  const tx = t => tx0 + (t - t0) / (t1 - t0) * (tx1 - tx0);
+  const dx0 = W - dotW + 6, dx1 = W - 8, L0 = -7.6, L1 = -4.4, dxx = v => dx0 + (v - L0) / (L1 - L0) * (dx1 - dx0);
+  const s = sv("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Waveforms, peaks and corrected amplitudes of the example event"});
+  txt(s, tx0, 14, "1 · vertical velocity, 1–20 Hz, each trace scaled to its own peak", {class: "t-ink"}).style.fontWeight = 600;
+  txt(s, tx1 + 8, 14, "2 · peak", {class: "t-ink"}).style.fontWeight = 600;
+  txt(s, dx0, 14, "3–4 · log10 peak (m/s), corrected, median", {class: "t-ink"}).style.fontWeight = 600;
+  s.append(sv("rect", {x: tx(-20), y: top - 6, width: tx(60) - tx(-20), height: n * rh + 6, fill: css("grid"), "fill-opacity": .7}));
+  [-20, 0, 20, 40, 60].forEach(t => { s.append(sv("line", {x1: tx(t), x2: tx(t), y1: top + n * rh, y2: top + n * rh + 4, stroke: css("muted")})); txt(s, tx(t), top + n * rh + 16, t, {"text-anchor": "middle", class: "t-mono"}); });
+  txt(s, (tx0 + tx1) / 2, H - 4, "seconds after the catalog time", {"text-anchor": "middle", class: "t-mono"});
+  [-7, -6, -5].forEach(v => { s.append(sv("line", {x1: dxx(v), x2: dxx(v), y1: top - 6, y2: top + n * rh, stroke: css("grid")})); txt(s, dxx(v), top + n * rh + 16, "−" + Math.abs(v), {"text-anchor": "middle", class: "t-mono"}); });
+  txt(s, (dx0 + dx1) / 2, H - 4, "log10 m/s", {"text-anchor": "middle", class: "t-mono"});
+  const used = X.stations.filter(q => q.used), med = a => { const v = a.slice().sort((p, q) => p - q), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  const rawMed = med(used.map(q => q.la));
+  s.append(sv("line", {x1: dxx(rawMed), x2: dxx(rawMed), y1: top - 10, y2: top + n * rh, stroke: css("muted"), "stroke-width": 1.5, "stroke-dasharray": "3 3"}));
+  s.append(sv("line", {x1: dxx(X.S), x2: dxx(X.S), y1: top - 10, y2: top + n * rh, stroke: css("ink"), "stroke-width": 2}));
+  txt(s, dxx(X.S) - 4, top - 14, "S " + f2(X.S), {"text-anchor": "end", class: "t-mono t-ink"});
+  txt(s, dxx(rawMed) + 4, top - 14, f2(rawMed), {class: "t-mono"});
+  X.stations.forEach((q, i) => {
+    const yc = top + i * rh + rh / 2, amp = rh * 0.42, g = sv("g");
+    txt(g, 0, yc - 2, q.ns, {class: "t-mono t-ink"}); txt(g, 0, yc + 11, q.d_ev + " km · " + q.snr.toFixed(0) + " dB", {class: "t-mono"});
+    const K = 3, mxs = [], mns = [];                                   // 0.6 s bins, so single-cycle peaks stay visible
+    for (let j = 0; j < q.tmax.length; j += K) { mxs.push(Math.max(...q.tmax.slice(j, j + K))); mns.push(Math.min(...q.tmin.slice(j, j + K))); }
+    q = {...q, tmax: mxs, tmin: mns};
+    const peak = Math.max(...q.tmax, ...q.tmin.map(v => -v)) || 1, xs = q.tmax.map((_, j) => tx(t0 + (j + .5) * X.dt * K));
+    const d = "M" + xs.map((xv, j) => `${xv.toFixed(1)},${(yc - q.tmax[j] / peak * amp).toFixed(1)}`).join("L") + "L" + xs.map((xv, j) => [xv, j]).reverse().map(([xv, j]) => `${xv.toFixed(1)},${(yc - q.tmin[j] / peak * amp).toFixed(1)}`).join("L") + "Z";
+    g.append(sv("path", {d, fill: css("trace"), "fill-opacity": q.used ? .85 : .35, stroke: "none"}));
+    let jm = 0; q.tmax.forEach((v, j) => { if (Math.max(v, -q.tmin[j]) > Math.max(q.tmax[jm], -q.tmin[jm])) jm = j; });
+    const up = q.tmax[jm] >= -q.tmin[jm];
+    g.append(sv("circle", {cx: xs[jm], cy: yc - (up ? q.tmax[jm] : q.tmin[jm]) / peak * amp, r: 4, fill: css("baker"), stroke: css("panel"), "stroke-width": 2}));
+    txt(g, tx1 + 8, yc + 4, umps(q.amp), {class: "t-mono t-ink"});
+    if (q.corr != null) g.append(sv("line", {x1: dxx(q.la), x2: dxx(q.corr), y1: yc, y2: yc, stroke: css("muted"), "stroke-width": 1.5}));
+    g.append(sv("circle", {cx: dxx(q.la), cy: yc, r: 4.5, fill: css("panel"), stroke: css("muted"), "stroke-width": 1.5}));
+    if (q.corr != null) g.append(sv("circle", {cx: dxx(q.corr), cy: yc, r: 4.5, fill: q.used ? css("su") : css("muted"), stroke: css("panel"), "stroke-width": 2}));
+    const hit = sv("rect", {x: 0, y: yc - rh / 2, width: W, height: rh, fill: "transparent"});
+    hit.addEventListener("mousemove", e => showTip(e, `<b>${q.ns}</b> · ${q.d_ev} km from the event<br><span class="k">peak ${umps(q.amp)} → log10 ${f2(q.la)}<br>SNR ${q.snr.toFixed(1)} dB${q.used ? "" : " (not used)"}<br>station term ${q.c == null ? "–" : (q.c >= 0 ? "+" : "") + q.c.toFixed(2) + " (reads " + fac(q.c) + ")"}<br>corrected ${q.corr == null ? "–" : f2(q.corr)}</span>`));
+    hit.addEventListener("mouseleave", hideTip); g.append(hit); s.append(g); });
+  box.append(s);
+  const lo = used.reduce((p, q) => q.corr < p.corr ? q : p), hi = used.reduce((p, q) => q.corr > p.corr ? q : p);
+  document.getElementById("wave-note").textContent = `One row per station, nearest first. The station terms pull the measured peaks (○) together (●): their spread shrinks from ${(Math.max(...used.map(q => q.la)) - Math.min(...used.map(q => q.la))).toFixed(1)} to ${(hi.corr - lo.corr).toFixed(1)} log units. What is left is mostly distance: ${hi.ns} at ${hi.d_ev} km still reads ${fac(hi.corr - lo.corr)} more than ${lo.ns} at ${lo.d_ev} km. The median ignores those extremes, so S = ${f2(X.S)}. Measured on ${X.quarter} station terms.`;
+}
+
+function magTerms() {
+  const T = G.terms, box = document.getElementById("ch-terms"), q = T.quarters, X = G.example; box.innerHTML = "";
+  const order = ["UW.LON", "UW.LO2", "UW.FMW", "UW.RCS", "UW.RER", "UW.RCM", "UW.STAR", "UW.RVC"], y0 = -3.2, y1 = 2.2, xi = q.indexOf(X.quarter);
+  order.forEach(ns => { const v = T.sta[ns]; if (!v) return;
+    const card = el("div", {class: "term-card"}); box.append(card);
+    const W = Math.max(card.clientWidth - 20, 200), H = 140, l = 48, r = 8, t = 22, b = 18;
+    const x = i => l + i / (q.length - 1) * (W - l - r), y = c => t + (1 - (c - y0) / (y1 - y0)) * (H - t - b);
+    const s = sv("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Station term of " + ns});
+    txt(s, 0, 13, ns, {class: "t-ink"}).style.fontWeight = 600;
+    if (T.anchors.includes(ns)) txt(s, W - r, 13, "anchor", {"text-anchor": "end", class: "t-mono"});
+    [-3, -2, -1, 0, 1, 2].forEach(c => { s.append(sv("line", {x1: l, x2: W - r, y1: y(c), y2: y(c), stroke: c === 0 ? css("muted") : css("grid"), "stroke-dasharray": c === 0 ? "2 3" : ""}));
+      txt(s, l - 5, y(c) + 4, {"-3": "0.001×", "-2": "0.01×", "-1": "0.1×", "0": "1×", "1": "10×", "2": "100×"}[c], {"text-anchor": "end", class: "t-mono"}); });
+    ["2010Q1", "2018Q1", "2025Q1"].forEach(k => { const i = q.indexOf(k); txt(s, x(i), H - 4, k.slice(0, 4), {"text-anchor": i === 0 ? "start" : "middle", class: "t-mono"}); });
+    let d = "", pen = false; v.forEach((c, i) => { if (c == null) { pen = false; return; } d += (pen ? "L" : "M") + x(i).toFixed(1) + "," + y(c).toFixed(1); pen = true; });
+    s.append(sv("path", {d, fill: "none", stroke: css("ink2"), "stroke-width": 2, "stroke-linejoin": "round"}));
+    v.forEach((c, i) => { if (c != null && v[i - 1] == null && v[i + 1] == null) s.append(sv("circle", {cx: x(i), cy: y(c), r: 3, fill: css("ink2")})); });   // isolated quarters
+    if (v[xi] != null) s.append(sv("circle", {cx: x(xi), cy: y(v[xi]), r: 4.5, fill: "none", stroke: css("su"), "stroke-width": 2}));
+    const cross = sv("line", {y1: t, y2: H - b, stroke: css("muted"), "stroke-dasharray": "2 3"}); cross.style.display = "none"; s.append(cross);
+    const hit = sv("rect", {x: l, y: t, width: W - l - r, height: H - t - b, fill: "transparent"});
+    hit.addEventListener("mousemove", e => { const rr = s.getBoundingClientRect(), i = Math.max(0, Math.min(q.length - 1, Math.round((e.clientX - rr.left - l) / (W - l - r) * (q.length - 1))));
+      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.style.display = "";
+      showTip(e, `<b>${ns}</b> · ${q[i]}<br><span class="k">${v[i] == null ? "no term (no clear arrivals or a bad span)" : "term " + (v[i] >= 0 ? "+" : "") + v[i].toFixed(2) + " · reads " + fac(v[i])}</span>`); });
+    hit.addEventListener("mouseleave", () => { hideTip(); cross.style.display = "none"; }); s.append(hit); card.append(s); });
+}
+
+function magCal() {
+  const C = G.cal, nr = C.near, div = document.getElementById("ch-cal"); div.innerHTML = "";
+  legendItems("leg-cal", [["dot", css("eq"), "PNSN eq within 20 km", .6], ["dot", css("muted"), "farther", .6], ["line", css("ink"), "near-summit fit"], ["line", css("ink"), "current fit (all)", "5 4"]]);
+  const W = Math.max(div.clientWidth, 300), H = 290, l = 44, r = 12, t = 12, b = 32, x0 = -8.2, x1 = -4.2, y0 = -1, y1 = 4.2;
+  const x = v => l + (v - x0) / (x1 - x0) * (W - l - r), y = v => t + (1 - (v - y0) / (y1 - y0)) * (H - t - b);
+  const s = sv("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Size S against PNSN magnitude"});
+  [-8, -7, -6, -5].forEach(v => { s.append(sv("line", {x1: x(v), x2: x(v), y1: t, y2: H - b, stroke: css("grid")})); txt(s, x(v), H - 16, "−" + Math.abs(v), {"text-anchor": "middle", class: "t-mono"}); });
+  [0, 1, 2, 3, 4].forEach(v => { s.append(sv("line", {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: css("grid")})); txt(s, l - 6, y(v) + 4, "M" + v, {"text-anchor": "end", class: "t-mono"}); });
+  txt(s, W - r, H - 2, "S (log10 m/s)", {"text-anchor": "end", class: "t-mono"});
+  const gf = sv("g", {fill: css("muted"), "fill-opacity": .28}), gn = sv("g", {fill: css("eq"), "fill-opacity": .32});
+  C.S.forEach((v, i) => { if (v < x0 || v > x1) return; (C.r[i] < 20 ? gn : gf).append(sv("circle", {cx: x(v), cy: y(Math.max(y0, Math.min(y1, C.M[i]))), r: 1.8})); });
+  s.append(gf, gn);
+  const ln = (a, bb, dash) => s.append(sv("line", {x1: x(x0), y1: y(a + bb * x0), x2: x(x1), y2: y(a + bb * x1), stroke: css("ink"), "stroke-width": 2, "stroke-dasharray": dash}));
+  ln(G.a, G.b, "5 4"); ln(nr.a, nr.b, "");
+  const ex = G.example; s.append(sv("line", {x1: x(ex.S), x2: x(ex.S), y1: t, y2: H - b, stroke: css("su"), "stroke-dasharray": "2 3"}));
+  txt(s, x(ex.S) + 4, t + 10, "example", {class: "t-mono"});
+  const cross = sv("line", {y1: t, y2: H - b, stroke: css("muted")}); cross.style.display = "none"; s.append(cross);
+  const hit = sv("rect", {x: l, y: t, width: W - l - r, height: H - t - b, fill: "transparent"});
+  hit.addEventListener("mousemove", e => { const rr = s.getBoundingClientRect(), sv_ = x0 + (e.clientX - rr.left - l) / (W - l - r) * (x1 - x0);
+    cross.setAttribute("x1", x(sv_)); cross.setAttribute("x2", x(sv_)); cross.style.display = "";
+    showTip(e, `<b>S = ${f2(sv_)}</b><br><span class="k">near-summit fit: M ${(nr.a + nr.b * sv_).toFixed(2)}<br>current fit: M ${(G.a + G.b * sv_).toFixed(2)}</span>`); });
+  hit.addEventListener("mouseleave", () => { hideTip(); cross.style.display = "none"; }); s.append(hit); div.append(s);
+  document.getElementById("cal-note").textContent = `Every PNSN earthquake that matches one of our earthquakes (${C.n.toLocaleString()}; ${C.S.length.toLocaleString()} drawn). Current fit over all of them: M = ${G.a.toFixed(2)} + ${G.b.toFixed(2)} S, typical error ±${C.mad}. Fit on the ${nr.n.toLocaleString()} within 20 km of the summit, where nearly all our events are: M = ${nr.a.toFixed(2)} + ${nr.b.toFixed(2)} S, typical error ±${nr.mad}. The slope 0.50 is not an artefact of the search range: a wider search also lands at ${C.b_free.toFixed(2)}.`;
+}
+
+function magRes() {
+  const R = G.cal.by_r, div = document.getElementById("ch-res"); div.innerHTML = "";
+  const W = Math.max(div.clientWidth, 300), H = 290, l = 44, r = 10, t = 12, b = 32, y0 = -0.8, y1 = 1.1, bw = (W - l - r) / R.length;
+  const y = v => t + (1 - (v - y0) / (y1 - y0)) * (H - t - b);
+  const s = sv("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Magnitude residual by distance from the summit"});
+  [-0.5, 0, 0.5, 1].forEach(v => { s.append(sv("line", {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: v === 0 ? css("muted") : css("grid"), "stroke-dasharray": v === 0 ? "2 3" : ""})); txt(s, l - 6, y(v) + 4, (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1), {"text-anchor": "end", class: "t-mono"}); });
+  txt(s, l + 4, y(1.0) - 4, "PNSN larger than ours", {class: "t-mono"}); txt(s, l + 4, y(-0.7) + 12, "PNSN smaller than ours", {class: "t-mono"});
+  R.forEach((q, i) => { const cx = l + (i + .5) * bw, near = +q.r.split("-")[1] <= 20, col = near ? css("eq") : css("muted");
+    s.append(sv("line", {x1: cx, x2: cx, y1: y(q.res16), y2: y(q.res84), stroke: col, "stroke-width": 2, "stroke-linecap": "round"}));
+    s.append(sv("circle", {cx, cy: y(q.res50), r: 5, fill: col, stroke: css("panel"), "stroke-width": 2}));
+    txt(s, cx, H - 16, q.r, {"text-anchor": "middle", class: "t-mono"});
+    const hit = sv("rect", {x: cx - bw / 2, y: t, width: bw, height: H - t - b, fill: "transparent"});
+    hit.addEventListener("mousemove", e => showTip(e, `<b>${q.r} km from the summit</b><br><span class="k">${q.n.toLocaleString()} earthquakes<br>median ${(q.res50 > 0 ? "+" : "") + q.res50.toFixed(2)} (16–84%: ${q.res16.toFixed(2)} to ${q.res84.toFixed(2)})</span>`));
+    hit.addEventListener("mouseleave", hideTip); s.append(hit); });
+  txt(s, W - r, H - 2, "distance from the summit (km)", {"text-anchor": "end", class: "t-mono"});
+  div.append(s);
+}
+
+function magRuler() {
+  const nr = G.cal.near, div = document.getElementById("ch-ruler"); div.innerHTML = "";
+  const W = Math.max(div.clientWidth, 300), H = 210, l = 12, r = 12, x0 = -7.4, x1 = -5.2, x = v => l + (v - x0) / (x1 - x0) * (W - l - r);
+  const s = sv("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "S read as magnitude under two calibrations"});
+  const rows = [["size S (log10 m/s)", 40, null], ["current fit, all PNSN eq", 108, [G.a, G.b]], ["near-summit fit (≤ 20 km)", 176, [nr.a, nr.b]]];
+  rows.forEach(([name, yy, ab]) => { txt(s, l, yy - 22, name, {class: "t-ink"}).style.fontWeight = 600;
+    s.append(sv("line", {x1: l, x2: W - r, y1: yy, y2: yy, stroke: css("ink2"), "stroke-width": 1.5}));
+    const ticks = ab ? [-0.5, 0, 0.25, 0.5, 0.75, 1, 1.25, 1.5].map(m => [(m - ab[0]) / ab[1], m]) : [-7.25, -7, -6.75, -6.5, -6.25, -6, -5.75, -5.5, -5.25].map(v => [v, v]);
+    ticks.forEach(([sv_, m]) => { if (sv_ < x0 || sv_ > x1) return; const major = ab ? m % 0.5 === 0 : (m * 4) % 2 === 0;
+      s.append(sv("line", {x1: x(sv_), x2: x(sv_), y1: yy, y2: yy + (major ? 8 : 5), stroke: css("ink2")}));
+      if (major) txt(s, x(sv_), yy + 20, ab ? "M" + m : "−" + Math.abs(m).toFixed(1), {"text-anchor": "middle", class: "t-mono"}); }); });
+  [["-6.85", "M ≥ 0.7"], ["-6.6", "M ≥ 0.8"], ["-6.35", "M ≥ 1.0"]].forEach(([k, n]) => { const v = +k;
+    s.append(sv("line", {x1: x(v), x2: x(v), y1: 40, y2: 176, stroke: css("su"), "stroke-width": 1.5, "stroke-dasharray": "3 3"}));
+    [[108, G.cal.cut_M[k]], [176, nr.cut_M[k]]].forEach(([yy, m]) => { s.append(sv("circle", {cx: x(v), cy: yy, r: 4, fill: css("su"), stroke: css("panel"), "stroke-width": 2})); txt(s, x(v) + 6, yy - 6, m.toFixed(2), {class: "t-mono t-ink"}); }); });
+  div.append(s);
+  document.getElementById("ruler-note").textContent = `The trend counts cut on S, so they do not depend on the calibration. Only the names of the cuts do: the cut called "M ≥ 0.8" on this page (S ≥ −6.6) is M ${G.cal.cut_M["-6.6"].toFixed(2)} under the current fit and M ${nr.cut_M["-6.6"].toFixed(2)} under the near-summit fit.`;
+}
+
+function magHist() {
+  const Hh = G.hist, hd = document.getElementById("ch-hist"); hd.innerHTML = "";
+  const E = Hh.edges.slice(0, -1).map(v => +(v + .025).toFixed(3)), keep = E.map((v, i) => v >= -7.8 && v <= -4.6 ? i : -1).filter(i => i >= 0);
+  const W = Math.max(hd.clientWidth, 300), H = 210, l = 44, r = 36, t = 12, b = 32, xa = -7.8, xb = -4.6;
+  const x = v => l + (v - xa) / (xb - xa) * (W - l - r), mx = Math.log10(Math.max(...Hh.su) * 2), y = v => t + (1 - Math.log10(Math.max(v, 1)) / mx) * (H - t - b);
+  const s = sv("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Size distribution"});
+  [1, 100, 10000, 1000000].forEach(v => { if (Math.log10(v) > mx) return; s.append(sv("line", {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: css("grid")})); txt(s, l - 6, y(v) + 4, fmtN(v), {"text-anchor": "end", class: "t-mono"}); });
+  [-7.5, -7, -6.5, -6, -5.5, -5].forEach(v => txt(s, x(v), H - 16, "−" + Math.abs(v), {"text-anchor": "middle", class: "t-mono"}));
+  [-6.85, -6.6, -6.35].forEach(v => s.append(sv("line", {x1: x(v), x2: x(v), y1: t, y2: H - b, stroke: css("muted"), "stroke-dasharray": "2 3"})));
+  ["su", "eq"].forEach(c => { s.append(sv("polyline", {points: keep.map(i => `${x(E[i]).toFixed(1)},${y(Hh[c][i]).toFixed(1)}`).join(" "), fill: "none", stroke: css(c), "stroke-width": 2}));
+    const j = Hh[c].indexOf(Math.max(...Hh[c])); txt(s, x(E[j]) + 8, y(Hh[c][j]) + (c === "su" ? -6 : 14), c === "su" ? "su · surface events" : "eq · earthquakes", {class: "t-mono t-ink"}); });
+  txt(s, W - r, H - 2, "S (log10 m/s)", {"text-anchor": "end", class: "t-mono"});
+  const cross = sv("line", {y1: t, y2: H - b, stroke: css("muted")}); cross.style.display = "none"; s.append(cross);
+  const hit = sv("rect", {x: l, y: t, width: W - l - r, height: H - t - b, fill: "transparent"});
+  hit.addEventListener("mousemove", e => { const rr = s.getBoundingClientRect(), v = xa + (e.clientX - rr.left - l) / (W - l - r) * (xb - xa), i = keep.reduce((p, q) => Math.abs(E[q] - v) < Math.abs(E[p] - v) ? q : p);
+    cross.setAttribute("x1", x(E[i])); cross.setAttribute("x2", x(E[i])); cross.style.display = "";
+    showTip(e, `<b>S ${f2(E[i])}</b> <span class="k">(M ${(G.cal.near.a + G.cal.near.b * E[i]).toFixed(2)} near-summit)</span><br><span class="k">su ${Hh.su[i].toLocaleString()} · eq ${Hh.eq[i].toLocaleString()} per 0.05 bin</span>`); });
+  hit.addEventListener("mouseleave", () => { hideTip(); cross.style.display = "none"; }); s.append(hit); hd.append(s);
+}
+
+function magMeans() {
+  const nr = G.cal.near, X = G.example;
+  const items = [
+    `<b>The counts on this page do not change.</b> Every trend cut is on S, so the calibration only renames the cuts. The cut called M ≥ 0.8 (S ≥ −6.6) is closer to <b>M ${nr.cut_M["-6.6"].toFixed(2)}</b> for events near the summit; M ≥ 0.7 is ${nr.cut_M["-6.85"].toFixed(2)} and M ≥ 1.0 is ${nr.cut_M["-6.35"].toFixed(2)}.`,
+    `<b>The current fit is too flat because of distance.</b> Half the calibration earthquakes are more than 20 km away; our stations see them as small, so the line tilts. Near the summit the slope is ${nr.b.toFixed(2)} and the error ±${nr.mad} (vs ±${G.cal.near.mad_global} with the current fit for the same earthquakes).`,
+    `<b>For surface events it is an earthquake-equivalent magnitude:</b> the size of an earthquake that would shake our stations as hard. Surface events are longer and lower in frequency, so the same peak velocity can mean a different energy. Use it to rank and cut events, not to compare energy with earthquakes.`,
+    `<b>No distance correction.</b> Within the example the corrected values still fall with distance; the median over stations keeps S stable for events near the summit, but events on the far flanks or beyond read low.`,
+    `<b>Next (proposed):</b> switch src/trends/sizes.py to the near-summit calibration and add a distance term, then relabel the cuts across the page.`];
+  document.getElementById("mag-means").innerHTML = items.map(t => `<li>${t}</li>`).join("");
+}
+function sizeCharts() { magFlow(); magWave(); magTerms(); magCal(); magRes(); magRuler(); magHist(); magMeans(); }
+function controls() {
+  const MON = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+  const sd = document.getElementById("ch-season"); sd.innerHTML = "";
+  lines(sd, "su per day by month, indexed", MON, [{name: "any size", vals: idx(Z.monthly_all), color: css("ink2"), dash: "1 3", dots: true, tipv: i => Z.monthly_all[i] + "/day"},
+    {name: "M ≥ 0.8", vals: idx(Z.monthly_cut), color: css("su"), dots: true, tipv: i => Z.monthly_cut[i] + "/day"}], {xt: () => true, ymax: 2.5, H: 210});
+  const sw = document.getElementById("ch-swarm"); sw.innerHTML = "";
+  const ks = Object.keys(Z.eq_monthly).filter(k => k >= "2024-01"), vs = ks.map(k => Z.eq_monthly[k]);
+  bars(sw, "eq above M ≈ 0.8 per month", ks, vs, css("eq"), {hl: i => ks[i] === "2025-07", xt: (q, i) => q.endsWith("-01") || q.endsWith("-07"), xl: q => q.slice(2), unit: "events"});
+  const hd = document.getElementById("ch-heat2"); hd.innerHTML = "";
+  const hx = Z.heat.map(p => p[0]), hv = Z.heat.map(p => p[1]);
+  bars(hd, "su above M ≈ 0.8 per day, Jun 20 – Jul 6 2021", hx, hv, css("su"), {ref: Z.heat_month_median, refLab: "June median", hl: i => hx[i] >= "2021-06-26" && hx[i] <= "2021-06-30", xt: (q, i) => i % 4 === 0, xl: q => q.slice(5), unit: "su"});
+  document.getElementById("heat-note").textContent = `Heat-dome days (26–30 June, highlighted) reach ${Math.max(...hv)} per day against a June median of ${Z.heat_month_median}. Small numbers: at this size the old sites see a few events a day.`;
+  const ec = document.getElementById("ch-eqctl"); ec.innerHTML = "";
+  const ctl = Z.eq_control.filter(r => r.pnsn != null && r.year < 2025), cy = ctl.map(r => r.year);
+  lines(ec, "earthquake control 2010–2024, indexed", cy, [{name: "PNSN M≥1", vals: idx(ctl.map(r => r.pnsn)), color: css("ink"), dots: true, tipv: i => ctl[i].pnsn + "/day"},
+    {name: "ours eq", vals: idx(ctl.map(r => r.ours)), color: css("eq"), dots: true, tipv: i => ctl[i].ours + "/day"},
+    {name: "caught", vals: idx(ctl.map(r => r.catch)), color: css("muted"), dash: "4 3", tipv: i => Math.round(ctl[i].catch * 100) + "% of PNSN M≥1"}], {xt: (q, i) => q % 5 === 0, ymax: 2, H: 210});
+  const T = document.getElementById("t-esec");
+  const chip = c => c ? `<span class="chip ${c}"><span class="d" style="background:var(--${c})"></span>${c}</span>` : "–";
+  T.innerHTML = `<thead><tr><th>Date</th><th>ESEC type</th><th>M (ours)</th><th>Size rank in its year</th><th>Old sites</th><th>Label</th></tr></thead><tbody>` +
+    Z.esec.map(r => `<tr><td class="mono">${r.date}</td><td>${r.type}</td><td class="num">${r.M == null ? "–" : r.M.toFixed(2)}</td><td class="num">${r.pct == null ? "no event" : "top " + Math.max(1, Math.round(100 - r.pct)) + "%"}</td><td class="num">${r.n_old ?? "–"} / 4</td><td>${chip(r.label)}</td></tr>`).join("") + "</tbody>";
+}
+function cover() {
+  const T = document.getElementById("t-cover"), yrs = D.yearly.map(r => r.year), lo = rgb(css("grid")), hi = rgb(css("spec-hi"));
+  const cell = v => { const c = mix(lo, hi, v); const ink = v > .55 ? css("bg") : css("ink"); return `<td class="num" style="background:rgb(${c});color:${ink}">${Math.round(v * 100)}</td>`; };
+  T.innerHTML = `<thead><tr><th>Site</th>${yrs.map(y => `<th>${String(y).slice(2)}</th>`).join("")}</tr></thead><tbody>` +
+    D.core_sites.map(s => `<tr><td>${s}</td>${D.site_cover[s].map(cell).join("")}</tr>`).join("") +
+    `<tr><td><b>all four</b></td>${D.yearly.map(r => cell(r.full_days / ((r.year % 4) ? 365 : 366))).join("")}</tr></tbody>`;
+}
+
+function oldLabels() {
+  const O = D.old, acc = O.acc, eras = Object.keys(acc);
+  document.getElementById("t-acc").innerHTML = `<thead><tr><th>PNSN class</th>${eras.map(e => `<th>${e}</th>`).join("")}</tr></thead><tbody>` +
+    ["su", "eq", "px"].map(c => `<tr><td><b>${c}</b></td>${eras.map(e => { const v = acc[e][c]; return `<td class="mono">${v.all.toFixed(2)} → <b>${v.old.toFixed(2)}</b> <span style="color:var(--muted)">n=${v.n}</span></td>`; }).join("")}</tr>`).join("") + "</tbody>";
+  const yr = O.yrs, g = (k, c) => yr.map(y => O.rates[k][c][y]);
+  const a1 = g("None", "su"), a2 = g("-6.6", "su"), a3 = g("None", "su_all_net");
+  lines(document.getElementById("ch-old-su"), "su per day, indexed", yr, [
+    {name: "old-site", vals: idx(a1), color: css("su"), dots: true, tipv: i => a1[i] == null ? "–" : a1[i].toFixed(1) + "/day"},
+    {name: "old ≥ M0.8", vals: idx(a2), color: css("baker"), tipv: i => a2[i] == null ? "–" : a2[i].toFixed(2) + "/day"},
+    {name: "all-net", vals: idx(a3), color: css("muted"), dash: "4 3", tipv: i => a3[i] == null ? "–" : a3[i].toFixed(1) + "/day"}],
+    {xt: q => [2010, 2015, 2020, 2025].includes(q), ymax: 2.5});
+  const e1 = g("-6.6", "eq"), e2 = yr.map(y => O.control.pnsn[y]);
+  lines(document.getElementById("ch-old-eq"), "eq per day, indexed", yr, [
+    {name: "ours", vals: idx(e1), color: css("eq"), dots: true, tipv: i => e1[i] == null ? "–" : e1[i].toFixed(2) + "/day"},
+    {name: "PNSN M≥1", vals: idx(e2), color: css("ink2"), dash: "4 3", tipv: i => e2[i] == null ? "–" : e2[i].toFixed(2) + "/day"}],
+    {xt: q => [2010, 2015, 2020, 2025].includes(q), ymax: 5});
+  const CU = [["None", "any size"], ["-6.85", "M ≥ 0.7"], ["-6.6", "M ≥ 0.8"], ["-6.35", "M ≥ 1.0"]], CC = [["su", "su"], ["eq", "eq"], ["px", "px"], ["all", "all"]];
+  const f = v => v ? `<b>×${v.f.toFixed(2)}</b> <span style="color:var(--muted)">${v.lo.toFixed(2)}–${v.hi.toFixed(2)}</span>` : "–";
+  document.getElementById("t-fac").innerHTML = `<thead><tr><th>size</th>${CC.map(c => `<th>${c[1]}</th>`).join("")}</tr></thead><tbody>` +
+    CU.map(([k, n]) => `<tr><td><b>${n}</b></td>${CC.map(([c]) => `<td class="mono">${f(O.factors[k][c])}</td>`).join("")}</tr>`).join("") + "</tbody>";
+}
+
+
+function pairSec() {
+  const P = D.pair, S = D.sens, yr = P.ok_years, R = P.rates, F = P.factors, F2 = P.factors_no2025;
+  const fr = f => f ? `${f.lo.toFixed(2)}–${f.hi.toFixed(2)}` : "–";
+  document.getElementById("hl-su").textContent = F.su_LO2_complete.f.toFixed(2); document.getElementById("hl-su-r").textContent = fr(F.su_LO2_complete);
+  document.getElementById("hl-x").textContent = F.su_x20.f.toFixed(2); document.getElementById("hl-x-r").textContent = fr(F.su_x20);
+  document.getElementById("hl-eq").textContent = F.eq_LO2_M1.f.toFixed(2); document.getElementById("hl-pn").textContent = F.pnsn_M1.f.toFixed(2);
+  const B = S.bins["M0.5-1.0"], sy = Object.keys(B).map(Number), sv = k => sy.map(y => B[y] ? B[y][k] : null);
+  const se = document.getElementById("ch-sens"); se.innerHTML = "";
+  lines(se, "detected at the site (share of PNSN eq)", sy, [
+    {name: "FMW", vals: sv("raw_FMW"), color: css("baker"), dots: true, tipv: i => sv("raw_FMW")[i].toFixed(2)},
+    {name: "RER", vals: sv("raw_RER"), color: css("px"), dots: true, tipv: i => sv("raw_RER")[i].toFixed(2)},
+    {name: "RCS", vals: sv("raw_RCS"), color: css("ink"), tipv: i => sv("raw_RCS")[i].toFixed(2)},
+    {name: "Longmire", vals: sv("raw_LON"), color: css("muted"), dash: "4 3", tipv: i => sv("raw_LON")[i].toFixed(2)}],
+    {xt: q => [2010, 2015, 2020, 2025].includes(q), ymax: 1, fmt: v => v.toFixed(1), H: 230});
+  const dy = Object.keys(P.drift.S).map(Number), dS = dy.map(y => P.drift.S[y]), lo = dy.map(y => P.drift.LO2[y]), lm = lo.reduce((a, b) => a + b, 0) / lo.length;
+  const de = document.getElementById("ch-drift"); de.innerHTML = "";
+  const sh = v => v == null ? null : v + 1;
+  lines(de, "size offset to PNSN magnitude (log units)", dy, [
+    {name: "S", vals: dS.map(sh), color: css("baker"), dots: true, tipv: i => (dS[i] >= 0 ? "+" : "") + dS[i].toFixed(2)},
+    {name: "LO2", vals: lo.map(v => sh(v - lm)), color: css("ink"), dots: true, tipv: i => ((lo[i] - lm) >= 0 ? "+" : "") + (lo[i] - lm).toFixed(2)}],
+    {xt: q => [2010, 2015, 2020, 2025].includes(q), ymax: 1.5, fmt: v => { const x = v - 1; return (x > 0 ? "+" : "") + x.toFixed(1); }, H: 230});
+  const g = k => yr.map(y => R[k][y] ?? null);
+  const a1 = g("su_LO2_complete"), a2 = g("su_x20");
+  lines(Object.assign(document.getElementById("ch-pair-su"), {innerHTML: ""}), "su per day, indexed", yr, [
+    {name: "RCS+LO2", vals: idx(a1), color: css("su"), dots: true, tipv: i => a1[i] == null ? "–" : a1[i].toFixed(2) + "/day"},
+    {name: "cross-check", vals: idx(a2), color: css("ink2"), dash: "4 3", tipv: i => a2[i] == null ? "–" : a2[i].toFixed(2) + "/day"}],
+    {xt: q => [2010, 2015, 2020, 2025].includes(q), ymax: 2});
+  const e1 = g("eq_LO2_M1"), e2 = g("pnsn_M1");
+  lines(Object.assign(document.getElementById("ch-pair-eq"), {innerHTML: ""}), "eq per day, indexed", yr, [
+    {name: "ours", vals: idx(e1), color: css("eq"), dots: true, tipv: i => e1[i] == null ? "–" : e1[i].toFixed(2) + "/day"},
+    {name: "PNSN M≥1", vals: idx(e2), color: css("ink2"), dash: "4 3", tipv: i => e2[i] == null ? "–" : e2[i].toFixed(2) + "/day"}],
+    {xt: q => [2010, 2015, 2020, 2025].includes(q), ymax: 3.5});
+  const rows = [["su", "su_LO2_complete", "above completeness"], ["su", "su_LO2_M0.5", "M ≥ 0.5 (LO2)"], ["su", "su_LO2_M1", "M ≥ 1 (LO2)"], ["su", "su_x20", "cross-check, LO2 ≥ 20 dB"],
+    ["eq", "eq_LO2_complete", "above completeness"], ["eq", "eq_LO2_M1", "M ≥ 1 (LO2)"], ["eq", "eq_x20", "cross-check, LO2 ≥ 20 dB"], ["PNSN", "pnsn_M1", "M ≥ 1 within 20 km"]];
+  const f = v => v ? `<b>×${v.f.toFixed(2)}</b> <span style="color:var(--muted)">${v.lo.toFixed(2)}–${v.hi.toFixed(2)}</span>` : "–";
+  document.getElementById("t-pair").innerHTML = `<thead><tr><th>class</th><th>count</th><th>2010–2025</th><th>without 2025</th></tr></thead><tbody>` +
+    rows.map(([c, k, n]) => `<tr><td><b>${c}</b></td><td>${n}</td><td class="mono">${f(F[k])}</td><td class="mono">${f(F2[k])}</td></tr>`).join("") + "</tbody>";
+  const rec = c => Object.entries(P.recall).map(([e, v]) => `${e} ${v[c].recall.toFixed(2)}`).join(" · ");
+  document.getElementById("pair-rec-su").textContent = rec("su"); document.getElementById("pair-rec-eq").textContent = rec("eq");
+}
+function cleanSec() {
+  const A = D.budget.A, K = Object.keys(A), a0 = A[K[0]], a3 = A[K[3]], yr = Object.keys(a0.rate).map(Number).filter(y => y >= 2010);
+  const fr = f => f ? `${f.lo.toFixed(2)}–${f.hi.toFixed(2)}` : "–";
+  document.getElementById("hl-clean").textContent = a3.f.f.toFixed(2); document.getElementById("hl-clean-r").textContent = fr(a3.f);
+  document.getElementById("hl-raw").textContent = a0.f.f.toFixed(2);
+  const r0 = yr.map(y => a0.rate[y] ?? null), r3 = yr.map(y => a3.rate[y] ?? null);
+  lines(Object.assign(document.getElementById("ch-clean"), {innerHTML: ""}), "su per usable day", yr, [
+    {name: "as is", vals: r0, color: css("ink2"), dash: "4 3", tipv: i => r0[i] == null ? "–" : r0[i].toFixed(2) + "/day"},
+    {name: "cleaned", vals: r3, color: css("su"), dots: true, tipv: i => r3[i] == null ? "–" : r3[i].toFixed(2) + "/day"}],
+    {xt: q => [2010, 2015, 2020, 2025].includes(q), ymax: 3.5, fmt: v => v.toFixed(1)});
+  const nm = ["as is (11 Nov)", "− classifier-training events", "− noisy LO2 days", "− bad RCS months"];
+  const f = v => v ? `<b>×${v.f.toFixed(2)}</b> <span style="color:var(--muted)">${v.lo.toFixed(2)}–${v.hi.toFixed(2)}</span>` : "–";
+  document.getElementById("t-budget").innerHTML = `<thead><tr><th>step</th><th>2022–25 / 2018–21</th><th>15-year factor</th></tr></thead><tbody>` +
+    K.map((k, i) => `<tr><td>${nm[i]}</td><td class="mono">×${A[k].vs1821.toFixed(2)}</td><td class="mono">${f(A[k].f)}</td></tr>`).join("") + "</tbody>";
+  const U = D.subsets, B = D.locstab.B;
+  const fs = v => v && v.f ? `<b>×${(+v.f.f).toFixed(2)}</b> <span style="color:var(--muted)">${(+v.f.lo).toFixed(2)}–${(+v.f.hi).toFixed(2)}</span>${(v.f.hi < 1 || v.f.lo > 1) ? " ★" : ""}` : "–";
+  const sideName = {NE: "NE · Winthrop, Emmons", E: "E · Fryingpan, Ingraham, Cowlitz", S: "S · Nisqually, Wilson, Kautz", SW: "SW · Success, Pyramid, Tahoma",
+    W: "W · Puyallup, Mowich, Edmunds", N: "N · Russell, Carbon", summit: "summit", far: "far (> 9 km)", unlocated: "unlocated"};
+  let h = `<thead><tr><th>group</th><th>15-year factor</th><th>constant station set</th></tr></thead><tbody>`;
+  h += `<tr><td><b>all</b></td><td class="mono">${fs(U.all)}</td><td class="mono">${fs(B.all)}</td></tr>`;
+  h += `<tr><td colspan="3" style="color:var(--muted)">size (LO2 amplitude thirds)</td></tr>`;
+  ["small", "medium", "large"].forEach(k => h += `<tr><td>${k}</td><td class="mono">${fs(U["size " + k])}</td><td></td></tr>`);
+  h += `<tr><td colspan="3" style="color:var(--muted)">side of the volcano: 2010 stations | constant set</td></tr>`;
+  Object.keys(sideName).forEach(k => h += `<tr><td>${sideName[k]}</td><td class="mono">${fs(U["side " + k])}</td><td class="mono">${fs(B[k])}</td></tr>`);
+  h += `<tr><td colspan="3" style="color:var(--muted)">season</td></tr>`;
+  [["DJF", "Dec–Feb"], ["MAM", "Mar–May"], ["JJA", "Jun–Aug"], ["SON", "Sep–Nov"]].forEach(([k, n]) => h += `<tr><td>${n}</td><td class="mono">${fs(U["season " + k])}</td><td></td></tr>`);
+  document.getElementById("t-split").innerHTML = h + "</tbody>";
+}
+function drawAll() { heat(); monthChart("ch-nsta", D.n_sta_month, css("ink2"), "usable stations per day", 110);
+  monthChart("ch-raw-su", D.monthly.su, css("su"), "su per month"); monthChart("ch-raw-eq", D.monthly.eq, css("eq"), "eq per month"); monthChart("ch-raw-px", D.monthly.px, css("px"), "px per month"); rule(); sizeCharts(); controls(); oldLabels(); cover(); pairSec(); cleanSec(); }
+drawAll();
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawAll, 150); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+new MutationObserver(drawAll).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+</script>

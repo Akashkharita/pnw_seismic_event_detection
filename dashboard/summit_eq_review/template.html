@@ -1,0 +1,183 @@
+<title>Summit Quakes Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single review column; summary charts first, then a filterable gallery of event sheets */
+:root{
+  --bg:#f5f6f4; --panel:#ffffff; --fg:#1d2321; --muted:#5d6763; --line:#d9ddd9; --accent:#2f6f62;
+  --g-eqeq:#2b62c4; --g-shallow:#d1661b; --g-deep:#8a4bb8; --g-susu:#1f8a5b;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141817; --panel:#1c2120; --fg:#e4e8e6; --muted:#9aa5a0; --line:#323a37; --accent:#6cc0ac;
+  --g-eqeq:#6d9cf0; --g-shallow:#f0954f; --g-deep:#bb87e6; --g-susu:#4fc38c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141817; --panel:#1c2120; --fg:#e4e8e6; --muted:#9aa5a0; --line:#323a37; --accent:#6cc0ac;
+  --g-eqeq:#6d9cf0; --g-shallow:#f0954f; --g-deep:#bb87e6; --g-susu:#4fc38c; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1{font-size:28px;font-weight:600;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:18px;font-weight:600;margin:0 0 10px;text-wrap:balance}
+p{margin:0;max-width:72ch}
+.lede{display:grid;gap:10px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;min-width:0}
+.key{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;margin-top:8px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:3px;border-radius:2px;display:inline-block}
+svg text{fill:var(--muted);font-family:var(--mono);font-size:11px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--muted)}
+.pickers{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.pk{border-left:3px solid var(--line);padding-left:12px;display:grid;gap:4px}
+.pk b{font-family:var(--mono);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding-block:10px;z-index:5}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:5px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dot{width:9px;height:9px;border-radius:50%}
+.gallery{display:grid;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:0}
+.card header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.card header .tag{font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.card header .m{font-family:var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.card header .m b{color:var(--fg);font-weight:500}
+.card .fig{background:#fff;overflow-x:auto}
+.card img{display:block;width:100%;min-width:720px;max-width:none}
+.note{font-size:13px;color:var(--muted)}
+.notes{display:grid;gap:8px;padding-left:18px;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+</style>
+
+<div class="wrap">
+  <section class="lede">
+    <div class="eyebrow">Mt. Rainier · PNSN events within 10 km of the summit · 2010–2022</div>
+    <h1>Summit earthquakes our model calls surface events</h1>
+    <p>The deployed event model labels about 12% of PNSN summit earthquakes (229 of 1,936) as surface events. Most of those are located by PNSN above sea level, on the edifice. This page shows 20 of them next to 20 deeper ones the model also calls su, 20 summit earthquakes it gets right, and 20 PNSN surface events, so the waveforms can be compared directly.</p>
+  </section>
+
+  <section class="grid2">
+    <div class="panel">
+      <h2>Median spectrum by group</h2>
+      <p class="note">Vertical component, 0–20 s after the PNSN origin, 3 closest stations with SNR &gt; 3, each normalised to unit area in 1–20 Hz. Counts, not instrument-corrected; every group uses the same stations.</p>
+      <div id="spec"></div>
+      <div class="key" id="key1"></div>
+    </div>
+    <div class="panel">
+      <h2>Frequency index per event</h2>
+      <p class="note">FI = log10(mean amplitude 8–16 Hz / mean amplitude 1–3 Hz). Higher means more high-frequency energy. Hover a dot for the event.</p>
+      <div id="fi"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Group medians</h2>
+    <div class="tbl"><table id="med"></table></div>
+    <p class="note" style="margin-top:8px">nE: near-summit stations where a4 sees an earthquake P onset (≥ 0.3). ps_share: share of stations where PhaseNet-STEAD sees both P and S (≥ 0.3). Depth is PNSN depth below sea level; negative is above sea level (summit 4.4 km).</p>
+  </section>
+
+  <section class="panel">
+    <h2>Pickers used</h2>
+    <div class="pickers">
+      <div class="pk" style="border-color:var(--g-shallow)"><b>a4</b><span>Our surface-event picker (surfcat SuSpecPicker, mean of 3 seeds). Two outputs: <em>P</em> = su first arrival (orange in the figures) and <em>E</em> = earthquake P onset, the class it learned to reject (green).</span></div>
+      <div class="pk" style="border-color:var(--g-eqeq)"><b>PhaseNet · volpick</b><span>SeisBench PhaseNet trained on volcano seismicity. P (blue) and S (red) in the figures. Used for nS, p_slowness, sp_med.</span></div>
+      <div class="pk" style="border-color:var(--g-deep)"><b>PhaseNet · stead</b><span>SeisBench PhaseNet trained on STEAD (global tectonic earthquakes). Not drawn; used for ps_share.</span></div>
+    </div>
+    <p class="note" style="margin-top:12px">Each picker gives its maximum probability and time per station in tref −20 to +40 s. The model uses counts and shares of these, not the raw curves.</p>
+  </section>
+
+  <section class="panel">
+    <h2>How to read each sheet</h2>
+    <ul class="notes">
+      <li>Left: vertical traces, 1–20 Hz, each scaled to its own maximum, nearest stations at the bottom. Labels give station, distance from the PNSN epicentre and station elevation. Time 0 is the PNSN origin.</li>
+      <li>Coloured ticks: picker maxima ≥ 0.3; thicker means more confident.</li>
+      <li>Right: raw spectrograms (0–25 Hz) at the closest and third-closest stations.</li>
+      <li>Header: PNSN magnitude, depth and epicentral distance from the summit; model probabilities p(eq) and p(su).</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="chips" id="chips" role="toolbar" aria-label="Filter by group"></div>
+    <div class="gallery" id="gallery"></div>
+  </section>
+</div>
+
+<script>
+const D = /*__DATA__*/null;
+const G = {
+  eq_su_shallow:{name:"PNSN eq above sea level · model su", c:"--g-shallow"},
+  eq_su_deep:{name:"PNSN eq ≥ 1 km deep · model su", c:"--g-deep"},
+  eq_eq:{name:"PNSN eq 0–4 km · model eq", c:"--g-eqeq"},
+  su_su:{name:"PNSN su · model su", c:"--g-susu"}};
+const ORDER = ["eq_su_shallow","eq_su_deep","eq_eq","su_su"];
+const css = v => `var(${v})`;
+const NS = "http://www.w3.org/2000/svg";
+const el = (t,a={},p) => {const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const fmt = (x,d=1) => x==null||Number.isNaN(x)?"–":(+x).toFixed(d);
+
+// spectrum chart, log-log
+(function(){
+  const W=520,H=280,m={l:48,r:12,t:10,b:34};
+  const s=el("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",role:"img","aria-label":"Median spectrum per group"});
+  const f=D.f, lx=Math.log10, xs=v=>m.l+(lx(v)-lx(f[0]))/(lx(f[f.length-1])-lx(f[0]))*(W-m.l-m.r);
+  let all=[];ORDER.forEach(g=>D.spec[g]&&all.push(...D.spec[g]));
+  const lo=lx(Math.min(...all.filter(v=>v>0))),hi=lx(Math.max(...all));
+  const ys=v=>m.t+(hi-lx(v))/(hi-lo)*(H-m.t-m.b);
+  [1,2,5,10,20].forEach(v=>{el("line",{x1:xs(v),x2:xs(v),y1:m.t,y2:H-m.b,stroke:"var(--line)"},s);const t=el("text",{x:xs(v),y:H-m.b+16,"text-anchor":"middle"},s);t.textContent=v});
+  const tx=el("text",{x:(W+m.l)/2,y:H-4,"text-anchor":"middle"},s);tx.textContent="Hz";
+  for(let e=Math.ceil(lo);e<=Math.floor(hi);e++){el("line",{x1:m.l,x2:W-m.r,y1:ys(10**e),y2:ys(10**e),stroke:"var(--line)"},s);const t=el("text",{x:m.l-6,y:ys(10**e)+4,"text-anchor":"end"},s);t.textContent="1e"+e}
+  ORDER.forEach(g=>{if(!D.spec[g])return;el("path",{d:D.spec[g].map((v,i)=>(i?"L":"M")+xs(f[i]).toFixed(1)+","+ys(Math.max(v,10**lo)).toFixed(1)).join(""),fill:"none",stroke:css(G[g].c),"stroke-width":2},s)});
+  document.getElementById("spec").appendChild(s);
+  document.getElementById("key1").innerHTML=ORDER.map(g=>`<span><i class="sw" style="background:${css(G[g].c)}"></i>${G[g].name}</span>`).join("");
+})();
+
+// FI strip
+(function(){
+  const W=520,H=230,m={l:150,r:14,t:10,b:30};
+  const s=el("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",role:"img","aria-label":"Frequency index per event by group"});
+  const v=D.ev.map(e=>e.fi).filter(x=>x!=null), lo=Math.floor(Math.min(...v)*2)/2, hi=Math.ceil(Math.max(...v)*2)/2;
+  const xs=x=>m.l+(x-lo)/(hi-lo)*(W-m.l-m.r), rh=(H-m.t-m.b)/ORDER.length;
+  for(let x=lo;x<=hi+1e-9;x+=0.5){el("line",{x1:xs(x),x2:xs(x),y1:m.t,y2:H-m.b,stroke:"var(--line)"},s);const t=el("text",{x:xs(x),y:H-m.b+16,"text-anchor":"middle"},s);t.textContent=x.toFixed(1)}
+  const tip=el("text",{x:W-m.r,y:H-4,"text-anchor":"end"},s);
+  ORDER.forEach((g,i)=>{const y=m.t+rh*(i+.5);const t=el("text",{x:m.l-10,y:y+4,"text-anchor":"end"},s);t.textContent=g.replace(/_/g," ");
+    const pts=D.ev.filter(e=>e.g===g&&e.fi!=null);
+    pts.forEach((e,j)=>{const c=el("circle",{cx:xs(e.fi),cy:y+((j%5)-2)*4,r:4.5,fill:css(G[g].c),stroke:"var(--panel)","stroke-width":1.5},s);
+      c.style.cursor="pointer";c.addEventListener("mouseenter",()=>tip.textContent=`${e.evid} · M${fmt(e.mag)} · FI ${fmt(e.fi,2)}`);
+      c.addEventListener("click",()=>{const n=document.getElementById(e.id);if(n){setFilter(g);n.scrollIntoView({behavior:"smooth"})}})});
+    const md=pts.map(e=>e.fi).sort((a,b)=>a-b)[Math.floor(pts.length/2)];
+    if(md!=null)el("line",{x1:xs(md),x2:xs(md),y1:y-rh*.4,y2:y+rh*.4,stroke:"var(--fg)","stroke-width":2},s)});
+  document.getElementById("fi").appendChild(s);
+})();
+
+// medians table
+(function(){
+  const med=a=>{a=a.filter(x=>x!=null&&!Number.isNaN(x)).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:null};
+  const cols=[["n","n",0],["mag","PNSN mag",2],["dep","depth km",2],["dist","dist km",1],["fi","FI",2],["nE","nE",0],["ps","ps_share",2],["nS","nS",0],["nP","nP",0],["n10","stations ≥10 dB",0],["psu","p(su)",2]];
+  let h="<tr><th>group</th>"+cols.map(c=>`<th>${c[1]}</th>`).join("")+"</tr>";
+  ORDER.forEach(g=>{const r=D.ev.filter(e=>e.g===g);h+=`<tr><td><span class="tag" style="display:inline-flex;gap:6px;align-items:center"><i class="dot" style="background:${css(G[g].c)}"></i>${G[g].name}</span></td>`+
+    cols.map(c=>`<td>${c[0]==="n"?r.length:fmt(med(r.map(e=>e[c[0]])),c[2])}</td>`).join("")+"</tr>"});
+  document.getElementById("med").innerHTML=h;
+})();
+
+// gallery
+const chips=document.getElementById("chips"), gal=document.getElementById("gallery");
+let cur="eq_su_shallow";
+function setFilter(g){cur=g;try{localStorage.setItem("grp",g)}catch(e){}render()}
+function render(){
+  chips.innerHTML=["all",...ORDER].map(g=>`<button class="chip" id="chip-${g}" aria-pressed="${g===cur}" data-g="${g}">${g==="all"?"All 80":`<i class="dot" style="background:${css(G[g].c)}"></i>${G[g].name}`}</button>`).join("");
+  chips.querySelectorAll("button").forEach(b=>b.onclick=()=>setFilter(b.dataset.g));
+  gal.innerHTML=D.ev.filter(e=>cur==="all"||e.g===cur).map(e=>`<article class="card" id="${e.id}">
+    <header><span class="tag"><i class="dot" style="background:${css(G[e.g].c)}"></i>${e.evid}</span>
+      <span class="m">${e.t} UTC (${e.hr}h local)</span>
+      <span class="m">M <b>${fmt(e.mag)}</b> · depth <b>${fmt(e.dep)}</b> km · <b>${fmt(e.dist)}</b> km from summit</span>
+      <span class="m">p(eq) <b>${fmt(e.peq,2)}</b> · p(su) <b>${fmt(e.psu,2)}</b> · FI <b>${fmt(e.fi,2)}</b> · nE <b>${e.nE}</b> · ps_share <b>${fmt(e.ps,2)}</b></span></header>
+    <div class="fig"><img loading="lazy" src="${e.img}" alt="Waveforms and spectrograms of PNSN event ${e.evid}"></div></article>`).join("");
+}
+try{const g=localStorage.getItem("grp");if(g)cur=g}catch(e){}
+render();
+</script>
