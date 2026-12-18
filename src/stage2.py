@@ -1,4 +1,4 @@
-"""Stage 2: the event-level classifier of the Mt Rainier catalog (catalog v3).
+"""Stage 2: the event-level classifier of the Mt Rainier catalog (RC3, formerly "catalog v3").
 
 Stage 1 (daily_detection_gpu.py + associate_catalog.py) labels an event by a vote of single-station QuakeXNet
 probabilities. Stage 2 looks at each event again with all stations together. For every station within reach:
@@ -14,7 +14,7 @@ is fitted on data/stage2/train_features.csv: 2,619 events before 2021 (PNSN eq 8
 with the production settings (HistGradientBoosting, 300 iterations, learning rate 0.05, class-balanced weights,
 random_state 0). Fitting takes about a second, so it is done on load.
 
-Network: the 16 stations of catalog v3 (STATIONS16), all within ~20 km of the Rainier summit. Two features are measured
+Network: the 16 stations of RC3 (STATIONS16), all within ~20 km of the Rainier summit. Two features are measured
 relative to the summit (top_d_summit, and nS / nE count stations within 15 km of it), so for another volcano the
 classifier has to be refitted on events from that network.
 

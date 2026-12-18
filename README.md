@@ -9,6 +9,16 @@ End-to-end pipeline for building a 15-year catalog of surface seismic events nea
 | **Total located** | 128,541 |
 | **Period** | Jan 2010 – Dec 2025 |
 
+## Names used here
+
+| Name | What it is |
+|---|---|
+| **QuakeXNet v3** | Original single-station model (`base.pt.v3`); stage 1 detection |
+| **QuakeXNet v13** | Retrained model (`base.pt.v13`); stage 2 labels |
+| **RC1 / RC2 / RC3** | Rainier catalogs, first to final (formerly "catalog v1/v2/v3"). RC3 is the current one: 16 stations, tiers A/B/C, stage 2 labels |
+
+"v3" and "v13" on their own always mean the model. Folder names such as `data/catalog_v2` keep the old catalog names.
+
 ## Start here (PNSN): which repo, which notebook
 
 This repository is the one to use both to **classify events / update the event classifier** and to **run the classifier on continuous data as a detector**. You do not need any of my other repositories:
@@ -124,7 +134,7 @@ See section 7 of notebook 02 and `tillicum/run_detection.slurm`. **Not yet teste
 
 ---
 
-The rest of this README describes the original (v1) Rainier catalog pipeline and its analysis notebooks.
+The rest of this README describes the original Rainier catalog (RC1) pipeline and its analysis notebooks.
 
 ## Catalog Overview
 
@@ -167,7 +177,7 @@ utils/        Station metadata
 
 | Notebook | What it shows |
 |---|---|
-| [`quakexnet_diagnostic.ipynb`](notebooks/quakexnet_diagnostic.ipynb) | Comprehensive diagnostic: PNSN recall analysis, missed-event classification (confused / ambiguous / missed), single-event trace-through, co-association check, and V1 vs V3 catalog comparison |
+| [`quakexnet_diagnostic.ipynb`](notebooks/quakexnet_diagnostic.ipynb) | Comprehensive diagnostic: PNSN recall analysis, missed-event classification (confused / ambiguous / missed), single-event trace-through, co-association check, and RC1 vs an early re-association test (`common_detections_v3`, not RC3) |
 | [`comparing_with_pnsn_catalog.ipynb`](notebooks/comparing_with_pnsn_catalog.ipynb) | Matches QuakeXNet detections to the PNSN catalog by distance and time tolerance; computes precision/recall |
 | [`validating_enveloc_locations_for_esec_events.ipynb`](notebooks/validating_enveloc_locations_for_esec_events.ipynb) | Cross-checks located events against the ESEC documented surface-event catalog (quality score 1–5) |
 | [`analyzing_quakexnet_15_years_detection_results.ipynb`](notebooks/analyzing_quakexnet_15_years_detection_results.ipynb) | Bulk analysis of the full 15-year detection run: class distributions, temporal trends, and PNSN comparison |
