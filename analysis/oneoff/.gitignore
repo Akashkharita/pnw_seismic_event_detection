@@ -1,0 +1,7 @@
+# Outputs the one-off scripts write next to themselves (inputs/outputs used to live in a temp folder)
+*
+!*/
+!*.py
+!*.sh
+!*.md
+!.gitignore

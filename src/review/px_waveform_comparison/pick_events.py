@@ -1,5 +1,5 @@
 import pandas as pd, numpy as np
-SP='/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/64112375-669e-437e-92a2-931effe0f53a/scratchpad/'
+SP='/home/ak287/pnw_seismic_event_detection/src/review/px_waveform_comparison/work/'
 DATA='/home/ak287/pnw_seismic_event_detection/data/'
 rng=np.random.default_rng(42)
 D=pd.read_pickle(SP+'D.pkl')

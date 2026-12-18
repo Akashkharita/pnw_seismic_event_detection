@@ -1,7 +1,7 @@
 # Intro slide 5: the PNSN catalog used as the reference for v1 (map + counts). Same filters as fig_data.py.
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch1_figs.py").read().split("# ---------- 1: detection at one station ----------")[0])
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch1_figs.py").read().split("# ---------- 1: detection at one station ----------")[0])
 import sys
-sys.path.insert(0, "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/dem"); import dem
+sys.path.insert(0, "/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/dem"); import dem
 P = pd.read_csv("/data/wsd01/ak287/live/pnsn.csv"); P["t0"] = pd.to_datetime(P.t, utc=True, format="ISO8601")
 P = P[(P.t0 >= "2010-01-01") & (P.t0 < "2026-01-01")]
 LIM = {"eq": 75, "su": 20, "px": 100}

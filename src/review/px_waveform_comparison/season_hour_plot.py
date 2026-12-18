@@ -1,6 +1,6 @@
 import pandas as pd, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-SP='/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/c560f49b-55e3-4adc-8ccc-d99910dd6b87/scratchpad/wf3/'
+SP='/home/ak287/pnw_seismic_event_detection/src/review/px_waveform_comparison/work/wf3/'
 X=pd.read_pickle(SP+'season_X.pkl')
 C={'A':'#eb6834','E':'#8a5cc7','D':'#1baf7a','B':'#2a78d6'}
 LB={'A':'A suspect px','E':'E tie → su','D':'D small su (control)','B':'B PNSN blasts'}

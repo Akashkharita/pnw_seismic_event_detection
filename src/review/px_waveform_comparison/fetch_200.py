@@ -2,7 +2,7 @@ import pandas as pd, numpy as np, pickle, warnings; warnings.filterwarnings('ign
 from pnwstore import WaveformClient
 from obspy import UTCDateTime
 from scipy.signal import hilbert
-SP='/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/c560f49b-55e3-4adc-8ccc-d99910dd6b87/scratchpad/wf3/'
+SP='/home/ak287/pnw_seismic_event_detection/src/review/px_waveform_comparison/work/wf3/'
 import sys; G=sys.argv[1]
 S=pd.read_csv(SP+'selection.csv',parse_dates=['t','start']); S=S[S.group==G].reset_index(drop=True)
 c=WaveformClient(); FS=100; WIN=180

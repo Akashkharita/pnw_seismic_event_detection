@@ -28,7 +28,7 @@ c["located"] = c.lat.notna(); s = c[c.label == "su"]; L = c[c.located]
 R = pd.read_csv("/data/wsd01/ak287/locate/uncert/ref_errors.csv")
 
 nm = L.loc_n_methods.value_counts().sort_index()
-exec(open('/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch8_s1.py').read())
+exec(open('/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch8_s1.py').read())
 
 # ---------- 2: coverage ----------
 bins = [2, 3, 4, 5, 6, 8, 10, 40]; labs = ["3", "4", "5", "6", "7–8", "9–10", "> 10"]

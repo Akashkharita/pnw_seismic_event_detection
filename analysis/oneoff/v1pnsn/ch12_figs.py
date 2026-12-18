@@ -21,7 +21,7 @@ def rel_cycle(df):
     days = pd.DataFrame({m: [pd.Period(f"{y}-{m:02d}").days_in_month for y in g.index] for m in range(1, 13)}, index=g.index)
     r = g / days; r = r.div(r.mean(1), axis=0); return r
 # ---------- 1: cycle (own script, with ring map) ----------
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch12_s1.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch12_s1.py").read())
 
 # ---------- 2: raw counts lie ----------
 B = json.load(open(f"{T}/su_budget.json"))
@@ -66,11 +66,11 @@ foot(fig, "data/trends/su_budget.json; cross-check data/trends/old_trend.json (o
 fig.savefig(f"{OUT}/3_step.png"); plt.close(fig)
 
 # ---------- 4: sides (own script, maps of all 8 sides) ----------
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch12_s4.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch12_s4.py").read())
 
 # ---------- 5: weather + 5b: weather reach (own script, maps) ----------
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch12_s5.py").read())
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch12_s5m.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch12_s5.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch12_s5m.py").read())
 
 # ---------- 6: summary ----------
 fig = plt.figure(figsize=(12.8, 7.2), dpi=150)

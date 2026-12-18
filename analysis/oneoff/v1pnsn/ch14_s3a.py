@@ -5,7 +5,7 @@ from pick_summit import STATIONS
 from summit_su import NEAR
 from scipy.signal import butter, sosfiltfilt
 SR, PTH = 100, 0.3
-PK = pd.read_csv("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/lf_picks.csv")
+PK = pd.read_csv("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/lf_picks.csv")
 SUM = (46.85194, -121.76009)
 kmd = lambda la, lo, la0, lo0: np.hypot((lo - lo0) * 111.32 * np.cos(np.radians(46.85)), (la - la0) * 110.57)
 sos = butter(4, [1, 20], "bandpass", fs=SR, output="sos")

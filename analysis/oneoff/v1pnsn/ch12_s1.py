@@ -1,5 +1,5 @@
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch12_head.py").read())
-import sys; sys.path.insert(0, "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/dem"); import dem
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch12_head.py").read())
+import sys; sys.path.insert(0, "/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/dem"); import dem
 from matplotlib.colors import LightSource
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch

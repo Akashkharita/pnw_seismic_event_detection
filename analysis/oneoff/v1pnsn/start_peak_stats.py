@@ -18,4 +18,4 @@ for e, d, yy in zip(ev, D, y):
 R = pd.DataFrame(rows); print(len(R))
 print(R.groupby('cls')[['ts_iqr', 'tp_iqr']].median().round(1))
 print(R.groupby('cls')[['first_px', 'first_su', 'first_eq', 'near_px', 'near_su', 'near_eq', 'multi']].mean().round(3))
-R.to_csv("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/start_peak_stats.csv", index=False)
+R.to_csv("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/start_peak_stats.csv", index=False)

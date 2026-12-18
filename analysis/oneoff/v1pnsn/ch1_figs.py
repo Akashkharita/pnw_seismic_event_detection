@@ -84,7 +84,7 @@ SL["x"] = (SL.lon - SUM[1]) * 111.32 * cl; SL["y"] = (SL.lat - SUM[0]) * 110.57
 per_day = L.groupby("day").size().asfreq("D", fill_value=0)
 fig = plt.figure(figsize=(12.8, 7.2), dpi=150)
 head(fig, "A network that grew from 8 to 30 stations", f"{len(SL)} stations, {len(L):,} station-days of continuous data, each run through QuakeXNet")
-sys.path.insert(0, "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/dem"); import dem
+sys.path.insert(0, "/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/dem"); import dem
 R = float(np.ceil(np.hypot(SL.x, SL.y).max() + 3))
 m = fig.add_axes([0.05, 0.13, 0.4, 0.69])
 g = dem.grid(SUM[0] - R / 110.57, SUM[0] + R / 110.57, SUM[1] - R / (111.32 * cl), SUM[1] + R / (111.32 * cl), 10); g = np.where(g < 0, 0, g)

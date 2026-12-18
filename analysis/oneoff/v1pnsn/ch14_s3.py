@@ -4,7 +4,7 @@ sys.path.insert(0, "/home/ak287/pnw_seismic_event_detection/src/retrain")
 from pick_summit import STATIONS
 from scipy.signal import butter, sosfiltfilt
 SR = 100; NEAR_KM, PTH = 15, 0.3
-PK = pd.read_csv("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/lf_picks.csv")
+PK = pd.read_csv("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/lf_picks.csv")
 SPEC = np.load(f"{RV}/spectra.npy", allow_pickle=True).item(); FR = np.fft.rfftfreq(2048, 1 / SR)
 SPI = {}
 for g in GN:                                                     # spectra.npy rows follow events.csv order within each group
@@ -28,7 +28,7 @@ def station_for(r):
     return z["data"][k][0].astype(float), ns, p.loc[ns], d
 
 # ---------- 3a: how the pick numbers are counted ----------
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch14_s3a.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch14_s3a.py").read())
 
 # ---------- 3b: frequency index ----------
 fig = plt.figure(figsize=(12.8, 7.2), dpi=150)

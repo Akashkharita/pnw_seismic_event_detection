@@ -1,7 +1,7 @@
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch10_head.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch10_head.py").read())
 V = "/data/wsd01/ak287/validate"
 lab = pd.read_parquet("/data/wsd01/ak287/final/catalog.parquet", columns=["id", "label", "M"]).set_index("id")
-import sys; sys.path.insert(0, "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn"); import pnsn_match
+import sys; sys.path.insert(0, "/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn"); import pnsn_match
 m = pnsn_match.load()
 cc = pd.read_csv(f"{V}/matches_comcat.csv", low_memory=False); cc["final"] = cc.cat_id.map(lab.label).fillna("missed")
 cc["yr"] = pd.to_datetime(cc.time, format="ISO8601").dt.year

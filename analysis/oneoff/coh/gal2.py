@@ -15,5 +15,5 @@ for n,(a,(i,r)) in enumerate(zip(ax.flat,sel.iterrows())):
         a.plot(t-mv, j+0.9*yy, 'k', lw=0.8); a.text(-15, j+0.1, ns.split('.')[1], fontsize=7)
     a.set_title(f"#{n+1} {r.id} {r.onset_utc[:16]} {r.tier} M{r.M} P={r.p_aval:.2f} {r.g} 2nd@{r.multi_dt:+.0f}s on {int(r.multi_n)} sta",fontsize=8)
     a.set_xlim(-20,190); a.set_yticks([]); a.set_xlabel('s after onset (moveout removed)',fontsize=7)
-plt.tight_layout(); out='/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/coh/high_p_multi.png'; plt.savefig(out,dpi=80); print(out)
+plt.tight_layout(); out='/home/ak287/pnw_seismic_event_detection/analysis/oneoff/coh/high_p_multi.png'; plt.savefig(out,dpi=80); print(out)
 sel[['id','onset_utc','p_aval','multi_dt','multi_n']].to_csv(out.replace('.png','.csv'),index=False)

@@ -51,7 +51,7 @@ foot(fig, f"Frequency index (median): earthquakes {E[E.group == 'eq_eq'].FI.medi
 fig.savefig(f"{OUT}/2_look.png"); plt.close(fig)
 
 # ---------- 3: features ----------
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch14_s3.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch14_s3.py").read())
 
 # ---------- 4: decision ----------
 c = pd.read_parquet("/data/wsd01/ak287/final/catalog.parquet", columns=["label", "lf_pct", "n_snr10"]); l = c[c.lf_pct.notna()]

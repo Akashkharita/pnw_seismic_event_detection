@@ -1,5 +1,5 @@
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch9_head.py").read())
-P = pd.read_parquet("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/mag/cal_rows.parquet")
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch9_head.py").read())
+P = pd.read_parquet("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/mag/cal_rows.parquet")
 cc = pd.read_csv("/data/wsd01/ak287/validate/matches_comcat.csv", low_memory=False)
 cc = cc[(cc.type == "earthquake") & cc.cat_id.notna()].drop_duplicates("cat_id")
 n0, n1 = len(cc), (cc.magType == "ml").sum(); e = cc[cc.cat_id.isin(P.id)].copy(); n2 = len(e)

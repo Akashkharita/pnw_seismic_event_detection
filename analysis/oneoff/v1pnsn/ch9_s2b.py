@@ -1,5 +1,5 @@
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch9_head.py").read())
-g = pd.read_csv("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/mag/raw_drift.csv")
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch9_head.py").read())
+g = pd.read_csv("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/mag/raw_drift.csv")
 g = g[g["size"] >= 50]
 full = g.groupby("station").year.count(); full = full[full >= 15].index
 sd = g[g.station.isin(full)].groupby("station")["median"].std().sort_values()

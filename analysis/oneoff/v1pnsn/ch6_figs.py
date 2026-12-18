@@ -31,7 +31,7 @@ q = pd.read_csv(f"{EN}/qxn.csv"); EID = "su_pnsn3153003"
 e = q[(q.id == EID) & (q.model == "v13")].copy()
 e["la"] = [STATIONS[s][0] for s in e.station]; e["lo"] = [STATIONS[s][1] for s in e.station]
 e["vote"] = e[["p_eq", "p_px", "p_su"]].to_numpy().argmax(1); e["vote"] = e.vote.map({0: "eq", 1: "px", 2: "su"})
-A = pd.read_csv("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/ch6_A_pred.csv"); ex = A[A.id == EID].iloc[0]
+A = pd.read_csv("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/ch6_A_pred.csv"); ex = A[A.id == EID].iloc[0]
 fig = plt.figure(figsize=(12.8, 7.2), dpi=150)
 head(fig, "One station's vote is noisy; the event is seen by twenty", "A summit surface event, 3 Mar 2021 (PNSN analyst: su). Dots = stations, coloured by QuakeXNet's vote, sized by loudness")
 a = fig.add_axes([0.04, 0.1, 0.44, 0.7]); a.set_aspect(1 / np.cos(np.radians(SUMMIT[0])))

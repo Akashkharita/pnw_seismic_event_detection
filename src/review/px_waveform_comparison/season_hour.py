@@ -3,7 +3,7 @@
 # cancel detection-efficiency effects (winter outages, daytime noise).
 import pandas as pd, numpy as np
 from scipy.stats import chi2_contingency
-SP='/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/c560f49b-55e3-4adc-8ccc-d99910dd6b87/scratchpad/wf3/'
+SP='/home/ak287/pnw_seismic_event_detection/src/review/px_waveform_comparison/work/wf3/'
 X=pd.read_csv(SP+'populations.csv'); B=pd.read_csv(SP+'populations_B.csv')
 X=pd.concat([X,B.rename(columns={'evid':'event_id','dist':'dist_from_summit_km'})])
 X['loc']=pd.to_datetime(X.tu,utc=True,format='ISO8601').dt.tz_convert('America/Los_Angeles')

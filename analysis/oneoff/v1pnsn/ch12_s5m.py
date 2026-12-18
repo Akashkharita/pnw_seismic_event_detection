@@ -1,4 +1,4 @@
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch12_head.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch12_head.py").read())
 import sys, warnings; warnings.filterwarnings("ignore")
 sys.path.insert(0, "/home/ak287/pnw_seismic_event_detection/src/trends")
 import climate_clean as CL, statsmodels.api as sm

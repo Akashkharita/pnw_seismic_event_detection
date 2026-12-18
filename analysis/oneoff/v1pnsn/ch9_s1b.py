@@ -1,5 +1,5 @@
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch9_head.py").read())
-P = pd.read_parquet("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/mag/cal_rows.parquet")
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch9_head.py").read())
+P = pd.read_parquet("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/mag/cal_rows.parquet")
 al, be, ga = coef["alpha"], coef["beta"], coef["gamma"]
 P["lr"] = np.log10(P.R); P["y0"] = P.la - P.c - P.site            # amplitude after station gain + site
 P["y1"] = P.y0 - al * P.M_ref                                     # ... and after the earthquake's size

@@ -67,7 +67,7 @@ print(f"BP best: c={c:.2f}, {LA[j]:.4f},{LO[j]:.4f}, t0={tb:+.0f}; 90%-of-max re
       f"lon {LO[inside].min():.3f}-{LO[inside].max():.3f}, area {inside.sum()*0.222*0.206:.1f} km2")
 fl = (np.abs(gla - FLOW[0]).argmin(), np.abs(glo - FLOW[1]).argmin())
 print(f"BP stack at flow-log location: {stack_map[fl]:.3f} ({stack_map[fl]/stack_map.max():.2f} of max)")
-np.savez("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/bp_" + EID + ".npz",
+np.savez("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/bp_" + EID + ".npz",
          M=stack_map, LA=LA, LO=LO, alat=alat, alon=alon, sta=np.array(sta), best=np.array([LA[j], LO[j]]))
 
 # ---------- design 2: picks + L1 fit ----------

@@ -1,4 +1,4 @@
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch9_head.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch9_head.py").read())
 GAIN = "#c9c8c1"
 c = pd.read_csv("/data/wsd01/ak287/trends/station_terms.csv")
 qs = sorted(c.quarter.unique()); lo = c[c.station == "UW.LO2"].set_index("quarter").c

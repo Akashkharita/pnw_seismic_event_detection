@@ -33,5 +33,5 @@ pn = P[(P.etype == "px")]; pt = pd.to_datetime(pn.t0, utc=True, format="ISO8601"
 c2 = lab[lab.label == "px"]
 out = dict(v1=R1, v2=R2, work=dict(v1=work(lt.dt.hour, lt.dt.weekday), v2=work(c2.local_hour, c2.weekday), pnsn=work(pt.dt.hour, pt.dt.weekday)),
            n_events=dict(v1=int(len(v1)), v2=int(len(v2))), v1_px=int(len(v1px)), v2_px=int(len(c2)))
-json.dump(out, open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/v1v2.json", "w"), indent=1)
+json.dump(out, open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/v1v2.json", "w"), indent=1)
 print(json.dumps(out, indent=1))

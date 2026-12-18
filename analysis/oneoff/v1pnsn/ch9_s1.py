@@ -1,5 +1,5 @@
 # ---------- 1: method (figure-first, same event as the location slide) ----------
-SD = "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/mag"
+SD = "/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/mag"
 e = pd.read_csv(f"{SD}/ex_amps.csv").sort_values("R").reset_index(drop=True)
 e["use"] = e.snr_db >= 6; near = e[e.use].head(3); Mev = near.Mj.median()
 cm = pd.read_csv(f"{SD}/cal_M.csv")

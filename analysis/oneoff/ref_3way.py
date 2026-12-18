@@ -2,7 +2,7 @@
 import json, os, sys, shutil, numpy as np, pandas as pd, warnings
 warnings.filterwarnings("ignore")
 sys.path.insert(0, "src/subtype"); import loud_infra as LI
-S = "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/ref3"
+S = "/home/ak287/pnw_seismic_event_detection/analysis/oneoff/ref3"
 os.makedirs(f"{S}/wave", exist_ok=True); os.makedirs(f"{S}/infra", exist_ok=True)
 D = json.loads(open("dashboard/ref_gallery/data.js").read()[len("window.REF="):-1]); E = pd.DataFrame(D["events"])
 R = E[(E.region == "Rainier") & (pd.to_datetime(E.t_utc) >= "2020-07-14")].copy()

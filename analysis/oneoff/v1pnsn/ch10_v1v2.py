@@ -1,6 +1,6 @@
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch10_head.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch10_head.py").read())
 import json
-d = json.load(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/v1v2.json"))
+d = json.load(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/v1v2.json"))
 V1C, GOOD, WORSE = "#a9a8a2", COL["px"], BAD
 rows = [("Finding PNSN events", None, None, None),
         ("surface events found", d["v1"]["su"]["found"], d["v2"]["su"]["found"], None),

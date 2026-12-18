@@ -1,7 +1,7 @@
 # Groups A-E at N=200 (A-D as in pick_events.py, E as in pick_E.py). Uses final_class from relabel_ties.py.
 import pandas as pd, numpy as np
-OLD='/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/64112375-669e-437e-92a2-931effe0f53a/scratchpad/'
-SP='/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/c560f49b-55e3-4adc-8ccc-d99910dd6b87/scratchpad/wf3/'
+OLD='/home/ak287/pnw_seismic_event_detection/src/review/px_waveform_comparison/work/'
+SP='/home/ak287/pnw_seismic_event_detection/src/review/px_waveform_comparison/work/wf3/'
 DATA='/home/ak287/pnw_seismic_event_detection/data/'
 N=200
 RL,RO=46.8529,-121.7604

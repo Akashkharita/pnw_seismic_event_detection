@@ -2,8 +2,8 @@ import sys, importlib.util, numpy as np, pandas as pd, time
 sys.path.insert(0, "/home/ak287/pnw_seismic_event_detection/src/locate")
 def load(p, n):
     s = importlib.util.spec_from_file_location(n, p); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
-O = load("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/locators_old.py", "lo")
-N = load("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/locators_new.py", "ln")
+O = load("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/locators_old.py", "lo")
+N = load("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/locators_new.py", "ln")
 d = "/data/wsd01/ak287/locate/days/2022-08-10/"
 sta = O.stations()
 c = pd.read_csv(d + "cand.csv").merge(sta, on=["net", "sta"])

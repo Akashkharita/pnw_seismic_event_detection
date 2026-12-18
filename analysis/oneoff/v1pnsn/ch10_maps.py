@@ -1,12 +1,12 @@
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch10_head.py").read())
-import sys; sys.path.insert(0, "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/dem"); import dem
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch10_head.py").read())
+import sys; sys.path.insert(0, "/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/dem"); import dem
 sys.path.insert(0, "/home/ak287/pnw_seismic_event_detection/src/retrain"); from pick_summit import STATIONS
 from matplotlib.colors import LightSource
 from matplotlib.lines import Line2D
 V = "/data/wsd01/ak287/validate"; SUM = (46.853, -121.7603); coslat = np.cos(np.radians(SUM[0]))
 km = lambda la, lo: ((np.asarray(lo) - SUM[1]) * 111.32 * coslat, (np.asarray(la) - SUM[0]) * 110.57)
 lab = pd.read_parquet("/data/wsd01/ak287/final/catalog.parquet", columns=["id", "label"]).set_index("id").label
-sys.path.insert(0, "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn"); import pnsn_match
+sys.path.insert(0, "/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn"); import pnsn_match
 m = pnsn_match.load(); m = m[m.lat.notna()].copy(); m["x"], m["y"] = km(m.lat, m.lon)
 es = pd.read_csv(f"{V}/matches_esec.csv", low_memory=False); es["final"] = es.cat_id.map(lab).fillna("missed"); es["x"], es["y"] = km(es.latitude, es.longitude)
 net = [k for k, v in STATIONS.items() if np.hypot(*km(v[0], v[1])) <= 22.5]

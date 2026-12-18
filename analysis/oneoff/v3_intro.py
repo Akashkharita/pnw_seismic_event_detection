@@ -1,3 +1,4 @@
+# Draft fragment of a slide-figure builder (slides are not in git); not runnable on its own.
 
 
 # ---------------------------------------------------------------- v2 -> v3 explainer slides (0a-0c)

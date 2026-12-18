@@ -1,8 +1,8 @@
 # Reproducing the Mt Rainier surface-event work
 
-This branch (`research`) keeps all the code behind the Mt Rainier catalog and the analyses built on it. That covers detection, the two-stage classifier, location, magnitude, station QC, trends, surface-event subtypes, infrasound, clustering and the dashboards.
+This branch (`research`) keeps all the code behind the Mt Rainier catalog (RC3) and the analyses built on it. That covers detection, the two-stage classifier, location, magnitude, station QC, trends, surface-event subtypes, infrasound, clustering and the dashboards.
 
-The `main` branch is the cleaned-up hand-off for PNSN. It contains stage 1, stage 2 and v13 retraining, with notebooks. Start there if you only want to run the classifier.
+The `main` branch is the cleaned-up hand-off for PNSN. It contains stage 1, stage 2 and QuakeXNet v13 retraining, with notebooks. Start there if you only want to run the classifier.
 
 **What is in git and what is not.**
 
@@ -11,7 +11,23 @@ The `main` branch is the cleaned-up hand-off for PNSN. It contains stage 1, stag
   * waveforms, catalogs, features, labels and logs;
   * the hand-labelled event lists (from Wes Thelen, NPS/MORA and ESEC).
 
-Inputs and outputs live on the UW server under `/data/wsd01/ak287/` (outputs) and are read from `pnwstore` (UW waveform archive). Each section below names the folders. The v13 training set is public on Zenodo: [doi:10.5281/zenodo.25262174](https://doi.org/10.5281/zenodo.25262174).
+## Names
+
+Models and catalogs both used to be called "v1/v2/v3". The catalogs are now **RC1–RC3** (Rainier Catalog); the model names stay as they are.
+
+| Name | What it is | Old name / folder on the server |
+|---|---|---|
+| **QuakeXNet v3** | The original single-station model (3-component counts, 50 Hz). Stage 1 detection uses it | `base.pt.v3` |
+| **QuakeXNet v13** | The retrained model (ground velocity; PNW ML + ESEC + Rainier summit surface events). Stage 2 uses it | `base.pt.v13`, `models/quakexnet_v13` |
+| **RC1** | First catalog: start-keyed association, majority vote | "catalog v1", `master_catalog.parquet` |
+| **RC2** | GPU detection rerun, peak association with ghost-group merge | "catalog v2", `data/catalog_v2` |
+| **RC3** | Final catalog: 16 stations within ~20 km of the summit, one event per window, tiers A/B/C, labels from stage 2 | "catalog v3", `catalog_v3`, `relabel_v3`, `locate_v3` |
+| **Stage 1 / stage 2** | Per-station detection (QuakeXNet v3) / event-level relabel (QuakeXNet v13 + pickers + gradient boosting) | |
+| **Tier A/B/C** | RC3 confidence tiers, by number of stations | |
+
+Folder and script names on the server and in the code (`catalog_v3`, `v3_tiers.py`, `--v3`) keep the old names; read "v3" there as RC3. The old notebook `quakexnet_diagnostic.ipynb` also has a "V3 catalog" (`mt_rainier_common_detections_v3`): that was an early re-association test, not RC3.
+
+Inputs and outputs live on the UW server under `/data/wsd01/ak287/` (outputs) and are read from `pnwstore` (UW waveform archive). Each section below names the folders. The QuakeXNet v13 training set is public on Zenodo: [doi:10.5281/zenodo.25262174](https://doi.org/10.5281/zenodo.25262174).
 
 ## Layout
 
@@ -52,7 +68,7 @@ Create one with `mamba env create -f envs/<name>.yml`.
 Packages that do not come from PyPI or conda:
 
 * **pnwstore** (UW waveform archive reader). It needs access to the UW server.
-* **surfcat** (the a4 surface-event onset picker, `github.com/Denolle-Lab/surfcat`). It is installed in editable mode from `~/surfcat`, and the runs set `PYTHONPATH=~/surfcat/src`.
+* **surfcat** (the a4 surface-event onset picker, `github.com/Denolle-Lab/surfcat`, branch `research`). It is installed in editable mode from `~/surfcat`, and the runs set `PYTHONPATH=~/surfcat/src`.
 * **amploc** (USGS, `code.usgs.gov/vsc/seis/tools/amploc`).
 * **enveloc** (`github.com/awech/enveloc`).
 * **infrapy** (LANL).
@@ -65,14 +81,14 @@ Waveforms come from IRIS. Large pulls use an EarthScope token read from `~/.eart
 
 Paths in the run scripts are absolute (`/home/ak287/...`, `/data/wsd01/ak287/...`). Change them to your own before running.
 
-1. **Detection (stage 1, per station).** Run `src/daily_detection_gpu.py` over every station-day. It produces QuakeXNet probabilities and detections in `/data/wsd01/ak287/detection_gpu`.
+1. **Detection (stage 1, per station).** Run `src/daily_detection_gpu.py` over every station-day. It produces QuakeXNet v3 probabilities and detections in `/data/wsd01/ak287/detection_gpu`.
 2. **Envelopes.** Run `src/envelope_pass.py`.
-3. **Association, catalog v2.** Run `src/associate_catalog.py`. It merges peaks at ≥3 stations and removes ghost groups, writing `data/catalog_v2`.
+3. **Association, RC2.** Run `src/associate_catalog.py`. It merges peaks at ≥3 stations and removes ghost groups, writing `data/catalog_v2`.
 4. **Event split and tiers.**
    * `src/stations/event_split.py` cuts the catalog on envelope onsets.
    * `src/stations/split_catalog.py` and `v3_tiers.py` assign the tiers.
    * Run with `runs/catalog_v3/run.sh` and `run_best15.sh`.
-5. **Stage 2 relabel, catalog v3.** Run `src/retrain/relabel_stream.py`, which does the pickers, the per-station v13 call and the gradient boosting. Run with `runs/relabel_v3/run.sh`, output in `/data/wsd01/ak287/relabel_v3`. The cleaned single-file version is `src/stage2.py` on `main`.
+5. **Stage 2 relabel, RC3.** Run `src/retrain/relabel_stream.py`, which does the pickers, the per-station QuakeXNet v13 call and the gradient boosting. Run with `runs/relabel_v3/run.sh`, output in `/data/wsd01/ak287/relabel_v3`. The cleaned single-file version is `src/stage2.py` on `main`.
 6. **Location.**
    * `src/locate/extract.py` makes the picks.
    * `src/locate/xcor.py` and `src/locate/locate.py` do the location.
@@ -87,7 +103,7 @@ Paths in the run scripts are absolute (`/home/ak287/...`, `/data/wsd01/ak287/...
 | Question | Main scripts | Run script / output |
 |---|---|---|
 | Retraining QuakeXNet v13 | `src/retrain/build_dataset.py`, `summit_su_build.py`, `train.py`, `eval_snr.py` | `runs/v13_run.sh` → `models/quakexnet_v13` |
-| v13 at other Cascade volcanoes | `src/retrain/other_volcanoes.py` | `runs/other_volcanoes/run.sh` |
+| QuakeXNet v13 at other Cascade volcanoes | `src/retrain/other_volcanoes.py` | `runs/other_volcanoes/run.sh` |
 | 15-year trends, 2022 step budget | `src/trends/*` (`su_budget.py`, `seven_station_trend.py`, `side_shares.py`, `station_history.py`, `climate*.py`) | `runs/trends/*` |
 | Rockfall vs avalanche, avalanche score | `src/subtype/aval_score.py`, `ref_aval_check.py`, `mora_check.py`, `wes_blind.py`, `aval_blind.py` | `/data/wsd01/ak287/subtype` |
 | Infrasound (heard vs silent, BISL) | `src/subtype/infra_scan.py`, `infra_bisl.py`, `infra_fstat.py`, `catalog_infra.py`, `heard_profile.py` | `/data/wsd01/ak287/subtype/infra_scan` |
@@ -102,5 +118,5 @@ Paths in the run scripts are absolute (`/home/ak287/...`, `/data/wsd01/ak287/...
 
 * **Hard-coded server paths.** Most scripts read from `/data/wsd01/ak287/...`. They need the UW server, or the same folder layout copied elsewhere.
 * **Data and labels are not public yet.** That includes the catalog, features and the hand-labelled reference events. They are to go on Zenodo together with the paper.
-* **surfcat.** The a4 picker code lives in the separate `Denolle-Lab/surfcat` repo, and part of the work used here is not pushed there yet.
-* **Temp paths in `analysis/oneoff/`.** A few scripts still point at a temporary working folder (`/tmp/claude-…`) for their inputs. Those inputs must be regenerated by the scripts listed above.
+* **surfcat.** The a4 picker code lives in the separate `Denolle-Lab/surfcat` repo. Use its `research` branch: it has all the picker work used here, which is not merged into `main` yet.
+* **`analysis/oneoff/` inputs and outputs.** These scripts used to read and write files in a temporary working folder. They now use `analysis/oneoff/` itself (and `src/review/px_waveform_comparison/work/`), which git ignores except for code. Several are figure fragments that another script runs with `exec(...)`, so run the parent script (named in the fragment's first comment).

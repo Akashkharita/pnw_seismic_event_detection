@@ -24,7 +24,7 @@ allst = yearly("median over ALL stations with SNR >= 6 dB:"); lo2 = yearly("LO2 
 mc = {2000 + int(y): float(v) for y, v in re.findall(r"(\d\d): ([+-]\d\.\d\d)", rep.split("su magnitude of completeness by year")[1])}
 coef = json.load(open("/data/wsd01/ak287/magnitude/coefs.json"))
 
-exec(open('/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch9_s1.py').read())
+exec(open('/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch9_s1.py').read())
 
 # ---------- 2: anchor ----------
 c = pd.read_csv("/data/wsd01/ak287/trends/station_terms.csv")

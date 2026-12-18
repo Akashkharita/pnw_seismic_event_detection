@@ -19,6 +19,6 @@ for s in S.index:
     h=r&(V[:,i]>=12)
     g=pd.DataFrame({'day':day.values[r],'heard':h[r]}).groupby('day').heard.agg(['size','sum'])
     g['station']=s; rows.append(g.reset_index())
-H=pd.concat(rows); H.to_parquet('/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/hearing_daily.parquet')
-import json; json.dump(nb,open('/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/neighbours.json','w'))
+H=pd.concat(rows); H.to_parquet('/home/ak287/pnw_seismic_event_detection/analysis/oneoff/hearing_daily.parquet')
+import json; json.dump(nb,open('/home/ak287/pnw_seismic_event_detection/analysis/oneoff/neighbours.json','w'))
 print('done',round(time.time()-t),'s', len(H))

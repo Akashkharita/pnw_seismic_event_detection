@@ -1,5 +1,5 @@
 # glacier slide 1: where surface events are, with terrain, snouts, and event share vs ice area. exec'd from ch13_figs.py
-sys.path.insert(0, "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/dem"); import dem
+sys.path.insert(0, "/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/dem"); import dem
 from matplotlib.colors import LightSource, Normalize
 from matplotlib.path import Path as MPath
 from matplotlib.patches import PathPatch

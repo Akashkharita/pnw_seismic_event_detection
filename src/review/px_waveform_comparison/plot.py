@@ -3,7 +3,7 @@ import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 from scipy.signal import hilbert, spectrogram
 from scipy.stats import mannwhitneyu
-SP='/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/64112375-669e-437e-92a2-931effe0f53a/scratchpad/wf/'
+SP='/home/ak287/pnw_seismic_event_detection/src/review/px_waveform_comparison/work/wf/'
 W=pickle.load(open(SP+'wave.pkl','rb')); FS=100
 F=np.linspace(1,20,200)
 rows=[]

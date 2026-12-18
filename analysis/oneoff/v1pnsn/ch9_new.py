@@ -1,9 +1,9 @@
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch9_head.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch9_head.py").read())
 import sys, scipy.signal as ss
 from scipy.ndimage import uniform_filter1d
 sys.path.insert(0, "/home/ak287/pnw_seismic_event_detection/src/retrain")
 from pick_summit import STATIONS
-SD = "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/mag"
+SD = "/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/mag"
 al, be, ga = coef["alpha"], coef["beta"], coef["gamma"]
 # term colours: measured / from all events / from earthquake fit / from location
 CM, CG, CF, CL = COL["su"], "#8a6d1f", COL["eq"], "#2f8f8f"

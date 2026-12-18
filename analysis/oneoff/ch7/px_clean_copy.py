@@ -57,7 +57,7 @@ def main():
     for c in [0, .5, .7, .9]:
         k = (X.p_blast >= c) & ~X.far
         print(f"  not far & p_blast >= {c:.2f}: n {k.sum():6d}  work {(day & ~wkend)[k].mean():.3f}")
-    X[["id", "p_blast"]].to_csv("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/ch7/px_scores_check.csv", index=False)
+    X[["id", "p_blast"]].to_csv("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/ch7/px_scores_check.csv", index=False)
 
 
 if __name__ == "__main__":

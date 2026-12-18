@@ -1,4 +1,4 @@
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch10_head.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch10_head.py").read())
 full = pd.read_parquet("/data/wsd01/ak287/final/catalog.parquet")
 r = full[full.id == "v2_873042"].iloc[0]
 # ---------------- 1: pipeline, figure-first ----------------

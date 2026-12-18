@@ -1,5 +1,5 @@
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch9_head.py").read())
-P = pd.read_parquet("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/mag/cal_rows.parquet")
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch9_head.py").read())
+P = pd.read_parquet("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/mag/cal_rows.parquet")
 al, be, ga = coef["alpha"], coef["beta"], coef["gamma"]
 CM, CG, CF, CL = COL["su"], "#8a6d1f", COL["eq"], "#2f8f8f"
 # ---------------- a5a: the joint fit ----------------

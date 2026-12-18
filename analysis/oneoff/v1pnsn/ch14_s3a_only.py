@@ -16,4 +16,4 @@ def box(fig, x, y, w, h, c):
     fig.patches.append(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.004,rounding_size=0.012", transform=fig.transFigure, color=c, lw=0))
 E = pd.read_csv(f"{RV}/events.csv"); GN = {"eq_eq": ("earthquakes called eq", EQ), "eq_su_deep": ("PNSN eq called su, below sea level", "#b39ddb"), "eq_su_shallow": ("PNSN eq called su, above sea level", LF), "su_su": ("surface events", SU)}
 
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch14_s3a.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch14_s3a.py").read())

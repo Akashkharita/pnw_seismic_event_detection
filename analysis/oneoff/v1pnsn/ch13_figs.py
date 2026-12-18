@@ -32,13 +32,13 @@ for nm, ring in G:
 big = sorted(area, key=area.get, reverse=True)[:14]; width = {k: area[k] / length[k] for k in big}
 
 # ---------- 1: where ----------
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch13_s1.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch13_s1.py").read())
 
 # ---------- 2: resolution ----------
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch13_s2.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch13_s2.py").read())
 
 # ---------- 3: apparent trends ----------
-exec(open("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/v1pnsn/ch13_s3.py").read())
+exec(open("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/v1pnsn/ch13_s3.py").read())
 
 # ---------- 4: snouts ----------
 S = json.load(open(f"{T}/snout_events.json")); yrs = ["2021", "2022", "2023", "2024", "2025"]

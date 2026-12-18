@@ -1,7 +1,7 @@
 # Group E: near-summit px+su vote ties that relabel_ties.py turned into su.
 import pandas as pd, numpy as np
-OLD='/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/64112375-669e-437e-92a2-931effe0f53a/scratchpad/'
-SP='/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/c560f49b-55e3-4adc-8ccc-d99910dd6b87/scratchpad/wf2/'
+OLD='/home/ak287/pnw_seismic_event_detection/src/review/px_waveform_comparison/work/'
+SP='/home/ak287/pnw_seismic_event_detection/src/review/px_waveform_comparison/work/wf2/'
 DATA='/home/ak287/pnw_seismic_event_detection/data/'
 D=pd.read_pickle(OLD+'D.pkl').drop(columns=['tie'])
 L=pd.read_csv(DATA+'catalog_output/enveloc_located_all_relabeled.csv',usecols=['event_id','final_class','tie','tie_with'])

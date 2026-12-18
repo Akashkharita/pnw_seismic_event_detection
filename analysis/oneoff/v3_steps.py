@@ -1,3 +1,4 @@
+# Draft fragment of a slide-figure builder (slides are not in git); not runnable on its own.
 
 
 # ---------------------------------------------------------------- the v3 onset rule, step by step on the 0c group (0d1-0d6)

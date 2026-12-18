@@ -5,7 +5,7 @@ import sys, numpy as np, pandas as pd, json
 from scipy.signal import butter, sosfiltfilt
 
 EID = sys.argv[1] if len(sys.argv) > 1 else "logR129"
-SP = "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/"
+SP = "/home/ak287/pnw_seismic_event_detection/analysis/oneoff/"
 PRE, WIN, STEP, F1, F2 = 120.0, 5.0, 1.0, 2.0, 10.0
 BAZ = np.arange(0, 360, 2.0); VEL = np.arange(0.28, 0.46, 0.02)  # km/s
 import pandas as _pd; _E = _pd.read_csv("/data/wsd01/ak287/source/epoch/env_store/events.csv").set_index("id")

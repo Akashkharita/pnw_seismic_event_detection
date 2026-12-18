@@ -95,3 +95,6 @@ notebooks/abc.ipynb
 # Misc
 conda_packages.txt
 ReadMe
+
+# px waveform review: downloaded waveforms and figures
+src/review/px_waveform_comparison/work/

@@ -1,3 +1,4 @@
+# Draft fragment of a slide-figure builder (slides are not in git); not runnable on its own.
 
 
 def slide_onset_fix():

@@ -1,5 +1,5 @@
 import json, numpy as np, pandas as pd
-SP = "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad"
+SP = "/home/ak287/pnw_seismic_event_detection/analysis/oneoff"
 R = json.load(open("v1_pnsn.json"))
 tz = "America/Los_Angeles"
 def clock(t):

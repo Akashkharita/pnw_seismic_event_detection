@@ -19,4 +19,4 @@ for a,(i,r) in zip(ax.flat,sel.iterrows()):
     if r.multi: a.axvline(r.T0 + 0,color='b',lw=0); 
     a.set_title(f"{r.id} {r.onset_utc[:16]} {r.tier} M{r.M} multi={r.multi}({r.multi_dt}) off{r.n_off} odd{r.n_odd}",fontsize=8)
     a.set_xlim(-20,190); a.set_yticks([])
-plt.tight_layout(); out=f'/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/coh/gal_{what}{seed}.png'; plt.savefig(out,dpi=70); print(out)
+plt.tight_layout(); out=f'/home/ak287/pnw_seismic_event_detection/analysis/oneoff/coh/gal_{what}{seed}.png'; plt.savefig(out,dpi=70); print(out)

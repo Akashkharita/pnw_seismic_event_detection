@@ -36,4 +36,4 @@ mm = m[m.cc == "earthquake"]
 print("\nComCat earthquakes matched, new label by distance:")
 print(pd.crosstab(pd.cut(mm.dist_km, [0, 10, 30, 60, 150]), mm.new).to_string())
 print("ComCat eq not matched to any v2 event:", len(C[C.type == "earthquake"]) - mm.cc_id.nunique())
-m.to_csv("/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad/eq_su_comcat.csv", index=False)
+m.to_csv("/home/ak287/pnw_seismic_event_detection/analysis/oneoff/eq_su_comcat.csv", index=False)

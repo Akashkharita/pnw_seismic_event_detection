@@ -3,7 +3,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from PIL import Image
 OUT = "/home/ak287/pnw_seismic_event_detection/dashboard/book/figures/v1_locations"
-SP = "/tmp/claude-39222/-home-ak287-pnw-seismic-event-detection/b2484267-f272-4f15-8ade-522affa109ca/scratchpad"
+SP = "/home/ak287/pnw_seismic_event_detection/analysis/oneoff"
 INK, INK2, MUTED, GRID, AX, BG = "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7", "#ffffff"
 ENV, AMP, PNSN, SU, PX = "#2a78d6", "#eb6834", "#0b0b0b", "#2a78d6", "#1baf7a"
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 15, "axes.edgecolor": AX, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
